@@ -1,0 +1,25 @@
+{
+  "origin": "noone 0.5.9 native, versionCode20",
+  "files": {
+    "BackgroundProtocolQueue.java": "926f52d0dd49766af225075a07a4a27290d2525a208e77da0323153420d1deb1",
+    "BleCredentials.java": "180ef69bfd5792b4f129de82f5ddf4fec7685969c5a8442c284c7c644b250737",
+    "BleRegistration.java": "f61a76936620aefde6b216188083353366ecf6a2269ef16cef618dd6c2c7df0f",
+    "BleTransferPolicy.java": "e73066351fde8420dc93000b1183b065c3fe2b383c1120d0e5692349bc7b79dd",
+    "Duml.java": "930745a77fce25a478002be7f7ecfe946aa679a5bc70b66316f555cf32ed9253",
+    "FlightInput.java": "63dc3d7a9d3903009986205e3ea0718a8673fa94e47f2045228eef0e1da96350",
+    "HevcStream.java": "ece88223ce8b198417c79c974cbcf52690d03fb24e477c04cb299651359e19e9",
+    "NeoBattery.java": "f02cccfcee7d69bc345a23da7cf6d1b90a2475b27efe1f00ea46622540333aef",
+    "NeoClient.java": "94c0ffd3b8eba7fb240770a564d92d76a05110e12a44a9e019d3b63b159484d9",
+    "NeoTelemetry.java": "f9c0a5835eeed2d0a379904e374c601e479350c462c484a3ec62a2004e4f1085",
+    "NeoVideo.java": "4d5331409ac765520d201ff40b2663093c6a3dabf3e5088ed8790cf8b845384a",
+    "NeoWire.java": "01568e8319af4aae9f7e353cde6e20393f4c9e240da1bebef5f71b8355a71f2e",
+    "NeoWlm.java": "0d62180c5a8a1fd674868d2f21d610336d8e826a45f75d08f1d8bd5ee4759b2f",
+    "ReceiveWindow.java": "f155e2c1f3985447003b27d4f11929e170962c81218c01b5b8f286f0dcdd432e"
+  },
+  "transport": {
+    "BleConnector.java": "ac37551a66df3fe22f3642018770004a52177ba29158c6bb5d29e0427904b4c0",
+    "NeoWifiLink.java": "93dde1b20873419a846cb1c7a08e6c25e3ca76bc1d63d9cf3ac7fba35e5912b4"
+  },
+  "decoderNormalizedSha256": "ac5af8ac473fd66b9d9ae033c8f787c7cc1877dfaea171625b028a32d72de5fe",
+  "serviceNormalizedSha256": "56015ab5b6e91f63f99944cca1530207ec9ecfef78aa596237067c64251579d6"
+}

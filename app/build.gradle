@@ -1,0 +1,41 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'id.skom.drone'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'id.skom.drone'
+        minSdk 26
+        targetSdk 35
+        versionCode 201
+        versionName '2.0.1'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildTypes {
+        debug { debuggable true }
+        release { minifyEnabled false }
+    }
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+    androidResources {
+        noCompress += 'tflite'
+    }
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'
+            universalApk true
+        }
+    }
+}
+
+dependencies {
+    implementation project(':tello')
+    implementation project(':neo')
+    testImplementation 'junit:junit:4.13.2'
+}

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'"><meta name="theme-color" content="#0b1013"><title>MOONTOPIA</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="fpv.css"></head>
+<body>
+<svg class="sprite" aria-hidden="true"><defs>
+<symbol id="i-drone" viewBox="0 0 40 40"><path d="M13 13l14 14m0-14L13 27"/><circle cx="10" cy="10" r="7"/><circle cx="30" cy="10" r="7"/><circle cx="10" cy="30" r="7"/><circle cx="30" cy="30" r="7"/><rect x="16" y="15" width="8" height="10" rx="3"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15l6-6m-5-3l1-1a5 5 0 017 7l-3 3m-1 3l-1 1a5 5 0 01-7-7l3-3"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h16"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M6 13l6-6 6 6M12 7v13"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3m-4 5v2"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/><path d="M2 12h4m12 0h4M12 2v4m0 12v4"/></symbol>
+</defs></svg>
+<main id="app">
+  <header class="topbar">
+    <div class="brand"><button id="open-panel" class="icon-button menu-button" aria-label="Buka koneksi dan pengaturan" aria-controls="panel" aria-expanded="false"><svg><use href="#i-menu"/></svg><span>Menu</span></button><div><h1>MOONTOPIA</h1><p>DJI Neo 1 · Stabil &amp; Kontinu</p></div></div>
+    <span id="link-badge" class="pill">SIMULATOR</span>
+    <div class="header-actions">
+      <button id="photo" class="media-key" aria-label="Ambil foto" disabled><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+      <button id="record" class="media-key" aria-label="Rekam video" disabled><i></i></button>
+      <button id="sound" class="media-key" aria-label="Suara deteksi"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="waves" d="M16 9q3 3 0 6M19 6q6 6 0 12"/><path class="mute" d="m16 10 5 5m0-5-5 5"/></svg></button><button id="ai-toggle" class="ai-toggle" aria-label="Aktifkan atau matikan deteksi orang">AI OFF</button><span>INPUT</span><button id="gain-button" aria-label="Ubah amplitudo input">25<small>%</small><i></i></button></div>
+  <div class="capture-hud"><b id="rec-time" hidden></b><span id="capture-label" hidden></span><span id="people-count" hidden></span></div>
+  </header>
+  <section class="flight-stage" aria-label="Panel kontrol manual">
+    <div class="stage-header"><div><span class="eyebrow" id="stage-label">SIMULASI LOKAL</span><p id="stage-caption">Latihan input sebelum menghubungkan drone.</p></div><div class="heading">N<span class="compass-line"></span><small>DEPAN DRONE</small></div></div>
+    <div class="field" aria-hidden="true"><div class="field-grid"></div><div class="range r1"></div><div class="range r2"></div><div class="crosshair"></div><div id="sim-drone" class="sim-drone"><div class="drone-glow"></div><svg><use href="#i-drone"/></svg><span>NEO 01</span></div><span class="origin">H</span></div>
+    <div class="center-note" id="center-note"><span class="tiny-line"></span><span id="center-text">SIMULATOR · BUKAN VIDEO KAMERA</span></div>
+    <div class="direction-controls" aria-label="Gerak horizontal">
+      <span class="control-caption">GERAK · TAHAN</span>
+      <div class="dpad"><button class="key key-w" data-key="W" aria-label="W maju"><strong>W</strong><span>Maju</span></button><button class="key key-a" data-key="A" aria-label="A geser kiri"><strong>A</strong><span>Kiri</span></button><button id="neutral" class="dpad-center neutral-button" aria-label="Netral, lepaskan semua input"><svg><use href="#i-target"/></svg><span>Netral</span></button><button class="key key-d" data-key="D" aria-label="D geser kanan"><strong>D</strong><span>Kanan</span></button><button class="key key-s" data-key="S" aria-label="S mundur"><strong>S</strong><span>Mundur</span></button></div>
+    </div>
+    <div class="altitude-controls" aria-label="Gerak vertikal dan yaw"><span class="control-caption">TINGGI &amp; YAW · TAHAN</span><button class="key" data-key="R" aria-label="R naik"><strong>R</strong><span>Naik</span></button><button class="key" data-key="F" aria-label="F turun"><strong>F</strong><span>Turun</span></button><button class="key yaw-key" data-yaw="-1" aria-label="Putar kiri"><strong>↺</strong><span>Yaw L</span></button><button class="key yaw-key" data-yaw="1" aria-label="Putar kanan"><strong>↻</strong><span>Yaw R</span></button></div>
+    <div class="stage-bottom"><div class="input-meter"><div><i id="meter-x"></i></div><b id="input-value">NETRAL</b></div></div>
+  </section>
+  <footer class="bottom-bar">
+    <div class="flight-readouts"><div><span id="height-label">TINGGI SIM.</span><strong id="height">0.0 <small>m</small></strong></div><div class="packets"><span id="packets-label">POSISI SIM.</span><strong id="packets">0.0 / 0.0 <small>m</small></strong></div></div>
+    <div class="flight-actions"><button id="arm" class="arm-button"><svg><use href="#i-lock"/></svg><span>Aktifkan kontrol</span></button><button id="takeoff" class="takeoff-button" aria-label="Tahan satu detik untuk mengirim takeoff"><i id="hold-progress"></i><svg><use href="#i-up"/></svg><span>Takeoff <small>TAHAN 1 DETIK</small></span></button><button id="land" class="land-button" aria-label="Land atau Force Land">Land</button></div>
+  </footer>
+  <div class="statusbar"><span id="status-text" role="status">Simulator siap</span><span class="version">MOONTOPIA / v1.0.13</span></div>
+</main>
+<div id="backdrop" hidden></div>
+<aside id="panel" hidden aria-label="Koneksi dan pengaturan">
+  <div class="panel-top"><div><span class="eyebrow">MOONTOPIA · DJI NEO 1</span><h2>Koneksi &amp; sesi</h2></div><button id="close-panel" class="icon-button" aria-label="Tutup pengaturan"><svg><use href="#i-close"/></svg></button></div>
+  <div class="mode-switch" aria-label="Mode aplikasi"><button id="mode-demo" class="selected" aria-pressed="true">Simulator</button><button id="mode-o4" aria-pressed="false">O4 RC-N3</button><button id="mode-neo" aria-pressed="false">Wi-Fi</button></div>
+  <div class="pipeline-steps" id="pipeline-steps" aria-label="Tahap koneksi Neo 1">
+    <span data-step="1">1. BLE</span><span data-step="2">2. Pair</span><span data-step="3">3. Wi-Fi</span><span data-step="4">4. UDP Siap</span>
+  </div>
+  <div class="research-note" id="o4-note" hidden>Auto-GDR menampilkan video O4 otomatis dalam &lt;1 detik begitu USB-C tercolok, lalu otomatis naik ke decoder hardware saat IDR asli tiba.</div>
+  <section class="setting-section"><div class="section-title"><h3>Remote DJI RC-N3 (USB-C)</h3><span>O4 FPV + STIK</span></div><p id="rcn3-status">Belum terdeteksi · colok kabel USB-C port atas RC-N3</p><p id="rcn3-sticks" class="scope">Stik RC-N3: menunggu paket 06/05 (gerakkan stik untuk uji)</p>
+    <div id="o4-controls" hidden>
+      <select id="rcn3-route" aria-label="Jalur manual video O4">
+        <option value="link">08/72 · Minta keyframe bergiliran</option>
+        <option value="eb">02/EB · Aktifkan video kamera</option>
+        <option value="fd">09/FD · Kirim 3 parameter video</option>
+      </select>
+      <div class="pair-buttons"><button id="rcn3-idr" class="wide-button accent">Minta IDR O4</button><button id="rcn3-auto-idr" class="wide-button accent">Auto IDR: ON</button></div>
+      <div class="pair-buttons"><button id="rcn3-auto-gdr" class="wide-button accent">Auto-GDR (&lt;1 dtk): ON</button><button id="rcn3-software" class="wide-button">Decoder GDR · Software</button></div>
+      <button id="rcn3-bootstrap" class="wide-button">P-frame Cache (GDR): OFF</button>
+      <p id="rcn3-cache" class="scope"></p>
+    </div>
+    <button id="rcn3-control" class="wide-button accent">Stik ke Mode Wi-Fi/Sim: AKTIF</button><div class="pair-buttons"><button id="rcn3-probe" class="wide-button accent">Deteksi &amp; Baca RC-N3</button><button id="rcn3-stop" class="wide-button" disabled>Hentikan USB-C</button></div><p id="o4-meta" class="scope">O4: pilih mode O4 RC-N3, colok kabel atas RC-N3 (Force Stop DJI Fly dulu). 0 perintah terbang dikirim lewat USB-C; kendali murni radio O4 asli pabrik.</p></section>
+  <section class="setting-section"><div class="section-title"><h3>Bluetooth &amp; Wi-Fi</h3><span>1-TAP PIPELINE</span></div><p id="ble-status">Bluetooth belum digunakan</p><button id="scan" class="wide-button accent">1. Cari DJI Neo 1 lewat Bluetooth</button><div id="devices"></div><p id="wifi-status">Wi-Fi belum diminta</p><button id="join-wifi" class="wide-button" disabled>2. Hubungkan Wi-Fi Neo langsung</button><button id="credentials" class="wide-button" hidden>Lihat SSID &amp; Sandi Wi-Fi Neo</button><div class="pair-buttons"><button id="wifi" class="text-button">Wi-Fi manual</button><button id="release-wifi" class="text-button">Lepas Wi-Fi &amp; BLE</button></div></section>
+  <section class="setting-section"><div class="section-title"><h3>Sesi kontrol Neo 1</h3><span>DJI NEO 1</span></div><button id="open-loop-toggle" class="wide-button accent">Mode Open-Loop nonaktif</button><div class="pair-buttons"><button id="connect" class="wide-button accent">Hubungkan UDP</button><button id="disconnect" class="wide-button">Putuskan UDP</button></div><button id="force-land" class="wide-button">Force Land (Turun Throttle Manual)</button><div class="session-stats"><span>TX <b id="tx">0</b></span><span>RX <b id="rx">0</b></span><span>Data terakhir <b id="age">—</b></span></div></section>
+  <section class="setting-section studio">
+    <div class="section-title"><h3>Kamera &amp; deteksi</h3><span>MOONTOPIA</span></div>
+    <p id="ai-status">AI Orang OFF</p>
+    <div class="studio-row"><button id="boxes">Kotak di layar</button><button id="voice">Suara Hari Ibu</button></div>
+    <p>Ikon pengeras suara mengatur peringatan orang. Kotak di layar bisa disembunyikan tanpa mengubah hasil simpan.</p>
+    <h3>Foto &amp; video di HP</h3>
+    <div class="studio-row"><button data-format="ASLI">Asli</button><button data-format="AI">AI</button><button data-format="KEDUANYA">Keduanya</button></div>
+    <p id="format-note"></p><button id="profile"></button>
+    <p id="media-status" role="status"></p>
+    <button id="gallery" disabled>Buka hasil terakhir</button>
+    <p id="recovery-status"></p>
+  </section>
+  <section class="setting-section"><div class="section-title"><h3>Gamepad, kamera &amp; telemetri</h3><span>HID + HEVC</span></div><p id="gamepad-status">Gamepad Android: belum terdeteksi</p><p id="video-status">Menunggu kamera Neo</p><div class="pair-buttons"><button id="video-toggle" class="wide-button">Video aktif</button><button id="video-recover" class="wide-button">Pulihkan video</button></div><div class="session-stats"><span>Baterai <b id="battery">—</b></span><span>Gambar <b id="video-frames">0</b></span><span>Frame hilang <b id="video-drops">0</b></span></div><p id="session-phase">Belum tersambung</p></section>
+  <section class="setting-section"><h3>Respons tombol &amp; stik</h3><p>Persentase amplitudo stick, bukan kecepatan m/s.</p><div class="gains"><button data-gain="0.10">10%<small>Halus</small></button><button class="selected" data-gain="0.25">25%<small>Normal</small></button><button data-gain="0.40">40%<small>Responsif</small></button></div></section>
+  <section class="setting-section"><div class="section-title"><h3>Catatan riset</h3><button id="export" class="text-button">Ekspor .txt</button></div><pre id="logs">Belum ada catatan.</pre><button id="guide" class="wide-button">Panduan terbang Neo 1</button><button id="return-hub" class="wide-button">Kembali ke Hub SKOM DRONE</button><p class="scope">Layar: WASD + R/F + ↺/↻ Yaw. Gamepad Android: Stik Kiri=Pitch/Roll, Stik Kanan X=Yaw, R2/L2=Tinggi, R1=Takeoff, L1=Force Land.</p></section>
+</aside>
+<div id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body></html>

@@ -1,0 +1,28 @@
+Protocol framing and selected structures adapted from:
+https://github.com/lslv1243/neo-control
+Files: DUML.swift, Transport.swift, Control.swift, Authority.swift, BLELink.swift.
+Reference downloaded 2026-11-26. Local SHA-256 provenance is recorded separately.
+
+MIT License
+
+Copyright (c) 2026 Leonardo Silva
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+AI: EfficientDet-Lite0 UINT8 model and LiteRT1.4.2 runtime, Google/TensorFlow contributors, Apache-2.0. Notices and license in person-licenses/.

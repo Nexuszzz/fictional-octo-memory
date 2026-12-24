@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Tampilan Misi & Pemetaan DJI Tello (id.naufal.tellotouch.mission.MissionActivity · Proses :tello)
+    Kerangka nyata header (4 Tab Rencana/Terbang/Peta/Riset), kontainer halaman misi (mission_pages),
+    dan bilah aksi bawah (Mulai misi / Jeda / Land) dimuat langsung oleh MissionActivity.buildUi().
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mission_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0A101A"
+    android:orientation="vertical"
+    tools:context="id.naufal.tellotouch.mission.MissionActivity">
+
+    <!-- Baris atas: Tombol Kembali, Merek SKOM DRONE, 4 Tab Misi, dan Pemilih Mode -->
+    <LinearLayout
+        android:id="@+id/mission_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="5dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:id="@+id/mission_back"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_tello_key"
+            android:contentDescription="Kembali ke kontrol manual"
+            android:gravity="center"
+            android:text="‹"
+            android:textColor="#EAF1F8"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp">
+
+            <TextView
+                android:id="@+id/mission_brand_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="SKOM DRONE"
+                android:textColor="#EAF1F8"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="author: zekken"
+                android:textColor="#8FA3B8"
+                android:textSize="9sp" />
+        </LinearLayout>
+
+        <!-- Bar 4 Tab: Rencana | Terbang | Peta | Riset -->
+        <LinearLayout
+            android:id="@+id/mission_nav"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="10dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_tello_tabbar"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="3dp">
+
+            <Button
+                android:id="@+id/mission_tab_plan"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_tello_key"
+                android:minHeight="38dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:stateListAnimator="@null"
+                android:text="Rencana"
+                android:textAllCaps="false"
+                android:textColor="#55D9ED"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/mission_tab_flight"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:minHeight="38dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:stateListAnimator="@null"
+                android:text="Terbang"
+                android:textAllCaps="false"
+                android:textColor="#8FA3B8"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/mission_tab_map"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:minHeight="38dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:stateListAnimator="@null"
+                android:text="Peta"
+                android:textAllCaps="false"
+                android:textColor="#8FA3B8"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/mission_tab_research"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:minHeight="38dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:stateListAnimator="@null"
+                android:text="Riset"
+                android:textAllCaps="false"
+                android:textColor="#8FA3B8"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/mission_mode_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_tello_pill"
+            android:paddingStart="14dp"
+            android:paddingTop="11dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="11dp"
+            android:text="SIMULASI  ▾"
+            android:textColor="#FFC56F"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Kontainer 4 Halaman Misi (diisi oleh buildPlan, buildFlight, buildResults, buildResearch) -->
+    <FrameLayout
+        android:id="@+id/mission_pages"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- Preview khusus Android Studio (visibility="gone" saat runtime) -->
+        <LinearLayout
+            android:id="@+id/mission_studio_preview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="6dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1.45"
+                android:background="@drawable/bg_tello_panel"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="01 / RENCANA &amp; PETA"
+                    android:textColor="#55D9ED"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_weight="1"
+                    android:background="#070C14"
+                    android:gravity="center"
+                    android:text="Area Peta Satelit / Grid Rute Misi Otomatis\n(RouteView + SatelliteView)"
+                    android:textColor="#8FA3B8"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_tello_panel"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="02 / RENCANA PENERBANGAN"
+                    android:textColor="#55D9ED"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Pola dan ukuran"
+                    android:textColor="#EAF1F8"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_tello_key"
+                    android:padding="10dp"
+                    android:text="Pola: Grid / Orbit / Persegi / Scan 3D\nKetinggian · Kecepatan · Spasi Foto"
+                    android:textColor="#EAF1F8"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Bilah Aksi Bawah: Status Koneksi + Mulai Misi / Jeda / Land -->
+    <LinearLayout
+        android:id="@+id/mission_actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#0D1624"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:id="@+id/mission_connection"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="2"
+            android:text="Simulasi offline · belum ada drone terhubung"
+            android:textColor="#8FA3B8"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/mission_start"
+            android:layout_width="128dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/bg_tello_btn_cyan"
+            android:minHeight="40dp"
+            android:stateListAnimator="@null"
+            android:text="Mulai misi"
+            android:textAllCaps="false"
+            android:textColor="#0A101A"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/mission_pause"
+            android:layout_width="96dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/bg_tello_key"
+            android:minHeight="40dp"
+            android:stateListAnimator="@null"
+            android:text="Jeda"
+            android:textAllCaps="false"
+            android:textColor="#EAF1F8"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/mission_land"
+            android:layout_width="128dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/bg_tello_btn_red"
+            android:minHeight="40dp"
+            android:stateListAnimator="@null"
+            android:text="↓ Land"
+            android:textAllCaps="false"
+            android:textColor="#0A101A"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

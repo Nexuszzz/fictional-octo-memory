@@ -1,0 +1,16 @@
+ZANOON person detection third-party notices
+
+LiteRT 1.4.2 / TensorFlow Lite Interpreter
+Google and TensorFlow contributors, Apache License 2.0
+https://github.com/google-ai-edge/LiteRT
+
+EfficientDet-Lite0 detection metadata model
+TensorFlow and Google contributors, Apache License 2.0 as declared in model metadata.
+https://www.kaggle.com/models/tensorflow/efficientdet/tfLite/lite0-detection-metadata/1
+Weights copied unchanged from the user-supplied TelloTouch project.
+SHA256: 2e04c53bfeac0ac2a30c057c7e2a777594ce39baaac35a92f74fb1e8c4fc4e0b
+
+Integration adapted from the user-supplied TelloTouch source. No Vosk/JNA,
+voice models, mission control, autonomous following, or Tello UDP protocol
+is included by this person-detection component.
+Full Apache 2.0 license: Apache-2.0.txt in this directory.

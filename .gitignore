@@ -1,0 +1,28 @@
+# Gradle & Build outputs
+.gradle/
+build/
+app/build/
+neo/build/
+tello/build/
+*/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local & IDE configuration
+local.properties
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Compiled binaries & distributable APKs (built locally via .\build.ps1)
+dist/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.log
+*.hprof

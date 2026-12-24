@@ -1,0 +1,387 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Tampilan Kokpit Utama DJI Tello (id.naufal.tellotouch.MainActivity · Proses :tello)
+    Wadah nyata saat runtime:
+      - tello_stage        : Root FrameLayout seluruh kontrol sentuh multi-touch & panel overlay
+      - tello_video_feed   : Kontainer kamera FPV H.264 720p + HUD FlightView
+      - tello_surface_view : SurfaceView target dekoder video AvcDecoder (UDP 11111)
+    Bagian tello_studio_preview khusus untuk tampilan Design/Split Android Studio
+    (android:visibility="gone" saat berjalan di HP sehingga 0% beban runtime).
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/tello_stage"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0A101A"
+    tools:context="id.naufal.tellotouch.MainActivity">
+
+    <!-- Lapisan Kamera FPV H.264 720p + FlightView (ditambahkan di MainActivity.buildUi) -->
+    <FrameLayout
+        android:id="@+id/tello_video_feed"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#0A101A">
+
+        <SurfaceView
+            android:id="@+id/tello_surface_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center" />
+    </FrameLayout>
+
+    <!--
+        PREVIEW KHUSUS ANDROID STUDIO (Design / Split View)
+        Menampilkan tata letak kokpit DJI Tello v1.15.2 (4 Tab, WASD, Q/E/R/F, Telemetri, Take off/Land).
+        Tidak dirender saat runtime (visibility="gone").
+    -->
+    <LinearLayout
+        android:id="@+id/tello_studio_preview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#0C1420"
+        android:clickable="false"
+        android:focusable="false"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <!-- Baris 1: Identitas SKOM | 4 Tab (Kontrol, Kamera, Rencana, Koneksi) | Menu + Status -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_tello_key"
+                android:contentDescription="Logo SKOM"
+                android:padding="7dp"
+                android:src="@drawable/ic_brand" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="SKOM DRONE"
+                    android:textColor="#EAF1F8"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:text="author: zekken"
+                    android:textColor="#8FA3B8"
+                    android:textSize="9sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="12dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_tello_tabbar"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="3dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_tello_btn_cyan"
+                    android:gravity="center"
+                    android:text="Kontrol"
+                    android:textColor="#0A101A"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="Kamera"
+                    android:textColor="#8FA3B8"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="Rencana"
+                    android:textColor="#8FA3B8"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="Koneksi"
+                    android:textColor="#8FA3B8"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_tello_pill"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="⚙ Menu  ·  Simulator"
+                android:textColor="#55D9ED"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Baris 2: Akses cepat AI, Suara, Foto, Rekam, Media -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_tello_pill"
+                android:paddingStart="10dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="4dp"
+                android:text="AI OFF  ·  Suara ON  ·  Foto  ·  ● Rekam  ·  Media"
+                android:textColor="#8FA3B8"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <!-- Area tengah: Pad WASD kiri | Kamera 720p + Telemetri | Pad Q/E/R/F kanan -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!-- Pad Kiri WASD -->
+            <LinearLayout
+                android:layout_width="172dp"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_tello_panel"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="10dp">
+
+                <TextView
+                    android:layout_width="48dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_tello_key"
+                    android:gravity="center"
+                    android:text="W\nMaju"
+                    android:textColor="#EAF1F8"
+                    android:textSize="10sp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="6dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="48dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_tello_key"
+                        android:gravity="center"
+                        android:text="A\nKiri"
+                        android:textColor="#EAF1F8"
+                        android:textSize="10sp" />
+
+                    <View
+                        android:layout_width="44dp"
+                        android:layout_height="44dp" />
+
+                    <TextView
+                        android:layout_width="48dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_tello_key"
+                        android:gravity="center"
+                        android:text="D\nKanan"
+                        android:textColor="#EAF1F8"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="48dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_tello_key"
+                    android:gravity="center"
+                    android:text="S\nMundur"
+                    android:textColor="#EAF1F8"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <!-- Area Kamera + Pil Telemetri -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_horizontal|bottom"
+                android:orientation="vertical"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="KAMERA FPV DJI TELLO (H.264 720p · UDP 11111)\nPROSES :tello"
+                    android:textColor="#8FA3B8"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_tello_pill"
+                    android:paddingStart="14dp"
+                    android:paddingTop="5dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="5dp"
+                    android:text="DI TANAH  |  Baterai 100%  |  Tinggi 0,00 m  |  Waktu 00:00"
+                    android:textColor="#55D9ED"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <!-- Pad Kanan Q/E/R/F -->
+            <LinearLayout
+                android:layout_width="142dp"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_tello_panel"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="10dp">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="54dp"
+                        android:layout_height="50dp"
+                        android:background="@drawable/bg_tello_key"
+                        android:gravity="center"
+                        android:text="Q\nPutar L"
+                        android:textColor="#EAF1F8"
+                        android:textSize="9sp" />
+
+                    <TextView
+                        android:layout_width="54dp"
+                        android:layout_height="50dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_tello_key"
+                        android:gravity="center"
+                        android:text="E\nPutar R"
+                        android:textColor="#EAF1F8"
+                        android:textSize="9sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="54dp"
+                        android:layout_height="50dp"
+                        android:background="@drawable/bg_tello_key"
+                        android:gravity="center"
+                        android:text="R\nNaik"
+                        android:textColor="#EAF1F8"
+                        android:textSize="10sp" />
+
+                    <TextView
+                        android:layout_width="54dp"
+                        android:layout_height="50dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_tello_key"
+                        android:gravity="center"
+                        android:text="F\nTurun"
+                        android:textColor="#EAF1F8"
+                        android:textSize="10sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Bilah Aksi Terbang Bawah -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_tello_key"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="Aktifkan kontrol"
+                android:textColor="#EAF1F8"
+                android:textSize="11sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_tello_btn_cyan"
+                android:gravity="center"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="↑ Take off"
+                android:textColor="#0A101A"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_tello_key"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="Hover  ·  Mic OFF"
+                android:textColor="#EAF1F8"
+                android:textSize="11sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_tello_btn_red"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="Motor stop"
+                android:textColor="#0A101A"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

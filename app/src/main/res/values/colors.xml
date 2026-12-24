@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="skom_bg">#0A101A</color>
+    <color name="skom_card">#111C2B</color>
+    <color name="skom_surface">#1A2940</color>
+    <color name="skom_border">#26364D</color>
+    <color name="skom_text">#EAF1F8</color>
+    <color name="skom_muted">#8FA3B8</color>
+    <color name="skom_cyan">#55D9ED</color>
+    <color name="skom_mint">#79DDBD</color>
+</resources>

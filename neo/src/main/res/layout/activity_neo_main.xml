@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Tampilan Kokpit DJI Neo 1 / Moontopia (id.zekken.moontopia.MainActivity · Proses :neo)
+    Susunan 3 lapisan nyata saat aplikasi berjalan:
+      1. neo_video_view     : Video FPV HEVC 1080p langsung dari MediaCodec (Wi-Fi / O4 USB-C)
+      2. neo_people_overlay : Kotak hijau deteksi orang dari AI LiteRT (EfficientDet-Lite0 INT8)
+      3. neo_webview        : Antarmuka tombol WASD, Takeoff/Land & panel O4/Wi-Fi (assets/index.html)
+    Bagian neo_studio_preview hanya tampil di Preview Android Studio (visibility="gone" saat runtime,
+    sehingga 0% beban di HP asli).
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/neo_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#080D12"
+    tools:context="id.zekken.moontopia.MainActivity">
+
+    <!-- Lapisan 1 (Index 0): Permukaan video FPV HEVC 1080p (juga dipakai recreateVideoSurface anti-freeze) -->
+    <TextureView
+        android:id="@+id/neo_video_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Lapisan 2 (Index 1): Overlay kotak hijau deteksi orang AI LiteRT -->
+    <id.zekken.moontopia.ai.PeopleOverlay
+        android:id="@+id/neo_people_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Lapisan 3 (Index 2): Kokpit interaktif HTML5 (neo/src/main/assets/index.html + app.js) -->
+    <WebView
+        android:id="@+id/neo_webview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent"
+        tools:visibility="gone" />
+
+    <!--
+        PREVIEW KHUSUS ANDROID STUDIO (Design / Split View)
+        android:visibility="gone" menjamin view ini tidak pernah dirender di HP (0% dampak performa).
+    -->
+    <LinearLayout
+        android:id="@+id/neo_studio_preview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#0B131A"
+        android:clickable="false"
+        android:focusable="false"
+        android:orientation="vertical"
+        android:padding="14dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <!-- Baris atas: Menu, Judul, Badge Mode, Bar Kamera & AI -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="@drawable/bg_neo_key"
+                android:gravity="center"
+                android:text="≡"
+                android:textColor="#EAF1F8"
+                android:textSize="20sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:text="MOONTOPIA"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_neo_pill"
+                android:paddingStart="12dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="5dp"
+                android:text="O4 RC-N3 / WI-FI · PROSES :neo"
+                android:textColor="#C7F783"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_neo_pill"
+                android:paddingStart="12dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="6dp"
+                android:text="📷  ●  🔊  |  AI OFF  |  25%"
+                android:textColor="#EAF1F8"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Area tengah: Pad WASD kiri, Kamera HEVC + AI tengah, Pad R/F + Yaw kanan -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp">
+
+            <!-- Pad kiri: WASD + Netral -->
+            <LinearLayout
+                android:layout_width="168dp"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:text="GERAK · TAHAN"
+                    android:textColor="#8FA3B8"
+                    android:textSize="9sp" />
+
+                <TextView
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_neo_key"
+                    android:gravity="center"
+                    android:text="W\nMaju"
+                    android:textColor="#FFFFFF"
+                    android:textSize="10sp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="4dp"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_neo_key"
+                        android:gravity="center"
+                        android:text="A\nKiri"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10sp" />
+
+                    <TextView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_neo_key"
+                        android:gravity="center"
+                        android:text="Netral"
+                        android:textColor="#C7F783"
+                        android:textSize="9sp" />
+
+                    <TextView
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_neo_key"
+                        android:gravity="center"
+                        android:text="D\nKanan"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_neo_key"
+                    android:gravity="center"
+                    android:text="S\nMundur"
+                    android:textColor="#FFFFFF"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <!-- Area Kamera FPV HEVC + Overlay AI -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:contentDescription="Ikon DJI Neo 1"
+                    android:src="@drawable/ic_moontopia" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="KAMERA FPV HEVC 1080p + AI LITERT"
+                    android:textColor="#EAF1F8"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="Kokpit interaktif live dimuat dari neo/src/main/assets/index.html"
+                    android:textColor="#8FA3B8"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <!-- Pad kanan: R/F + Yaw -->
+            <LinearLayout
+                android:layout_width="136dp"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:text="TINGGI &amp; YAW"
+                    android:textColor="#8FA3B8"
+                    android:textSize="9sp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@drawable/bg_neo_key"
+                        android:gravity="center"
+                        android:text="R\nNaik"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10sp" />
+
+                    <TextView
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_neo_key"
+                        android:gravity="center"
+                        android:text="F\nTurun"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@drawable/bg_neo_key"
+                        android:gravity="center"
+                        android:text="↺\nYaw L"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10sp" />
+
+                    <TextView
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_neo_key"
+                        android:gravity="center"
+                        android:text="↻\nYaw R"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Bilah bawah: Telemetri + Aktifkan Kontrol + Takeoff + Land -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="TINGGI 0.0 m"
+                android:textColor="#EAF1F8"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_neo_pill"
+                android:gravity="center"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="🔒 Aktifkan kontrol"
+                android:textColor="#EAF1F8"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_neo_takeoff"
+                android:gravity="center"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="↑ Takeoff (Tahan 1 dtk)"
+                android:textColor="#EAF1F8"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_neo_pill"
+                android:gravity="center"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="Land"
+                android:textColor="#EAF1F8"
+                android:textSize="12sp" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:text="MOONTOPIA / v1.0.13"
+                android:textColor="#8FA3B8"
+                android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
