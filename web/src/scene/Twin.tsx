@@ -15,7 +15,7 @@ export type View = "orbit" | "chase" | "eye";
 const TWIN = 1;
 
 /** High in the south, looking north over the field, so that up on the screen is north. A phone needs to stand further back. */
-const START: [number, number, number] = [0.6, 15.6, 18.9], LOOK = new THREE.Vector3(0, 0, -6.2), BACK = new THREE.Vector3(0, 50, 17);
+const START: [number, number, number] = [1.5, 27, 29], LOOK = new THREE.Vector3(0, 0, -16.5), BACK = new THREE.Vector3(0, 108, 21);
 
 type Props = { live: Live; view: View; watching: boolean; calm: boolean; pip: React.RefObject<HTMLDivElement | null>; tag: React.RefObject<HTMLDivElement | null>; chips: React.RefObject<HTMLDivElement | null>; area: React.RefObject<HTMLDivElement | null>; story?: Story };
 
@@ -47,7 +47,7 @@ function World({ live, view, watching, calm, pip, tag, chips, area, story }: Pro
   useEffect(() => {
     camera.layers.enable(TWIN);
     const c = new OrbitControls(camera, gl.domElement);
-    Object.assign(c, { enableDamping: true, dampingFactor: 0.06, minDistance: 3, maxDistance: 62, maxPolarAngle: 1.4, minPolarAngle: 0.05, enablePan: false });
+    Object.assign(c, { enableDamping: true, dampingFactor: 0.06, minDistance: 3, maxDistance: 130, maxPolarAngle: 1.4, minPolarAngle: 0.05, enablePan: false });
     c.target.copy(LOOK);
     controls.current = c;
     return () => c.dispose();
@@ -76,7 +76,7 @@ function World({ live, view, watching, calm, pip, tag, chips, area, story }: Pro
     field.tick(m.time, { x: at.x, z: at.z, low: Math.max(0, Math.min(1, m.power * (1.5 - pose.height / 170))) });
     const peat = watching ? live.view.drone?.peat ?? null : tale?.peat ?? null;
     crew.update(peat, dt, m.time, calm);
-    sights.update(peat, dt, m.time, calm, up);
+    sights.update(peat, dt, m.time, calm, up || tale !== null && !tale.area);
 
     // flight path: one dash every twelve centimeters
     if (m.track !== live.track) { m.track = live.track; m.last = null; path.count = 0; }
@@ -166,7 +166,7 @@ function World({ live, view, watching, calm, pip, tag, chips, area, story }: Pro
       el.style.visibility = seen ? "visible" : "hidden";
       el.style.transform = `translate(${THREE.MathUtils.clamp(((p.x + 1) / 2) * w, 26, w - 26)}px, ${((1 - p.y) / 2) * tall}px) ${more}`;
     };
-    HOMES.forEach((h, i) => pin(chips.current?.children[i] as HTMLElement | undefined, tale?.chips ?? false, h.x, 3.5, h.z));
+    HOMES.forEach((h, i) => pin(chips.current?.children[i] as HTMLElement | undefined, tale?.chips ?? false, h.x, 4.4, h.z));
     pin(area.current, tale?.area ?? false, sights.area.x, 0.42, sights.area.z, "translate(-50%, 34px)");
 
     // the note that travels with the drone

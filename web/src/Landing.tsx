@@ -36,7 +36,7 @@ export function Landing({ story, actions, roles }: Props) {
         </section>
         <section>
           <h3>Every answer draws a line</h3>
-          <p>&ldquo;Behind the old tree.&rdquo; &ldquo;South east.&rdquo; Where the lines cross, it burns. The search shrinks from 23 hectares to 2.</p>
+          <p>&ldquo;Behind the old tree.&rdquo; &ldquo;South east.&rdquo; Where the lines cross, it burns. The search shrinks from 53 hectares to 5.</p>
         </section>
         <section>
           <h3>The crew is already coming</h3>

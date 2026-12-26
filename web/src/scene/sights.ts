@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Peat } from "../live";
 import { HOMES, SCALE } from "./field";
 
-const SEES = new THREE.Color(0x55d9ed), SMELLS = new THREE.Color(0xffc56f), LONG = 25;
+const SEES = new THREE.Color(0x55d9ed), SMELLS = new THREE.Color(0xffc56f), LONG = 48;
 
 /** What every phone call adds: a line from the home toward the smoke, and the search area where the lines cross. */
 export function buildSights(): { root: THREE.Group; area: THREE.Vector3; update: (peat: Peat | null, dt: number, time: number, still: boolean, faint: boolean) => void } {
@@ -27,7 +27,7 @@ export function buildSights(): { root: THREE.Group; area: THREE.Vector3; update:
             if (at.y > reach) discard;
             float across = abs(side), edge = across / (0.12 + far * tan(spread));
             float fade = smoothstep(1.0, 0.45, at.y) * smoothstep(0.0, 0.03, at.y);
-            float core = line * smoothstep(0.075, 0.045, across), pulse = line * step(across, 0.14) * step(0.86, fract(far * 0.16 - time * 0.55));
+            float core = line * smoothstep(0.13, 0.09, across), pulse = line * step(across, 0.24) * step(0.86, fract(far * 0.16 - time * 0.55));
             float wash = max(0.0, 1.0 - edge) * mix(0.13, 0.22, line) + 0.03, tip = line * smoothstep(reach - 0.02, reach, at.y) * step(reach, 0.995);
             float a = max(max(core * 0.95, pulse), max(wash, tip)) * fade;
             gl_FragColor = vec4(color, a * strength);

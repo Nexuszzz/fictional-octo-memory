@@ -6,8 +6,8 @@ import { dice, toon } from "./toon";
 /** Small paper-doll helpers. Each one who has said yes comes along the village road to the fire post, as fast as they said. */
 export function buildCrew(count: number): { root: THREE.Group; update: (peat: Peat | null, dt: number, time: number, still: boolean) => void } {
   const r = dice(3), root = new THREE.Group();
-  const left = new THREE.CatmullRomCurve3([[-9.7, -9], [-9.7, -1], [-9.4, 4.6], [-6, 4.2], [-3, 3.6]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
-  const right = new THREE.CatmullRomCurve3([[9.8, -9], [9.8, -1], [9.4, 4.4], [5.2, 4.2], [0.5, 3.7], [-1, 3.2]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
+  const left = new THREE.CatmullRomCurve3([[-26.9, -17], [-22, -4], [-14, 3.2], [-6, 3.9], [-3, 3.6]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
+  const right = new THREE.CatmullRomCurve3([[27, -17], [23, -5], [14.5, 3], [5.2, 4.2], [0.5, 3.7], [-1, 3.2]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
   const people = Array.from({ length: count }, (_, i) => ({
     road: i % 2 ? right : left, stand: new THREE.Vector3(POST.x + 1.0 + (i % 4) * 0.62, 0, POST.z + 0.5 + Math.floor(i / 4) * 0.6), at: 0, tall: 0.92 + r() * 0.12,
   }));

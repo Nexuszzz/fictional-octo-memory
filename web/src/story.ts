@@ -7,13 +7,13 @@ type Shot = { until: number; wide: [V, V]; tall: [V, V]; chips: boolean };
 type V = [number, number, number];
 export type Moment = { peat: Peat; pose: Pose; up: boolean; eye: THREE.Vector3; look: THREE.Vector3; chips: boolean; area: boolean };
 
-const MOMENTS = film as unknown as { t: number; peat: Peat }[], END = 104, OVER: [V, V] = [[0.6, 15.6, 18.9], [0, 0, -6.2]], HIGH: [V, V] = [[0, 50, 17], [0, 0, -6.2]];
+const MOMENTS = film as unknown as { t: number; peat: Peat }[], END = 104, OVER: [V, V] = [[1.5, 27, 29], [0, 0, -16.5]], HIGH: [V, V] = [[0, 108, 21], [0, 0, -16.5]];
 /** One per chapter: until when the film plays, and where the camera stands and looks. */
 const SHOTS: Shot[] = [
   { until: END, wide: OVER, tall: HIGH, chips: true },
   { until: 0, wide: [[5.6, 1.5, 0.4], [1.9, 0.9, -5.2]], tall: [[4.4, 2.6, 5.2], [1.7, 0.9, -5.2]], chips: false }, // the sensor, close to the ground
-  { until: 8.2, wide: [[-2.6, 2.5, -7.2], [1.0, 1.7, -17]], tall: [[-2.4, 3.2, -7.4], [0.6, 2.6, -17]], chips: true }, // from the field, the homes in a row
-  { until: 22, wide: [[0, 31, 2.4], [0, 0, -7.6]], tall: [[0, 50, 6], [0, 0, -7.4]], chips: true }, // from above, where lines are lines
+  { until: 8.2, wide: [[-7.5, 3.0, -33.6], [-1.2, 1.9, -46]], tall: [[-5.5, 4.0, -32], [-3.2, 3.2, -46]], chips: true }, // from the field, the homes in a row
+  { until: 22, wide: [[0, 70, -8], [0, 0, -20.6]], tall: [[0, 116, -5], [0, 0, -20.6]], chips: true }, // from above, where lines are lines
   { until: END, wide: [[1.5, 1.5, 6.9], [-1.3, 1.0, 2.0]], tall: [[1.2, 2.2, 8.4], [-0.5, 1.15, 2.2]], chips: false }, // the road to the fire post
   { until: END, wide: [[-0.95, 1.3, 1.3], [0.6, 0.85, -3.2]], tall: [[1.5, 1.9, 3.6], [0.4, 0.8, -3]], chips: false }, // behind the drone
   { until: END, wide: OVER, tall: HIGH, chips: true },

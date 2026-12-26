@@ -21,7 +21,7 @@ def run(witnesses: int, liar: bool, seed: int = 1) -> tuple[float, float, float]
     dice, v = random.Random(seed), village()
     search, misses, inside, areas = Search(v.box), [], 0, []
     for _ in range(FIRES):
-        fire = dice.uniform(-180, 180), dice.uniform(20, 360)
+        fire = dice.uniform(-330, 330), dice.uniform(30, 540)
         homes = dice.sample(v.homes, witnesses)
         sights = [Sight(h.x, h.y, (bearing(h.x, h.y, *fire) + dice.gauss(0, ERROR)) % 360) for h in homes]
         if liar:
