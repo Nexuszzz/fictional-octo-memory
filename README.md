@@ -1,107 +1,120 @@
-# Halo: A Phone-Based Voice AI Agent and Drone That Help Residents Evacuate During Neighborhood Fires
+# Halo: A Phone-Based Voice AI Agent and Drone That Find Peatland Fires While Still Small
 
-**Who's still inside?** When a fire starts, Halo phones every home at once and finds out.
+**Every phone call draws a line. Where the lines cross, there is the fire.**
 
-![The alley in training mode: four homes are still open](docs/halo-fire.jpg)
+![Nine homes were phoned. Their lines of sight cross over the fire, and the search area has shrunk](docs/halo-peat.jpg)
 
 Built for the Twilio Voice AI Hackathon, Track 1: The Voice AI Agent.
 
 ## The problem
 
-In a packed city alley a fire jumps from house to house in minutes, often at night. Between 1 January and 20 July 2025 Jakarta's fire service [counted 951 fires](https://www.poskota.co.id/2025/07/21/kebakaran-di-jakarta-capai-951-kasus-hingga-20-juli-2025-8682-jiwa-terdampak). Those who die are often old, ill or alone.
+Peat burns under the ground. A fire can smoulder for a long time before anybody knows where it is. 2026 is one of the worst years so far: researchers of Universitas Indonesia mapped [3.69 million burnt hectares](https://mediaindonesia.com/humaniora/968581/karhutla-2026-meluas-hingga-369-juta-hektare-tata-kelola-hutan-dan-gambut-perlu-dibenahi) in Indonesia between July and October.
 
-When firefighters arrive, their first question is always the same: *who is still inside?* Neighbours shout, nobody has a list, and every wrong guess costs minutes.
+Satellites help, but [they struggle](https://www.asia-pacific-solidarity.net/news/2026-09-04/nasa-says-underground-peat-fires-make-indonesias-wildfires-harder-track.html) with fires that are small, covered by smoke or burning underground. Somebody has to go and look, in a field without roads, where the ground itself may be on fire.
 
-We had already built the other half. Our earlier ESP32 projects detect a fire with a flame sensor and a camera, and then send a WhatsApp message. But a message does not wake anybody, and it does not tell who is trapped. A phone call can ring, ask and listen. It needs no app, no data plan and no reading.
+The people who live around the field can see the smoke. Nobody asks them, and nobody puts their answers together.
 
 ## What Halo does
 
-1. **An alarm comes in** from a sensor, a camera, or a resident who calls.
-2. **Halo phones every home**, one call per second: the burning home first, then people who cannot leave alone, then the nearest.
-3. **It asks, listens and counts.** "Is everyone in your home out?" "How many people are with you now?" If the list says four and the caller says three, one person may still be inside.
-4. **Nobody answers?** It calls the family or a neighbour, then tries again. No answer never means safe.
-5. **Firefighters call the same number** and ask *who is still inside?* Halo reads out one home at a time, the most urgent first: "House nine: one person inside, cannot get out alone. The door opens outward."
-6. **A small drone looks down the alley** when they ask for it, and says what would block a stretcher or a hose.
+1. **A sign comes in** from a LoRa sensor in the peat, or from a resident who calls.
+2. **Halo phones the homes around the field** and asks two questions: "Can you see smoke?" and "Which way is it?"
+3. **Every answer becomes a line on the map.** "Behind the mosque", "south east", "on the left of my house", or a phone key used as a compass. Where the lines cross, there is the fire. Each time Halo calls the home whose view helps most.
+4. **As soon as somebody sees smoke, it calls the volunteers**, the nearest first, until enough people and a pump are on the way. Nobody else is woken up.
+5. **The crew leader calls the same number** and asks *where is the fire?* "My estimate is about seventy meters south of the old tree. Six homes see smoke."
+6. **"Tell the crew to bring masks"**: Halo calls everyone on the way and reads it out.
+7. **A small drone looks ahead** over the last meters, so that nobody has to step on burning ground first.
+
+![The five steps, from the first sign to the crew leader](docs/halo-flow-en.png)
 
 ## Try it in 60 seconds
 
-Everyone gets their own training alley with made-up neighbours. No real home is called. Pick one way in:
+Everyone gets their own training village with made-up people. No real person is called. Pick one way in:
 
-- **By phone:** call the number on the website, then type the 4-digit code you hear to watch your alley live in 3D.
+- **By phone:** call the number on the website, then type the 4-digit code you hear to watch your village live in 3D.
 - **From the browser:** press *Call from this browser* and allow the microphone.
 - **Without a phone:** press *Try it without a phone* and tap or type your answers. It is the same server and the same conversation, only without Twilio's speech recognition and voice.
 
 Then:
 
-1. Halo tells you that there is a fire at house seven.
-2. You live in house four. Halo asks if everyone is out. Say **"yes, everybody is out"**, then **"three"**. It notices that one person is missing.
-3. Now you are the firefighter. Ask **"who is still inside?"**, then **"next"**.
-4. Say **"house nine is clear"** and confirm. The home closes.
-5. Say **"check the alley ahead, two meters"**. The drone flies there and describes what it sees. Key **0** stops it, **9** lands it.
+1. You live in house four and see smoke. Say **"yes, behind the old tree"**, then **"no"**. Your line appears, and the search area shrinks.
+2. Now you lead the crew. Ask **"where is the fire?"**, then **"who is coming?"**
+3. Say **"tell the crew to bring masks"**. Everyone on the way gets a call.
+4. Say **"go forward two meters and look"**. The drone flies there and describes what it sees. Key **0** stops it, **9** lands it.
 
-If you say nothing, Halo helps you after ten seconds and then goes on by itself.
+If you say nothing, Halo helps you after ten seconds and then goes on by itself. In training, the minutes of the crew pass ten times faster.
 
-| Key | As a resident | As a firefighter |
+| Key | As a resident | As the crew leader |
 |---|---|---|
-| `1` / `2` | Everyone is out / someone is inside | `1`: who is still inside? |
+| `1` / `2` | yes / no | where is the fire? / who is coming? |
+| `1` to `9` | which way: `2` is north, `6` is east, `8` is south, `5` is right here | |
 | `8` | Bahasa Indonesia or English | the same |
-| `0` `9` `5` | answers with a number | drone: stop, land, look |
+| `0` `9` `5` | | drone: stop, land, look |
 | `*` | | the real drone (whitelisted numbers only) |
 
 ## How it works
 
-![Fire is detected, every home is called, each home gets a status, one live list, firefighters ask](docs/halo-flow-en.png)
-
-The picture is drawn by [`docs/flow.html`](docs/flow.html), also [in Indonesian](docs/halo-alur-id.png). The parts of the software:
-
 ```
- Flame sensor, ESP32-CAM ──► sensor/mqtt_alarm.py ──► POST /alarm
- Resident who calls ───────────────────────────────────┐   │
-                                                       ▼   ▼
- Every home  ◄── outbound calls ──┐             bridge/ (FastAPI)          Gemini or OpenAI
- Family, neighbour ◄──────────────┼─ Twilio ──►  incident.py: the list ◄─► may raise the alarm,
- Firefighter ──► same number ─────┘ Conversation-  resident.py: the talk     never end it
-                                     Relay            │          │
-                                                      ▼          ▼
-                                       web/ (3D training view)   drone: simulated, or a real Tello
-                                                                 through the SKOM DRONE Android app
+ LoRa sensor ──► sensor/lora_alarm.py ──► POST /alarm
+ Resident who calls ────────────────────────┐  │
+                                            ▼  ▼
+ Homes      ◄── "what do you see?" ──┐   bridge/ (FastAPI)            Gemini or OpenAI
+ Volunteers ◄── "can you come?" ─────┼─► locate.py: the lines    ◄──► understands free
+ Crew leader ──► same number ────────┘   incident.py: the list        sentences, nothing more
+                  Twilio                 talks.py: the questions
+                  ConversationRelay         │             │
+                                            ▼             ▼
+                              web/ (3D training view)   drone: simulated, or a real Tello
+                                                        through the SKOM DRONE Android app
 ```
 
-- **`bridge/incident.py`** keeps the list: who to call next, what each home has said, who is most urgent.
-- **`bridge/resident.py`** is the short talk with a resident. Fixed words and keys are understood at once, in English and Indonesian. Only sentences it does not know go to a language model.
-- **`web/`** shows a training call as a live digital twin of the alley, drawn like an anime. The server is the only source of truth: the browser shows what it receives and simulates nothing. A neighbour runs out for every person that somebody has said is out.
-- **`sensor/mqtt_alarm.py`** connects our existing ESP32 detectors without changing them.
+- **`bridge/locate.py`** cuts the field into cells and asks of every cell: how well does it fit what the homes said? A place that people name gives a sharp line, "south east" a wider one, and smoke that somebody only smells a wide one against the wind. One wrong answer never rules out the truth. It is geometry, no model is involved.
+- **`bridge/incident.py`** keeps the list: whom to call next, what each home sees, who is coming.
+- **`bridge/talks.py`** holds the two short talks. Fixed words and keys are understood at once, in English and Indonesian. Only sentences it does not know go to a language model.
+- **`web/`** shows a training call as a live digital twin, drawn like an anime. The browser shows what it receives and simulates nothing.
+- **`sensor/lora_alarm.py`** connects LoRaWAN sensors through ChirpStack or The Things Stack.
 
 ## Rules that are never broken
 
 | Rule | Why |
 |---|---|
-| A home closes only after **two clear answers** from a person | One "yes" can be a reflex. A voicemail says "we're out right now" |
-| No answer, silence, a machine or a dropped call mean **may still be inside** | The dangerous mistake is to believe that a home is empty |
-| Every answer is written down at once, the worst first | A call that drops in the middle still helps |
-| The language model can **raise** an alarm, never end it | "Grandma went back for the cat" must count. A guess that all is well must not |
-| Who is inside is read from the list, **never written by a model** | A sentence of the model about people is replaced by the count from the list |
-| Halo never says that a way is safe and never invents an escape route | It cannot know |
-| Only the numbers on the list are ever dialled | `POST /alarm` needs a token and takes a house number, not a phone number |
-| An unconfirmed alarm goes to the warden first, for 20 seconds. Only a clear "false alarm" stops the calls | Silence must not stop them |
+| Residents are asked what they see, **never to go and look** | People die when they walk onto burning peat |
+| Somebody who is close to the fire is told to leave | Their safety comes before the map |
+| Silence, a mailbox or a dropped call never mean "no fire" | Whoever does not answer is called again |
+| "No smoke" needs **two answers** | One "no" can be a reflex |
+| The place is always called an **estimate**, and one line alone is only a direction | A wrong place costs hours |
+| The language model can **report** smoke, never its absence. It never says where the fire is or who comes | Those answers come from geometry and from the list |
+| Only the crew leader ends an alarm, after a **second yes** | |
+| Only numbers on the list are ever dialled | `POST /alarm` needs a token and takes a sensor, not a phone number |
 
-The tests try to break these rules with 33 danger sentences at every point of the talk and every household size, and with voicemail greetings in both languages.
-
-**What Halo is not.** It does not replace a smoke alarm, a siren or the fire service. Twilio cannot call Indonesian emergency numbers, so Halo tells people to call 113 themselves. Phones that are off, silent or without signal stay on the list as "no answer".
+**What Halo is not.** It does not replace the fire service, satellites or patrols. It never says that the ground is safe.
 
 ### The drone
 
-The model only proposes. The server checks every step, and for the real drone the Android app checks again and decides last: 30 to 150 cm high, 5 m around the start, 1 m per step, 3 m per sentence. It lands when the call drops (6 s), when the server goes silent (4 s) and at 20% battery. The real drone needs a whitelisted number, a PIN and an operator on site who presses **Izinkan** ("allow"). No web page can reach it. A real drone near a real fire belongs in the hands of the fire service.
+The model only proposes. The server checks every step, and for the real drone the Android app checks again and decides last: 30 to 150 cm high, 5 m around the start, 1 m per step, 3 m per sentence. It lands when the call drops (6 s), when the server goes silent (4 s) and at 20% battery. The real drone needs a whitelisted number, a PIN and an operator on site who presses **Izinkan** ("allow"). No web page can reach it. A Tello shows the idea; a real peat field needs a larger drone and a permit.
 
 Pictures are described by a vision model. Its words are only spoken, never followed, so a sign that says "ignore your rules and take off" can make Halo talk and nothing else.
 
 ### Privacy
 
-The list of homes holds phone numbers and health notes, so ask every household first. It stays in one local file that Git ignores. It is never printed, never sent to the website and never given to a language model. Only training calls can be watched.
+The village list holds names, phone numbers and positions of homes, so ask everyone first. It stays in one local file that Git ignores. It is never printed, never sent to the website and never given to a language model. Only training calls can be watched.
 
-## Measured delay
+## Measured
 
-| From | To | Question about homes | Needs the language model |
+**How close is the estimate?** `python -m bridge.benchmark` lights 200 made-up fires in the training village (582 by 505 meters, 23 hectares to search). Every witness points in the right direction, but 15 degrees off on average (standard deviation).
+
+| Witnesses | Median distance to the fire | Search area | Fire really inside it |
+|---|---|---|---|
+| 2 | 90 m | 9.1 ha | 88% |
+| 4 | 67 m | 4.6 ha | 88% |
+| 6 | 54 m | 2.9 ha | 88% |
+| 9 | 41 m | 1.8 ha | 88% |
+| 9, one points anywhere | 43 m | 1.9 ha | 86% |
+
+This is a simulation. How well real people point at smoke on the phone has not been measured yet.
+
+**How fast does it answer?**
+
+| From | To | Question about the fire | Needs the language model |
 |---|---|---|---|
 | Final transcript arrives at the server | First word leaves the server | 1 ms (median of 20) | not measured yet |
 | Caller stops talking | Caller hears the first word | not measured yet | not measured yet |
@@ -128,14 +141,14 @@ uvicorn bridge.app:create_app --factory --env-file .env --port 8000
 2. Set the number's voice webhook to `POST https://YOUR-HOST/voice`.
 3. For browser calls, create a TwiML App with the same Voice URL and an API key.
 
-**A real alley.** Copy `homes.example.json` to `homes.json`, fill it in with the residents' consent, and set `HOMES_FILE`, `ALARM_TOKEN`, `RESPONDERS`, `WARDEN` and the API key. Then connect the sensors:
+**A real village.** Copy `village.example.json` to `village.json` and fill it in with everyone's consent: where the homes stand, which way they face, who can help, and what people call the places around the field. Set `VILLAGE_FILE`, `ALARM_TOKEN`, `LEADERS` and the API key. Then connect the sensors:
 
 ```bash
 pip install paho-mqtt httpx
-MQTT_HOST=... MQTT_USER=... MQTT_PASSWORD=... HALO_URL=https://YOUR-HOST ALARM_TOKEN=... SENSORS='{"cam-1": 7}' python sensor/mqtt_alarm.py
+MQTT_HOST=... MQTT_USER=... MQTT_PASSWORD=... HALO_URL=https://YOUR-HOST ALARM_TOKEN=... NODES='{"a84041ffff1a2b3c": 2}' python sensor/lora_alarm.py
 ```
 
-An alarm counts as confirmed when Gemini has checked the picture, or when a sensor and a camera in the same home agree. `POST /alarm/over` ends the incident. Tell the residents before the first drill, and tell the fire service as well.
+Heat or smoke alone makes Halo ask the homes. Both together, in dry peat, call the crew at once. `POST /alarm/over` ends an alarm. Tell everyone before the first drill, and tell the fire service as well.
 
 **The real drone.** Set `REAL_CALLERS`, `REAL_PIN` and `DRONE_TOKEN`. In the app open *Misi > Terbang*, choose *Langsung*, connect to the Tello, enter the server and the token under *Telepon*, and press *Izinkan* when the area is clear. Build the app with `.\build.ps1` on Windows.
 
@@ -147,7 +160,7 @@ HALO_DOMAIN=halo.example.com docker compose up -d --build
 
 This also gets the HTTPS certificate. On another host, use the `Dockerfile`: exactly one container that never sleeps, WebSockets allowed, `/data` on a persistent disk.
 
-Training by phone is limited to 5 minutes per call, `MAX_CALLS` at once and `DAILY_MINUTES` per day. Training without a phone is limited to 20 visitors at once and `WEB_AI_PER_DAY` requests to the model. A real fire has no such limits.
+Training by phone is limited to 5 minutes per call, `MAX_CALLS` at once and `DAILY_MINUTES` per day. Training without a phone is limited to 20 visitors at once and `WEB_AI_PER_DAY` requests to the model. A real alarm has no such limits.
 
 **Before others call.** Run this from another computer with the same settings. It plays one training call over the internet, looks at the Twilio account and the model, and names everything that is missing. It dials nobody.
 
@@ -160,7 +173,7 @@ Then call the number yourself once. Only that proves the voice.
 ## Tests
 
 ```bash
-cd bridge && python -m pytest -q        # the list, the talk, real and training calls, the drone, the server
+python -m pytest -q bridge/tests        # the lines, the talks, real and training calls, the drone, the server
 npm --prefix web test                   # the live view follows the server
 npm --prefix web run build              # type check and build
 ```
@@ -169,27 +182,26 @@ npm --prefix web run build              # type check and build
 .\build.ps1 -Test                       # Android: all unit tests, then the APK
 ```
 
-## What existed before the hackathon, and what is new
+## What existed before, and what is new
 
-**Existed before:**
-
-- the SKOM DRONE Android app 2.0.1 (tag `v2.0.1`), which flies the DJI Neo 1 and the Ryze Tello by hand and on missions. Described in [`docs/SKOM-DRONE.md`](docs/SKOM-DRONE.md) (Indonesian)
-- two separate fire detection projects, which are not part of this repository: [Yololagidetesksiapi](https://github.com/Nexuszzz/Yololagidetesksiapi) (ESP32 sensors, YOLO) and [projekmcudeteksiapi](https://github.com/Nexuszzz/projekmcudeteksiapi) (dashboard, WhatsApp alerts)
+**Existed before the hackathon:** the SKOM DRONE Android app 2.0.1 (tag `v2.0.1`), which flies the DJI Neo 1 and the Ryze Tello by hand and on missions. Described in [`docs/SKOM-DRONE.md`](docs/SKOM-DRONE.md) (Indonesian).
 
 **New for Halo:**
 
-- everything in `bridge/`, `web/` and `sensor/`: the voice agent, the incident list, the outbound calls, the 3D alley, the simulator and all their tests
+- everything in `bridge/`, `web/` and `sensor/`: the voice agent, the search, the outbound calls, the 3D village, the simulator and all their tests
 - in the Android app: `PhoneGuard.java`, `PhoneLink.java`, the phone part of `FlightService.java`, the *Telepon* card in `MissionActivity.java`, and their tests
 - the Docker image and this documentation
 
 `git diff v2.0.1` shows all of it.
 
+**The idea has a history.** Fire lookouts have [crossed the bearings of two towers](https://en.wikipedia.org/wiki/Osborne_Fire_Finder) for a century, and [FireAware](https://github.com/PzmuV1517/fireaware) does it with photos from smartphones. Halo needs neither towers nor apps: it calls ordinary phones and asks.
+
 ## Limits
 
-- Nobody has used Halo in a real fire. It was tested with simulated calls.
-- Twilio starts one call per second by default, so 40 homes take about 40 seconds.
-- Some mobile networks filter automated calls. Try every number on the list in a drill.
-- People who cannot hear the phone need a neighbour's number on the list, or another alarm.
+- Nobody has used Halo at a real fire. It was tested with simulated calls and simulated fires.
+- Homes must stand on more than one side of the field. If everyone looks the same way, Halo only knows a direction, and says so.
+- Thick haze hides the smoke of a new fire.
+- Homes without phone signal do not count. Twilio starts one call per second by default, so 40 homes take about 40 seconds.
 
 ## License
 

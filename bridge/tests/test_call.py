@@ -10,7 +10,7 @@ from bridge.tests.helpers import OWNER, App, FakeBrain, Phone
 
 async def test_the_one_line_pitch():
     async with Phone() as p:
-        await p.say("check the alley ahead, two meters")
+        await p.say("check the ground ahead, two meters")
         await p.quiet()
         assert p.flown == ["takeoff", "forward 100", "forward 100"]
         assert "Take off, forward two meters, then look." in p.spoken
@@ -144,7 +144,7 @@ async def test_interrupt_silences_but_does_not_stop(monkeypatch):
         await p.until(lambda: brain.pictures)
         await p.call.receive({"type": "interrupt", "utteranceUntilInterrupt": "", "durationUntilInterruptMs": 0})
         await p.quiet()
-        assert p.flown.count("forward 100") == 2 and "cart stands" not in p.spoken
+        assert p.flown.count("forward 100") == 2 and "Smoke rises" not in p.spoken
 
 
 async def test_key_eight_switches_between_the_languages():

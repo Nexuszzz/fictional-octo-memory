@@ -19,7 +19,7 @@ FAST = Config(
 class FakeBrain:
     """Answers with whatever the test puts in: a list of ("actions", ...)/("say", ...) and picture sentences."""
 
-    def __init__(self, reply=(), picture="A cart stands on the left. The end of the alley is unclear.", delay=0.0, sees=False):
+    def __init__(self, reply=(), picture="Smoke rises on the left. The ground behind it is unclear.", delay=0.0, sees=False):
         self.reply, self.picture, self.delay, self.sees = list(reply), picture, delay, sees
         self.asked, self.pictures, self.listened = [], [], []
 

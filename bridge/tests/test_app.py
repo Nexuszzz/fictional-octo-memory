@@ -37,8 +37,8 @@ def ticket(answer):
 class Line:
     """A call over the real WebSocket."""
 
-    def __init__(self, site, sid="CA1", caller="+15550001111", firefighter=True, **extra):
-        self.firefighter = firefighter
+    def __init__(self, site, sid="CA1", caller="+15550001111", leader=True, **extra):
+        self.leader = leader
         self.site, self.sid, self.ticket = site, sid, ticket(ring(site, sid, caller, **extra))
 
     def __enter__(self):
@@ -46,7 +46,7 @@ class Line:
         self.ws.__enter__()
         self.ws.send_json({"type": "setup", "sessionId": "VX1", "callSid": self.sid, "from": "+1000", "customParameters": {"ticket": self.ticket}})
         self.greeting = [self.ws.receive_json() for _ in range(4)]
-        if self.call.talk and self.firefighter:
+        if self.call.talk and self.leader:
             self.call.talk.done = True
         return self
 

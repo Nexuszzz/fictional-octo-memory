@@ -44,7 +44,7 @@ export function buildFire(at: THREE.Vector3): { root: THREE.Group; tick: (time: 
       }`,
   }));
   flames.frustumCulled = false;
-  flames.renderOrder = 3;
+  flames.renderOrder = 8; // above the search area
 
   const puffs = 64, smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), toon({ color: 0xffffff }), puffs);
   smoke.frustumCulled = false;

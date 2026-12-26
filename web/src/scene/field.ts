@@ -12,7 +12,7 @@ export const HOMES = data.homes.map((h) => ({ n: h.n, x: h.x / 100, z: -h.y / 10
 const spot = (id: string) => { const p = data.places.find((q) => q.id === id)!; return { x: p.x / 100, z: -p.y / 100 }; };
 export const POST = spot("post"), FIRE = new THREE.Vector3(data.fire[0] / 100, 0, -data.fire[1] / 100);
 /** The village road: around the field, past every home, to the fire post. */
-export const ROAD: [number, number][] = [[-9.4, 4.6], [-9.7, -1], [-9.7, -8], [-9.0, -13.4], [-5.2, -15.4], [0.4, -16.6], [6.2, -15.8], [9.4, -13], [9.8, -7], [9.8, -1], [9.4, 4.4], [5.2, 4.2], [0, 3.6], [-5, 4.0], [-9.4, 4.6]];
+export const ROAD: [number, number][] = [[-9.4, 4.6], [-9.7, -1], [-9.7, -8], [-9.0, -13.4], [-5.2, -15.4], [0.4, -16.6], [6.2, -15.8], [9.4, -13], [9.8, -7], [9.8, -1], [9.4, 4.4], [5.2, 4.2], [0, 3.6], [-5, 4.0]];
 
 const C = {
   peat: 0x4a3f52, peatDark: 0x3a3148, moss: 0x57664f, mossLight: 0x6f7f56, dry: 0x8a7a5a, dirt: 0x7d6a68, dirtLight: 0x94807a, water: 0x3f6fa8, waterLight: 0x8fb4e6, bank: 0x5c4a4a,
@@ -182,7 +182,7 @@ export function buildField(): Field {
   canal(0, -9.3, 13.4, 0.78);
   canal(-5.2, -4.0, 0.7, 10.2);
   canal(5.2, -3.6, 0.7, 11);
-  const curve = new THREE.CatmullRomCurve3(ROAD.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+  const curve = new THREE.CatmullRomCurve3(ROAD.map(([x, z]) => new THREE.Vector3(x, 0, z)), true);
   for (let i = 0; i < 230; i++) { const a = curve.getPointAt(i / 230), t = curve.getTangentAt(i / 230); paint(1.28, 0.5, C.dirt, a.x, a.z, 0.018 + (i % 2) * 0.002, Math.atan2(t.x, t.z)); for (const s of [-0.3, 0.3]) paint(0.17, 0.52, C.dirtLight, a.x + Math.cos(Math.atan2(t.x, t.z)) * s, a.z - Math.sin(Math.atan2(t.x, t.z)) * s, 0.032, Math.atan2(t.x, t.z)); }
 
   // the burnt patch around the fire, and the takeoff mat

@@ -91,7 +91,7 @@ export class Painter {
   }
 }
 
-/** The same "random" alley on every computer. */
+/** The same "random" field on every computer. */
 export function dice(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;

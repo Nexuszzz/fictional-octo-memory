@@ -13,6 +13,7 @@ import pytest
 from starlette.testclient import TestClient
 from twilio.request_validator import RequestValidator
 
+from bridge import benchmark
 from bridge.app import create_app
 from bridge.config import load
 from bridge.dialer import load_village
@@ -178,6 +179,12 @@ def test_more_calls_make_the_search_area_smaller():
     assert middle[8] < middle[4] < middle[2] and middle[8] < 50, middle  # in a field five hundred meters wide
 
 
+def test_the_search_area_really_holds_the_fire():
+    """It is spoken and drawn, so it must not promise too much: at least 8 of 10 fires lie inside."""
+    _, inside, area = benchmark.run(6, liar=False)
+    assert inside >= 0.8 and area < 4
+
+
 def test_the_next_call_goes_to_a_new_point_of_view():
     v = village()
     first = Search(v.box, v.nodes[2])
@@ -193,7 +200,7 @@ async def test_the_training_fire_is_found():
     while any(e.status in (Status.WAITING, Status.CALLING, Status.SILENT) for e in incident.homes.values() if e.who.n != 4) or not incident.enough:
         await asyncio.sleep(0.01)
     fire = [c * METERS for c in LAND["fire"]]
-    assert math.hypot(incident.fix.x - fire[0], incident.fix.y - fire[1]) < 25 and incident.fix.hectares < 1
+    assert math.hypot(incident.fix.x - fire[0], incident.fix.y - fire[1]) < 25 and incident.fix.hectares < incident.widest / 8
     incident.close()
     run.cancel()
 
@@ -301,7 +308,7 @@ async def test_a_judge_plays_both_sides():
         await p.until(lambda: not p.call._fresh)
         p.sent.clear()
         await p.say("Where is the fire?")
-        assert re.fullmatch(r"My estimate is about (sixty|seventy|eighty) meters south of the old tree\. Six homes see smoke, and the area is down to zero point \w+ hectares\.", p.spoken), p.spoken
+        assert re.fullmatch(r"My estimate is about (sixty|seventy|eighty) meters south of the old tree\. Six homes see smoke, and the area is down to \w+( point \w+)? hectares\.", p.spoken), p.spoken
         p.sent.clear()
         await p.say("Who is coming?")
         assert p.spoken == "Four people are coming, with one pump. The first, Joko, should be there in eight minutes."

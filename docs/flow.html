@@ -2,7 +2,7 @@
 <!-- How Halo works, in one picture. Open flow.html for English and flow.html?id for Indonesian. -->
 <html lang="en">
 <meta charset="utf-8">
-<title>How Halo works</title>
+<title>How Halo finds a peat fire</title>
 <style>
   @font-face { font-family: Rounded; font-weight: 500; src: url("../web/node_modules/@fontsource/m-plus-rounded-1c/files/m-plus-rounded-1c-latin-500-normal.woff2"); }
   @font-face { font-family: Rounded; font-weight: 700; src: url("../web/node_modules/@fontsource/m-plus-rounded-1c/files/m-plus-rounded-1c-latin-700-normal.woff2"); }
@@ -36,51 +36,66 @@
 <script>
 const T = {
   en: {
-    title: "How Halo works", sub: "From the first spark to the last person",
-    h: ["Fire is detected", "Every home is called", "Each home gets a status", "One live list", "Firefighters ask"],
-    sources: [["Flame sensor", "ESP32"], ["Camera", "YOLO sees flames"], ["A resident", "calls Halo"]],
-    warden: ["Not sure yet?", "Halo calls the warden first. Silence for 20 seconds means: go on."],
-    call: ["Halo phones all homes", "One call per second. The burning home first, then those who cannot leave alone."],
-    q1: "“Is everyone in your home out?”", q2: "“How many people are with you now?”", keys: ["No need to talk", "Key 1: all out. Key 2: someone inside."],
-    ok: ["Everyone out", "Two clear answers, and the head count is right."],
-    in: ["Someone inside", "Halo asks: which room? Can they get out alone?"],
-    no: ["No answer", "Counts as “may be inside”. Halo calls the family or a neighbour."],
-    list: ["Who is still inside?", "Most urgent first"], rows: [["9", "red", "Needs help, door opens outward"], ["4", "red", "One person, back bedroom"], ["12", "amber", "No answer"], ["1", "mint", "Everyone out"]], eg: "Example from training",
-    ask: ["Same phone number", "“Who is still inside?” Halo reads out one home at a time."],
-    drone: ["Drone checks the alley", "Only when asked. It says what blocks the way."],
-    help: ["Help goes in", "Firefighters confirm: this home is clear."],
-    sure: "sure", again: "call again, up to 3 rounds", close: "status updated", onlyfalse: "“false alarm”: stop",
-    rules: ["<b>No answer never means safe.</b> A voicemail does not count as a person.", "<b>AI may raise an alarm,</b> but it can never mark a home as empty.", "<b>The drone looks at the alley,</b> not for people inside the homes."],
+    title: "How Halo finds a peat fire", sub: "Every phone call draws a line. Where the lines cross, there it burns.",
+    h: ["A first sign", "The village is phoned", "The lines cross", "A crew is called", "The leader asks"],
+    sources: [["LoRa sensor", "heat in the peat"], ["A resident", "calls: \u201cI see smoke\u201d"]],
+    note: ["Not sure is fine", "One sign is enough to ask the village. It is not enough to send people out."],
+    q: ["\u201cCan you see smoke?\u201d", "\u201cWhich way is it?\u201d"],
+    say: ["Say it your way", "\u201cBehind the mosque\u201d, \u201csouth east\u201d, or a phone key used as a compass."],
+    keep: ["Stay at home", "Halo asks what people see. It never asks them to go and look."],
+    map: ["23 ha to search", "1.9 ha"], mapnote: "Training village, nine calls",
+    geo: ["Geometry, not AI", "A model may understand a sentence. The place is calculated."],
+    crew: ["\u201cCan you come?\u201d", "As soon as somebody sees smoke. In how many minutes? With a pump?"],
+    enough: ["As many as needed", "Four people and a pump are enough. Nobody else is woken up."],
+    tell: ["One message to all", "\u201cBring masks\u201d: Halo calls everyone on the way and reads it out."],
+    ask: ["\u201cWhere is the fire?\u201d", "\u201cAbout seventy meters south of the old tree.\u201d"],
+    drone: ["Drone looks ahead", "Smoke, flames, burnt ground. So nobody has to step there first."],
+    end: ["Only the leader ends it", "\u201cFalse alarm\u201d needs a second yes."],
+    again: "no answer: call again",
+    rules: ["<b>Silence never means \u201cno fire\u201d.</b> Whoever does not answer is called again.", "<b>The place is an estimate,</b> and the circle shows how good it is.", "<b>AI can report smoke,</b> but it can never end an alarm."],
   },
   id: {
-    title: "Alur kerja Halo", sub: "Dari api pertama sampai orang terakhir",
-    h: ["Api terdeteksi", "Semua rumah ditelepon", "Tiap rumah dapat status", "Satu daftar langsung", "Petugas bertanya"],
-    sources: [["Sensor api", "ESP32"], ["Kamera", "YOLO melihat api"], ["Warga", "menelepon Halo"]],
-    warden: ["Belum pasti?", "Halo menelepon penjaga dulu. Diam 20 detik berarti lanjut."],
-    call: ["Halo menelepon semua", "1 panggilan per detik. Rumah terbakar dulu, lalu yang sulit keluar sendiri."],
-    q1: "“Apa semua orang di rumah sudah keluar?”", q2: "“Ada berapa orang bersama Anda?”", keys: ["Tidak perlu bicara", "Tombol 1: semua keluar. Tombol 2: ada yang di dalam."],
-    ok: ["Sudah keluar", "Dua jawaban jelas, dan jumlah orangnya cocok."],
-    in: ["Masih di dalam", "Halo bertanya: di ruangan mana? Bisa keluar sendiri?"],
-    no: ["Tidak menjawab", "Dianggap mungkin di dalam. Halo menelepon keluarga atau tetangga."],
-    list: ["Siapa yang masih di dalam?", "Paling darurat di atas"], rows: [["9", "red", "Butuh bantuan, pintu buka ke luar"], ["4", "red", "Satu orang, kamar belakang"], ["12", "amber", "Tidak menjawab"], ["1", "mint", "Sudah keluar"]], eg: "Contoh dari mode latihan",
-    ask: ["Nomor telepon yang sama", "“Siapa yang masih di dalam?” Halo membacakan satu per satu."],
-    drone: ["Drone mengecek gang", "Hanya kalau diminta. Halo menyebut apa yang menghalangi jalan."],
-    help: ["Warga ditolong", "Petugas konfirmasi: rumah ini sudah kosong."],
-    sure: "pasti", again: "telepon lagi, sampai 3 putaran", close: "status diperbarui", onlyfalse: "“alarm palsu”: berhenti",
-    rules: ["<b>Tidak menjawab bukan berarti aman.</b> Kotak suara tidak dihitung sebagai orang.", "<b>AI boleh menaikkan status bahaya,</b> tapi tidak boleh menandai rumah kosong.", "<b>Drone melihat kondisi gang,</b> bukan mencari orang di dalam rumah."],
+    title: "Cara Halo menemukan api gambut", sub: "Setiap telepon menggambar satu garis. Di titik garis-garis itu bertemu, di situlah apinya.",
+    h: ["Tanda pertama", "Warga ditelepon", "Garis bertemu", "Regu dipanggil", "Ketua regu bertanya"],
+    sources: [["Sensor LoRa", "gambut memanas"], ["Warga", "menelepon: \u201cAda asap\u201d"]],
+    note: ["Belum pasti? Tidak apa", "Satu tanda cukup untuk bertanya ke warga, tapi belum cukup untuk mengirim orang."],
+    q: ["\u201cApa Anda melihat asap?\u201d", "\u201cKe arah mana?\u201d"],
+    say: ["Jawab sesukanya", "\u201cBelakang masjid\u201d, \u201ctenggara\u201d, atau tombol telepon sebagai kompas."],
+    keep: ["Tetap di rumah", "Halo hanya bertanya apa yang terlihat. Warga tidak disuruh memeriksa."],
+    map: ["Dicari di 23 ha", "1,9 ha"], mapnote: "Desa latihan, sembilan telepon",
+    geo: ["Hitungan, bukan AI", "AI boleh memahami kalimat. Lokasinya dihitung dengan rumus."],
+    crew: ["\u201cBisa datang?\u201d", "Begitu ada yang melihat asap. Berapa menit lagi? Bawa pompa?"],
+    enough: ["Secukupnya", "Empat orang dan satu pompa cukup. Yang lain tidak dibangunkan."],
+    tell: ["Satu pesan untuk semua", "\u201cBawa masker\u201d: Halo menelepon semua yang di jalan."],
+    ask: ["\u201cDi mana apinya?\u201d", "\u201cSekitar tujuh puluh meter di selatan pohon tua.\u201d"],
+    drone: ["Drone melihat dulu", "Asap, api, tanah hangus. Jadi tidak ada yang harus menginjaknya lebih dulu."],
+    end: ["Hanya ketua yang mengakhiri", "\u201cAlarm palsu\u201d butuh jawaban ya kedua."],
+    again: "tidak dijawab: telepon lagi",
+    rules: ["<b>Diam bukan berarti tidak ada api.</b> Yang tidak menjawab ditelepon lagi.", "<b>Lokasinya perkiraan,</b> dan lingkarannya menunjukkan seberapa yakin.", "<b>AI boleh melaporkan asap,</b> tapi tidak pernah boleh mengakhiri alarm."],
   },
 };
 const lang = location.search.includes("id") ? "id" : "en", t = T[lang];
 document.documentElement.lang = lang;
-const box = (id, [head, text], cls = "", extra = "") => `<div class="box ${cls}" id="${id}"><b>${head}</b><p>${text}</p>${extra}</div>`;
-const X = [50, 428, 806, 1184, 1562];
-const col = (n, html, gap) => `<section class="col" style="left:${X[n]}px"><h2><i>${n + 1}</i>${t.h[n]}</h2><div style="display:flex;flex-direction:column;flex:1;${gap}">${html}</div></section>`;
+document.title = t.title;
+const box = (id, [head, text], cls = "") => `<div class="box ${cls}" id="${id}"><b>${head}</b><p>${text}</p></div>`;
+const X = [50, 414, 778, 1226, 1590], W = [280, 280, 364, 280, 280];
+const col = (n, html, gap = "gap:22px") => `<section class="col" style="left:${X[n]}px;width:${W[n]}px"><h2><i>${n + 1}</i>${t.h[n]}</h2><div style="display:flex;flex-direction:column;flex:1;${gap}">${html}</div></section>`;
+// the real estimate for the training village (bridge/locate.py), drawn to scale: meters to pixels
+const homes = [[-287, 62, 90], [-287, 187, 90], [-262, 312, 135], [-130, 425, 148], [10, 462, 179], [295, 175, 270]], fire = [30, 107], P = (x, y) => [168 + x * 0.5, 292 - y * 0.5];
+const map = () => {
+  const [fx, fy] = P(17, 112);
+  let s = `<circle cx="${P(82, 160)[0]}" cy="${P(82, 160)[1]}" r="${269 * 0.5}" fill="#1a3044" stroke="#eaf1f8" stroke-width="3" stroke-dasharray="11 9"/><circle cx="${fx}" cy="${fy}" r="${79 * 0.5}" fill="#24495c" stroke="#eaf1f8" stroke-width="4"/>`;
+  for (const [x, y, b] of homes) { const [px, py] = P(x, y), a = (b * Math.PI) / 180, far = 230; s += `<path d="M${px},${py}L${px + Math.sin(a) * far},${py - Math.cos(a) * far}" style="stroke:var(--cyan);stroke-width:3;opacity:.85"/>`; }
+  for (const [x, y] of homes) { const [px, py] = P(x, y); s += `<path d="M${px - 13},${py + 11}V${py - 3}L${px},${py - 15}L${px + 13},${py - 3}V${py + 11}Z" style="fill:var(--text);stroke:var(--panel);stroke-width:3"/>`; }
+  const [qx, qy] = P(...fire);
+  return s + `<path d="M${qx},${qy - 19}C${qx + 17},${qy - 3} ${qx + 11},${qy + 11} ${qx},${qy + 11}C${qx - 11},${qy + 11} ${qx - 15},${qy - 1} ${qx - 5},${qy - 7}Z" style="fill:var(--amber);stroke:#b8402c;stroke-width:3"/><text x="${P(82, 160)[0] + 40}" y="${P(82, 160)[1] - 106}" text-anchor="middle" style="font-size:19px">${t.map[0]}</text><text x="${fx + 2}" y="${fy + 70}" text-anchor="middle" style="font-size:27px;font-weight:900">${t.map[1]}</text>`;
+};
 document.body.innerHTML = `<h1>${t.title}</h1><p>${t.sub}</p>`
-  + col(0, `<div class="group" id="sources">${t.sources.map((s, i) => box("s" + i, s)).join("")}</div>` + box("warden", t.warden, "amber dash"), "gap:18px")
-  + col(1, box("call", t.call, "cyan") + `<div class="box say" id="q1">${t.q1}</div><div class="box say" id="q2">${t.q2}</div>` + box("keys", t.keys), "gap:18px")
-  + col(2, box("ok", t.ok, "mint") + box("in", t.in, "red") + box("no", t.no, "amber"), "gap:44px")
-  + col(3, box("list", t.list, "cyan", t.rows.map(([n, c, s]) => `<div class="row"><em style="background:var(--${c})">${n}</em>${s}</div>`).join("") + `<p style="font-size:19px;margin-top:18px">${t.eg}</p>`), "")
-  + col(4, box("ask", t.ask, "cyan") + box("drone", t.drone) + box("help", t.help, "mint"), "gap:50px")
+  + col(0, t.sources.map((s, i) => box("s" + i, s)).join("") + box("note", t.note, "amber dash"))
+  + col(1, t.q.map((q, i) => `<div class="box say" id="q${i}">${q}</div>`).join("") + box("say", t.say) + box("keep", t.keep, "amber"))
+  + col(2, `<div class="box cyan" id="map" style="padding:8px 0 10px"><svg viewBox="0 0 364 400" style="position:static;display:block;width:100%">${map()}</svg><p style="text-align:center;font-size:19px;margin:0">${t.mapnote}</p></div>` + box("geo", t.geo))
+  + col(3, box("crew", t.crew, "mint") + box("enough", t.enough) + box("tell", t.tell))
+  + col(4, box("ask", t.ask, "cyan") + box("drone", t.drone) + box("end", t.end, "amber"), "gap:44px")
   + `<div class="rule">${t.rules.map((r) => `<p>${r}</p>`).join("")}</div>`;
 
 const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 }; };
@@ -98,28 +113,19 @@ function line(points, color = "muted", head = true) {
 }
 const label = (x, y, s, anchor = "middle", color = "text") => { art += `<text x="${x}" y="${y}" text-anchor="${anchor}" style="fill:var(--${color})">${s}</text>`; };
 document.fonts.ready.then(() => {
-  const g = 9, call = r("call"), warden = r("warden"), list = r("list"), ok = r("ok"), inn = r("in"), no = r("no"), ask = r("ask"), drone = r("drone"), help = r("help");
-  const bus = (X[0] + 304 + X[1]) / 2;
-  const sources = r("sources"), sure = call.y - 34;
-  line([[sources.r, sure], [call.l - g, sure]]);
-  label((sources.r + call.l) / 2 - 4, sure - 16, t.sure);
-  line([[sources.x, sources.b], [sources.x, warden.t - g]], "amber");
-  line([[warden.r, warden.y], [bus + 6, warden.y], [bus + 6, call.y + 44], [call.l - g, call.y + 44]], "amber");
-  line([[warden.x, warden.b], [warden.x, warden.b + 34]], "amber");
-  label(warden.x, warden.b + 66, t.onlyfalse, "middle", "amber");
-  const out = (r("call").r + ok.l) / 2, from = r("q1");
-  line([[from.r, from.y], [out, from.y]], "muted", false);
-  for (const [b, c] of [[ok, "mint"], [inn, "red"], [no, "amber"]]) line([[out, from.y], [out, b.y], [b.l - g, b.y]], c);
-  const keys = r("keys"), back = Math.max(no.b, keys.b) + 40;
-  line([[no.x, no.b], [no.x, back], [keys.x, back], [keys.x, keys.b + g]], "amber");
-  label((no.x + keys.x) / 2, back + 30, t.again, "middle", "amber");
-  const into = (ok.r + list.l) / 2;
-  for (const [b, c, y] of [[ok, "mint", ok.y], [inn, "red", inn.y], [no, "amber", list.b - 40]]) line(b === no ? [[no.r, no.y], [into, no.y], [into, y], [list.l - g, y]] : [[b.r, b.y], [list.l - g, y]], c);
-  line([[list.r, ask.y], [ask.l - g, ask.y]], "cyan");
+  const g = 9, q0 = r("q0"), q1 = r("q1"), keep = r("keep"), map_ = r("map"), crew = r("crew"), ask = r("ask"), drone = r("drone"), end = r("end"), enough = r("enough");
+  const bus = (X[0] + W[0] + X[1]) / 2;
+  line([[r("s1").r, r("s1").y], [bus, r("s1").y], [bus, q0.y]], "muted", false);
+  line([[r("s0").r, q0.y], [q0.l - g, q0.y]]);
+  line([[q1.r, q1.y], [map_.l - g, q1.y]], "cyan");
+  const back = keep.b + 38;
+  line([[keep.x + 70, keep.b], [keep.x + 70, back], [keep.x - 70, back], [keep.x - 70, keep.b + g]], "amber");
+  label(keep.x, back + 32, t.again, "middle", "amber");
+  line([[map_.r, crew.y], [crew.l - g, crew.y]], "mint");
+  const lane = (crew.r + ask.l) / 2;
+  line([[crew.r, enough.y], [lane, enough.y], [lane, ask.y], [ask.l - g, ask.y]], "cyan");
   line([[ask.x, ask.b], [ask.x, drone.t - g]], "cyan");
-  line([[drone.x, drone.b], [drone.x, help.t - g]], "cyan");
-  line([[help.l, help.y], [list.x, help.y], [list.x, list.b + g]], "mint");
-  label((list.x + help.l) / 2 - 10, help.y + 32, t.close, "middle", "mint");
+  line([[drone.x, drone.b], [drone.x, end.t - g]], "cyan");
   const heads = ["muted", "amber", "mint", "red", "cyan"].map((c) => `<marker id="${c}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--${c});stroke:none"/></marker>`).join("");
   document.body.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-label="${t.title}"><defs>${heads}</defs>${art}</svg>`);
   const low = Math.max(...[...document.querySelectorAll(".box")].map((b) => b.getBoundingClientRect().bottom));

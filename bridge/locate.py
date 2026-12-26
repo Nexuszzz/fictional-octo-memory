@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 COMPASS = ("north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west")
 CELLS = 44  # the map is cut into about so many cells on its longer side
-SHARE = 0.6  # the search area holds this much of the probability
+SHARE = 0.9  # the search area holds this much of the probability; bridge.benchmark measures how often it really holds the fire
 CROSSING = 25  # degrees; flatter crossings say too little about the distance
 
 
@@ -67,14 +67,17 @@ class Search:
         weights = [self._weight(x, y, sights) for x, y in self.cells]
         total = sum(weights) or 1.0
         best = sorted(range(len(weights)), key=lambda i: -weights[i])
-        held, kept = 0.0, []
+        held, kept, core = 0.0, [], 0  # the core half of the probability gives the point, the rest only the size
         for i in best:
             kept.append(i)
             held += weights[i]
+            core += held <= total / 2
             if held >= SHARE * total:
                 break
-        x = sum(self.cells[i][0] * weights[i] for i in kept) / held if held else self.cells[0][0]
-        y = sum(self.cells[i][1] * weights[i] for i in kept) / held if held else self.cells[0][1]
+        near = kept[:max(1, core)]
+        mass = sum(weights[i] for i in near) or 1.0
+        x = sum(self.cells[i][0] * weights[i] for i in near) / mass
+        y = sum(self.cells[i][1] * weights[i] for i in near) / mass
         area = len(kept) * self.cell ** 2
         seen = [s for s in sights if s.bearing is not None and s.spread < 30]
         sure = any(CROSSING <= min(d := apart(a.bearing, b.bearing), 180 - d) for i, a in enumerate(seen) for b in seen[i + 1:])

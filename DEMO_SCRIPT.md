@@ -1,23 +1,23 @@
 # Demo script, 2 min 45 s at most
 
-Title card: **Halo: A Phone-Based Voice AI Agent and Drone That Help Residents Evacuate During Neighborhood Fires**, with *Who's still inside?* below it. One take per scene, natural sound, no music under speech. English subtitles for every spoken line.
+Title card: **Halo: A Phone-Based Voice AI Agent and Drone That Find Peatland Fires While Still Small**. One take per scene, natural sound, no music under speech. English subtitles for every spoken line.
 
-**Before recording:** three phones with their owners' consent, all on the list as homes. Server live, vision model on. A second phone for the firefighter. Tello charged above 60%, 6 m clear all around, PIN typed and *Izinkan* pressed just before the shot at 1:50. **No real fire anywhere.** Use a candle in front of the camera, or press the test button.
+**Before recording:** four phones with their owners' consent, all in the village list, standing on different sides of an open field. Server live, vision model on. A second phone for the crew leader. Tello charged above 60%, 6 m clear all around, PIN typed and *Izinkan* pressed just before the shot at 1:55. **No real fire anywhere.** Use a smoke-free marker, such as a red bucket, as "the fire", and say so on screen.
 
 | Time | Picture | Sound |
 |---|---|---|
-| 0:00 to 0:05 | Night, a dark bedroom. A phone lights up and rings. Then a second, then a third in other rooms | Ringing |
-| 0:05 to 0:12 | One uncut shot: a hand picks up | Halo: "This is Halo, your fire alarm. There is a fire at house seven. Get out now. Is everyone in your home out?" |
-| 0:12 to 0:18 | Title on black | Voice: "When a fire starts, the first question is always the same. Who is still inside?" |
-| 0:18 to 0:35 | Narrow alley by day: cables, motorbikes, doors one meter apart | Voice: "In a packed alley a fire needs minutes. Our sensors already detected it. But a message on a screen wakes nobody, and it does not say who is trapped." |
-| 0:35 to 1:05 | The website. A judge's view: dial, type the code, the 3D alley appears, homes ring and turn green, neighbours run out | Caller: "Yes, everybody is out." Halo: "How many people are with you now?" Caller: "Three." Halo: "My list says four people for your home, so one person may still be inside." |
-| 1:05 to 1:30 | Same view. The counter falls and stops at four. Two homes turn red | Voice: "No answer never means safe. Halo calls the neighbour, then tries again. The language model can raise an alarm. It can never end one." |
-| 1:30 to 1:50 | A person in a helmet and gloves, phone on speaker | Firefighter: "Who is still inside?" Halo: "Four homes are still open. House nine: one person inside, cannot get out alone. The door opens outward." |
-| 1:50 to 2:12 | **The real Tello** takes off in a clear corridor and looks. Caption: *Real call, real drone, no fire* | Firefighter: "Take off." "Go forward two meters and look." Halo describes the picture |
-| 2:12 to 2:25 | Split screen: the ESP32 with its flame sensor, then the phones ringing | Voice: "It connects to the fire sensors we had already built. Any home with a phone can be on the list. No app, no data plan." |
-| 2:25 to 2:35 | Key **8**, then Indonesian | Halo: "Kebakaran di rumah tujuh. Apa semua orang di rumah Anda sudah keluar?" |
-| 2:35 to 2:45 | The alley, every home green, the phone number large | Voice: "Halo. Call it, and ask who is still inside." |
+| 0:00 to 0:06 | Dusk, a flat field. Four phones ring at the same time on four sides of it | Ringing |
+| 0:06 to 0:16 | One uncut shot: a hand picks up | Halo: "Can you see smoke from your home?" Resident: "Yes, behind the old tree." |
+| 0:16 to 0:22 | Black, then one cyan line, a second, a third. They cross | Voice: "Every call draws a line. Where the lines cross, there is the fire." |
+| 0:22 to 0:42 | Peat field, dry canal, haze | Voice: "Peat burns under the ground. Satellites miss it, and somebody has to walk in and look. But the people around the field can already see the smoke. Nobody asks them." |
+| 0:42 to 1:15 | The website, a judge's view: dial, type the code, the 3D village appears. Lines grow from the homes, 23 hectares shrink to 2 | Caller: "Yes, behind the old tree." Halo: "Is it close to your house?" Caller: "No." |
+| 1:15 to 1:35 | Same view. Volunteers appear on the road | Voice: "Once somebody sees smoke, Halo calls the volunteers. As many as needed, and nobody else." |
+| 1:35 to 1:55 | A person with a helmet, phone on speaker | Leader: "Where is the fire?" Halo: "My estimate is about seventy meters south of the old tree. Six homes see smoke." Leader: "Tell the crew to bring masks." |
+| 1:55 to 2:17 | **The real Tello** takes off beside the marker and looks. Caption: *Real call, real drone, no fire* | Leader: "Go forward two meters and look." Halo describes the picture |
+| 2:17 to 2:27 | Key **8**, then Indonesian | Halo: "Apa Anda melihat asap dari rumah?" |
+| 2:27 to 2:37 | The benchmark table from the README | Voice: "In two hundred simulated fires, the estimate from nine calls was typically about forty meters off. Any phone will do. No app, no data plan." |
+| 2:37 to 2:45 | The village from above, all lines lit, the phone number large | Voice: "Halo. Call it, and ask where the fire is." |
 
-**Must be true on screen:** the ringing phones and the drone are real and uncut. The 3D alley is training mode, and its neighbours are simulated: keep the word TRAINING visible.
+**Must be true on screen:** the ringing phones and the drone are real and uncut. The 3D village is training mode and its people are simulated: keep the word TRAINING visible. The numbers come from a simulation: say so.
 
-**Do not show:** real fire footage with victims, names or pictures of people who died, phone numbers, the PIN, API keys, other companies' logos.
+**Do not show:** real victims, names, phone numbers, the PIN, API keys, other companies' logos.
