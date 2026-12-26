@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
-/** The painter's rules of this world: three flat light steps, violet ink lines, warm haze far away. */
-export const INK = 0x1b1533;
-export const HAZE = new THREE.Color(0xe89a83);
+/** The painter's rules of this world: three flat light steps, violet ink lines, violet haze far away. */
+export const INK = 0x140f2c;
+export const HAZE = new THREE.Color(0x4a3f7d);
 
 const ramp = new THREE.DataTexture(new Uint8Array([96, 96, 168, 255]), 4, 1, THREE.RedFormat);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
@@ -28,7 +28,7 @@ export const inkMaterial = (thickness = 1) =>
     fragmentShader: /* glsl */ `
       uniform vec3 ink, haze; varying float far;
       void main() {
-        gl_FragColor = vec4(mix(ink, haze, smoothstep(12.0, 46.0, far) * 0.75), 1.0);
+        gl_FragColor = vec4(mix(ink, haze, smoothstep(16.0, 60.0, far) * 0.8), 1.0);
         #include <colorspace_fragment>
       }`,
   });
@@ -91,7 +91,7 @@ export class Painter {
   }
 }
 
-/** The same "random" village on every computer. */
+/** The same "random" alley on every computer. */
 export function dice(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;

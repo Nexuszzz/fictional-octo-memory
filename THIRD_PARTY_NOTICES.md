@@ -1,6 +1,6 @@
 # Third-party notices
 
-Halo Drone is MIT licensed (see `LICENSE`). It uses the work of others:
+Halo is MIT licensed (see `LICENSE`). It uses the work of others:
 
 ## Code adapted into this repository
 
@@ -30,6 +30,7 @@ The Apache License 2.0 is in `tello/src/main/assets/licenses/Apache-2.0.txt`.
 | HTTPX | BSD 3-Clause |
 | twilio-python | MIT |
 | python-multipart | Apache 2.0 |
+| paho-mqtt (only for `sensor/mqtt_alarm.py`) | EPL 2.0 or BSD 3-Clause |
 
 ## Used by the website (bundled by the build)
 
@@ -41,6 +42,6 @@ The Apache License 2.0 is in `tello/src/main/assets/licenses/Apache-2.0.txt`.
 | Twilio Voice JavaScript SDK | Apache 2.0 |
 | M PLUS Rounded 1c, The M+ FONTS Project Authors, via Fontsource | SIL Open Font License 1.1 |
 
-The village, the drone model, the sky, the water and the 168 training pictures in `bridge/views` are original and made by the code in `web/src/scene`.
+The alley, the people, the fire, the drone model and the 112 training pictures in `bridge/views` are original and made by the code in `web/src/scene`. Every person and home in training mode is made up.
 
-"Tello" and "Ryze" are names of their owners. Halo Drone is not affiliated with Ryze Tech, DJI, Google, OpenAI or Twilio.
+"Tello" and "Ryze" are names of their owners. Halo is not affiliated with Ryze Tech, DJI, Google, OpenAI or Twilio.

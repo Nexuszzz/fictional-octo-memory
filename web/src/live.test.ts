@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Live, mixAngle, Track, type Drone } from "./live";
 
 const pose = (y: number, heading = 0) => ({ x: 0, y, height: 80, heading });
-const drone = (y: number): Drone => ({ ...pose(y), airborne: true, moving: true, landing: false, thinking: false, doing: "", battery: 90, distance: y, left: 200 });
+const drone = (y: number): Drone => ({ ...pose(y), airborne: true, moving: true, landing: false, thinking: false, doing: "", battery: 90, distance: y, left: 200, role: "firefighter", fire: 7, you: 4, open: 0, homes: [] });
 
 describe("the browser only follows the server", () => {
   it("moves smoothly between two samples and never past the last one", () => {
@@ -25,7 +25,7 @@ describe("the browser only follows the server", () => {
     live.hear({ type: "live", at: 1, drone: drone(0), events: [{ id: 1, who: "caller", text: "take off" }] }, 1);
     live.hear({ type: "live", at: 101, drone: drone(5), events: [] }, 101);
     expect(live.view.said).toHaveLength(1);
-    live.hear({ type: "ended", events: [{ id: 2, who: "drone", text: "Goodbye." }] }, 200);
+    live.hear({ type: "ended", events: [{ id: 2, who: "halo", text: "Goodbye." }] }, 200);
     expect(live.view).toMatchObject({ status: "ended", said: [{ id: 1 }, { id: 2 }] });
   });
   it("says so when a code is unknown", () => {

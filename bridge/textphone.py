@@ -1,7 +1,7 @@
 """A phone made of text: talks to a running server the way Twilio does, without Twilio and without a phone bill.
 
     python -m bridge.textphone                      type sentences; a single digit, * or # is a key press
-    python -m bridge.textphone "take off" 5 land    say these, waiting for the drone in between
+    python -m bridge.textphone "yes" 4 "who is still inside" say these, with a pause in between
     python -m bridge.textphone --measure            how long the server takes from the final transcript to the first word
 
 It needs the same PUBLIC_URL and TWILIO_AUTH_TOKEN as the server, because it signs its requests like Twilio.
@@ -22,7 +22,7 @@ import websockets
 from twilio.request_validator import RequestValidator
 
 SERVER = os.environ.get("SERVER", "http://localhost:8000")
-BASIC = ["turn left", "go up a bit", "go down a bit", "turn right", "how high are you"] * 4
+BASIC = ["who is still inside", "next", "house nine", "is anyone missing", "house twelve"] * 4
 FREE = ["what could I do about the water over there", "are you afraid of heights", "could you carry some rice for me", "do you know where my neighbour lives"] * 3
 
 
@@ -62,7 +62,7 @@ class TextPhone:
                 line += m["token"]
                 if m["last"]:
                     if self.show:
-                        print("  drone:", line, flush=True)
+                        print("  halo:", line, flush=True)
                     line = ""
             elif m["type"] == "end":
                 if self.show:
@@ -81,9 +81,11 @@ async def measure() -> None:
     async with TextPhone() as phone:
         phone.show = False
         await asyncio.sleep(1)
-        await phone.say("take off")
-        await asyncio.sleep(4)
-        for name, texts in (("basic command", BASIC), ("needs the language model", FREE)):
+        await phone.say("everyone is out")  # play the resident first, then the firefighter
+        await asyncio.sleep(0.3)
+        await phone.say("four")
+        await asyncio.sleep(1)
+        for name, texts in (("question about homes", BASIC), ("needs the language model", FREE)):
             if texts is FREE and not os.environ.get("LLM_PROVIDER"):
                 print("needs the language model: not measured, LLM_PROVIDER is not set")
                 continue
@@ -93,7 +95,7 @@ async def measure() -> None:
                 await phone.say(text)
                 await asyncio.wait_for(phone.first_word.wait(), 10)
                 took.append((phone.spoken_at - sent) * 1000)
-                await asyncio.sleep(2.5)
+                await asyncio.sleep(0.5 if texts is BASIC else 2.5)
             print(f"{name}: median {statistics.median(took):.0f} ms, slowest {max(took):.0f} ms, {len(took)} sentences")
         await phone.say("goodbye")
         await asyncio.sleep(4)

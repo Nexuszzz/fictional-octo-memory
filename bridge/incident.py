@@ -144,9 +144,10 @@ class Incident:
         return sorted(left, key=lambda e: (URGENCY[e.status], not e.home.needs, math.hypot(e.home.x - at.x, e.home.y - at.y)))
 
     def public(self) -> list[dict]:
-        """For the website. No names and no phone numbers exist here to begin with."""
+        """For the website, in the order in which a firefighter hears them. No names and no phone numbers."""
+        closed = sorted((e for e in self.entries.values() if e.status.closed), key=lambda e: e.home.n)
         return [{"n": e.home.n, "status": e.status.value, "people": e.home.people, "inside": e.inside, "room": e.room, "needs": e.home.needs,
-                 "door": e.home.door, "by": e.by} for e in self.entries.values()]
+                 "door": e.home.door, "by": e.by} for e in self.open() + closed]
 
 
 def neighbours(script: dict | None = None, you: int | None = None):

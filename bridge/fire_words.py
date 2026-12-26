@@ -63,6 +63,7 @@ ID = {
 class FireWords:
     def __init__(self, table: dict, language):
         self.re = {name: re.compile(pattern) for name, pattern in table.items()}
+        self.re["machine"] = re.compile(EN["machine"] + "|" + ID["machine"])  # operators play their messages in both languages
         self.language = language
 
     def _text(self, text: str) -> str:

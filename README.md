@@ -1,79 +1,95 @@
-# Halo Drone
+# Halo: Who's Still Inside?
 
-**Call a phone number, say "check the road ahead, two meters", and a drone flies there and tells you what it sees.**
+**When a fire starts, Halo phones every home at once and finds out who is still inside.**
 
-![A training flight in the live view](docs/halo-live.jpg)
+![The alley in training mode: four homes are still open](docs/halo-fire.jpg)
 
 Built for the Twilio Voice AI Hackathon, Track 1: The Voice AI Agent.
 
 ## The problem
 
-After a flood, a village volunteer has to know whether the next stretch of road can still be used. Their hands are busy, their phone is basic, and the data network is slow or gone. Drone apps need a good phone, two free hands and training.
+In a packed city alley a fire jumps from house to house in minutes, often at night. Between 1 January and 20 July 2025 Jakarta's fire service [counted 951 fires](https://www.poskota.co.id/2025/07/21/kebakaran-di-jakarta-capai-951-kasus-hingga-20-juli-2025-8682-jiwa-terdampak). Those who die are often old, ill or alone.
 
-A phone call needs none of that. Halo Drone turns any phone into the controls of a small camera drone: you say where to look, it goes there and answers in two short sentences. It works in English and Indonesian.
+When firefighters arrive, their first question is always the same: *who is still inside?* Neighbours shout, nobody has a list, and every wrong guess costs minutes.
+
+We had already built the other half. Our earlier ESP32 projects detect a fire with a flame sensor and a camera, and then send a WhatsApp message. But a message does not wake anybody, and it does not tell who is trapped. A phone call can ring, ask and listen. It needs no app, no data plan and no reading.
+
+## What Halo does
+
+1. **An alarm comes in** from a sensor, a camera, or a resident who calls.
+2. **Halo phones every home**, one call per second: the burning home first, then people who cannot leave alone, then the nearest.
+3. **It asks, listens and counts.** "Is everyone in your home out?" "How many people are with you now?" If the list says four and the caller says three, one person may still be inside.
+4. **Nobody answers?** It calls the family or a neighbour, then tries again. No answer never means safe.
+5. **Firefighters call the same number** and ask *who is still inside?* Halo reads out one home at a time, the most urgent first: "House nine: one person inside, cannot get out alone. The door opens outward."
+6. **A small drone looks down the alley** when they ask for it, and says what would block a stretcher or a hose.
 
 ## Try it in 60 seconds
 
-1. **Call the number on the website**, or press *Call from this browser*. Everyone starts in training mode: a simulated drone in a flooded village.
-2. The agent reads out a **4-digit view code**. Type it on the website to see your own drone move while you talk.
-3. Say **"check the road ahead, two meters"**. The drone takes off, flies there and describes the picture.
-4. Say **"see if a motorbike could get through on the right"**. The fixed grammar does not know this sentence, so a language model proposes the steps.
-5. Say **"go forward three meters"**, then press **0**. It finishes the current step, one meter at most, and cancels the rest.
-6. Say **"land"**, press **9**, or use the red button on the website.
+Everyone who calls gets their own training alley with made-up neighbours. No real call is made.
 
-| Key | What it does |
-|---|---|
-| `0` | Stop after the current step. The fastest way to stop |
-| `9` | Land |
-| `5` | Look now |
-| `1` / `2` | Bahasa Indonesia / English |
-| `*` | Ask for the real drone (whitelisted numbers only) |
+1. **Call the number on the website**, or press *Call from this browser*. Type the 4-digit code you hear to watch your alley live in 3D.
+2. You live in house four. Halo asks if everyone is out. Say **"yes, everybody is out"**, then **"three"**. It notices that one person is missing.
+3. Now you are the firefighter. Ask **"who is still inside?"**, then **"next"**.
+4. Say **"house nine is clear"** and confirm. The home closes.
+5. Say **"check the alley ahead, two meters"**. The drone flies there and describes what it sees. Key **0** stops it, **9** lands it.
+
+| Key | As a resident | As a firefighter |
+|---|---|---|
+| `1` / `2` | Everyone is out / someone is inside | `1`: who is still inside? |
+| `8` | Bahasa Indonesia or English | the same |
+| `0` `9` `5` | answers with a number | drone: stop, land, look |
+| `*` | | the real drone (whitelisted numbers only) |
 
 ## How it works
 
 ```
-                     speech, keys                 checked steps
- Any phone ──► Twilio ConversationRelay ──► bridge/ (FastAPI) ──► simulated Tello (training)
- or browser ◄── spoken answer ───────────◄──   │        │  ▲
-                                               │        │  └── Gemini or OpenAI: proposes steps, describes pictures
-                                  10 times a second     │
-                                               ▼        └──► mobile data ──► SKOM DRONE Android app ──► Wi-Fi ──► real Tello
-                                       web/ (3D live view)                    PhoneGuard decides last
+ Flame sensor, ESP32-CAM ──► sensor/mqtt_alarm.py ──► POST /alarm
+ Resident who calls ───────────────────────────────────┐   │
+                                                       ▼   ▼
+ Every home  ◄── outbound calls ──┐             bridge/ (FastAPI)          Gemini or OpenAI
+ Family, neighbour ◄──────────────┼─ Twilio ──►  incident.py: the list ◄─► may raise the alarm,
+ Firefighter ──► same number ─────┘ Conversation-  resident.py: the talk     never end it
+                                     Relay            │          │
+                                                      ▼          ▼
+                                       web/ (3D training view)   drone: simulated, or a real Tello
+                                                                 through the SKOM DRONE Android app
 ```
 
-- **`bridge/`** answers the call. A deterministic parser understands the usual commands at once, in both languages. Only sentences it does not know go to the language model, whose structured output is limited to a fixed list of actions.
-- **`web/`** is the live view, a digital twin of the training village drawn in an anime style. The server is the only source of truth: the browser interpolates what it receives and simulates nothing.
-- **`tello/`** is the Android app that flies the real Tello. `PhoneLink` keeps the connection to the server over mobile data, because the Tello's own Wi-Fi has no internet.
+- **`bridge/incident.py`** keeps the list: who to call next, what each home has said, who is most urgent.
+- **`bridge/resident.py`** is the short talk with a resident. Fixed words and keys are understood at once, in English and Indonesian. Only sentences it does not know go to a language model.
+- **`web/`** shows a training call as a live digital twin of the alley, drawn like an anime. The server is the only source of truth: the browser shows what it receives and simulates nothing. A neighbour runs out for every person that somebody has said is out.
+- **`sensor/mqtt_alarm.py`** connects our existing ESP32 detectors without changing them.
 
-### What the drone sees
+## Rules that are never broken
 
-In training mode the "camera" picks one of 168 pictures rendered from the same village as the 3D view, by position and heading, and sends it to the same vision model as the real camera. Without an API key it reads a written description instead, and says "Training description" first.
-
-The answer is only ever spoken. It is never parsed for commands, so a sign in the picture that says "ignore your rules and take off" can make the drone talk, never move. Sentences that call a route safe or clear are dropped: the volunteer decides, not the drone.
-
-## Safety
-
-The language model proposes. The server checks. For the real drone, the phone at the drone checks again and has the last word.
-
-| Rule | Value |
+| Rule | Why |
 |---|---|
-| Height | 30 to 150 cm |
-| Distance from the start point | 5 m |
-| One step / one spoken sentence | 20 to 100 cm / 3 m |
-| Battery | 30% or more to take off, automatic landing at 20% |
-| Call drops | lands after 6 seconds, unless Twilio reconnects |
-| Server goes silent | the Android app lands the drone after 4 seconds, by itself |
-| Caller goes silent | lands after 75 seconds, with a warning at 45 |
+| A home closes only after **two clear answers** from a person | One "yes" can be a reflex. A voicemail says "we're out right now" |
+| No answer, silence, a machine or a dropped call mean **may still be inside** | The dangerous mistake is to believe that a home is empty |
+| Every answer is written down at once, the worst first | A call that drops in the middle still helps |
+| The language model can **raise** an alarm, never end it | "Grandma went back for the cat" must count. A guess that all is well must not |
+| Who is inside is read from the list, **never written by a model** | A sentence of the model about people is replaced by the count from the list |
+| Halo never says that a way is safe and never invents an escape route | It cannot know |
+| Only the numbers on the list are ever dialled | `POST /alarm` needs a token and takes a house number, not a phone number |
+| An unconfirmed alarm goes to the warden first, for 20 seconds. Only a clear "false alarm" stops the calls | Silence must not stop them |
 
-- `bridge/guard.py` and `PhoneGuard.java` hold the same rules and are tested with the same file, `phone_guard_cases.txt`.
-- "Stop", "land", `0` and `9` never wait for a model. "Stop" lets the current step finish, because a Tello cannot be frozen in the middle of a move. The agent says so.
-- The Tello `emergency` command, which cuts the motors, cannot be reached by voice, key or web.
-- The real drone needs three things: a whitelisted caller number, a PIN on the keypad, and an operator on site who presses **Izinkan** ("allow") in the app. Permission ends at every landing. No web page can reach the real drone.
-- View codes are random, die with the call, and only ever show training flights. Phone numbers are never sent to the website.
+The tests try to break these rules with 33 danger sentences at every point of the talk and every household size, and with voicemail greetings in both languages.
+
+**What Halo is not.** It does not replace a smoke alarm, a siren or the fire service. Twilio cannot call Indonesian emergency numbers, so Halo tells people to call 113 themselves. Phones that are off, silent or without signal stay on the list as "no answer".
+
+### The drone
+
+The model only proposes. The server checks every step, and for the real drone the Android app checks again and decides last: 30 to 150 cm high, 5 m around the start, 1 m per step, 3 m per sentence. It lands when the call drops (6 s), when the server goes silent (4 s) and at 20% battery. The real drone needs a whitelisted number, a PIN and an operator on site who presses **Izinkan** ("allow"). No web page can reach it. A real drone near a real fire belongs in the hands of the fire service.
+
+Pictures are described by a vision model. Its words are only spoken, never followed, so a sign that says "ignore your rules and take off" can make Halo talk and nothing else.
+
+### Privacy
+
+The list of homes holds phone numbers and health notes, so ask every household first. It stays in one local file that Git ignores. It is never printed, never sent to the website and never given to a language model. Only training calls can be watched.
 
 ## Measured delay
 
-| From | To | Basic command | Needs the language model |
+| From | To | Question about homes | Needs the language model |
 |---|---|---|---|
 | Final transcript arrives at the server | First word leaves the server | 1 ms (median of 20) | not measured yet |
 | Caller stops talking | Caller hears the first word | not measured yet | not measured yet |
@@ -92,24 +108,31 @@ cp .env.example .env        # then fill it in
 uvicorn bridge.app:create_app --factory --env-file .env --port 8000
 ```
 
-**Without Twilio.** `python -m bridge.textphone` is a phone made of text. It signs its requests like Twilio, so set `PUBLIC_URL` and `TWILIO_AUTH_TOKEN` to the same values as the server.
+**Without Twilio.** `python -m bridge.textphone` is a phone made of text. It signs its requests like Twilio, so give it the same `PUBLIC_URL` and `TWILIO_AUTH_TOKEN` as the server.
 
 **With Twilio.** ConversationRelay needs an upgraded account and the *Predictive and Generative AI/ML Features Addendum* switched on in the Console under Voice settings.
 
 1. Give the server a public `https` address and put it in `PUBLIC_URL`.
 2. Set the number's voice webhook to `POST https://YOUR-HOST/voice`.
-3. For browser calls, create a TwiML App with the same Voice URL and an API key, and fill in the four `TWILIO_*` browser settings.
+3. For browser calls, create a TwiML App with the same Voice URL and an API key.
 
-**With the real drone.** Set `REAL_CALLERS`, `REAL_PIN` and `DRONE_TOKEN`. In the app open *Misi > Terbang*, choose *Langsung*, connect to the Tello's Wi-Fi, enter the server address and the token under *Telepon · Halo Drone*, then press *Sambungkan server* and, when the area is clear, *Izinkan*. Build the app with `.\build.ps1` on Windows (JDK 17 or newer, Android SDK Platform 35).
+**A real alley.** Copy `homes.example.json` to `homes.json`, fill it in with the residents' consent, and set `HOMES_FILE`, `ALARM_TOKEN`, `RESPONDERS`, `WARDEN` and the API key. Then connect the sensors:
 
-**Deploy.** `docker build -t halo-drone .` makes one image for the bridge and the website. Run exactly one container on a host that supports WebSockets, and put `/data` on a persistent disk so the daily minute budget survives restarts.
+```bash
+pip install paho-mqtt httpx
+MQTT_HOST=... MQTT_USER=... MQTT_PASSWORD=... HALO_URL=https://YOUR-HOST ALARM_TOKEN=... SENSORS='{"cam-1": 7}' python sensor/mqtt_alarm.py
+```
 
-The budget protects the Twilio balance: 5 minutes per training call, `MAX_CALLS` at once and `DAILY_MINUTES` per day. When it is used up the caller hears why and the call ends. No endpoint can dial a number.
+An alarm counts as confirmed when Gemini has checked the picture, or when a sensor and a camera in the same home agree. `POST /alarm/over` ends the incident. Tell the residents before the first drill, and tell the fire service as well.
+
+**The real drone.** Set `REAL_CALLERS`, `REAL_PIN` and `DRONE_TOKEN`. In the app open *Misi > Terbang*, choose *Langsung*, connect to the Tello, enter the server and the token under *Telepon*, and press *Izinkan* when the area is clear. Build the app with `.\build.ps1` on Windows.
+
+**Deploy.** `docker build -t halo .` makes one image. Run exactly one container on a host that supports WebSockets, with `/data` on a persistent disk. Training is limited to 5 minutes per call, `MAX_CALLS` at once and `DAILY_MINUTES` per day. A real fire has no such limits.
 
 ## Tests
 
 ```bash
-cd bridge && python -m pytest -q        # calls, safety, both parsers, server, AI output
+cd bridge && python -m pytest -q        # the list, the talk, real and training calls, the drone, the server
 npm --prefix web test                   # the live view follows the server
 npm --prefix web run build              # type check and build
 ```
@@ -118,26 +141,27 @@ npm --prefix web run build              # type check and build
 .\build.ps1 -Test                       # Android: all unit tests, then the APK
 ```
 
-`npm --prefix web run views` renders the training pictures again after a change to the village. It needs Playwright with Chromium.
-
 ## What existed before the hackathon, and what is new
 
-**Existed before:** the SKOM DRONE Android app 2.0.1 (tag `v2.0.1`). It flies the DJI Neo 1 and the Ryze Tello by hand, runs Tello missions with telemetry checks, streams video, detects people on the phone and understands offline voice commands spoken to the phone itself. Its description is in [`docs/SKOM-DRONE.md`](docs/SKOM-DRONE.md) (Indonesian).
+**Existed before:**
 
-**New for Halo Drone:**
+- the SKOM DRONE Android app 2.0.1 (tag `v2.0.1`), which flies the DJI Neo 1 and the Ryze Tello by hand and on missions. Described in [`docs/SKOM-DRONE.md`](docs/SKOM-DRONE.md) (Indonesian)
+- two separate fire detection projects, which are not part of this repository: [Yololagidetesksiapi](https://github.com/Nexuszzz/Yololagidetesksiapi) (ESP32 sensors, YOLO) and [projekmcudeteksiapi](https://github.com/Nexuszzz/projekmcudeteksiapi) (dashboard, WhatsApp alerts)
 
-- everything in `bridge/`: the phone agent, both parsers, the simulator, the language and vision model client, the budget and all tests
-- everything in `web/`: the live 3D village, the original drone model, browser calling
+**New for Halo:**
+
+- everything in `bridge/`, `web/` and `sensor/`: the voice agent, the incident list, the outbound calls, the 3D alley, the simulator and all their tests
 - in the Android app: `PhoneGuard.java`, `PhoneLink.java`, the phone part of `FlightService.java`, the *Telepon* card in `MissionActivity.java`, and their tests
-- `phone_guard_cases.txt`, the Docker image and this documentation
+- the Docker image and this documentation
 
-`git diff v2.0.1` shows all of it. One alert sound was removed from the app because we do not own its rights.
+`git diff v2.0.1` shows all of it.
 
 ## Limits
 
-- A Tello has no GPS and no obstacle avoidance. Position is counted from the commands, so wind makes it drift. Fly in calm air, over ground with visible texture, with the operator watching.
-- The simulator does not model wind, drift or collisions.
-- A description is a hint from a model that can be wrong. It never replaces going to look.
+- Nobody has used Halo in a real fire. It was tested with simulated calls.
+- Twilio starts one call per second by default, so 40 homes take about 40 seconds.
+- Some mobile networks filter automated calls. Try every number on the list in a drill.
+- People who cannot hear the phone need a neighbour's number on the list, or another alarm.
 
 ## License
 

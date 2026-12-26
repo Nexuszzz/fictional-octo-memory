@@ -3,8 +3,11 @@
 export type Drone = {
   airborne: boolean; moving: boolean; landing: boolean; thinking: boolean; doing: string;
   x: number; y: number; height: number; heading: number; battery: number; distance: number; left: number;
+  role: "resident" | "firefighter"; fire: number; you: number; open: number; homes: HomeState[];
 };
-export type Said = { id: number; who: "caller" | "drone" | "flown" | "viewer"; text: string };
+export type HomeStatus = "waiting" | "calling" | "out" | "away" | "inside" | "help" | "no_answer";
+export type HomeState = { n: number; status: HomeStatus; people: number; inside: number | null; room: string; needs: string; door: string; by: string };
+export type Said = { id: number; who: "caller" | "halo" | "flown" | "closed" | "viewer"; text: string };
 export type Pose = { x: number; y: number; height: number; heading: number };
 export type Status = "idle" | "joining" | "live" | "ended" | "unknown" | "wait" | "lost";
 type Message = { type: "live"; at: number; drone: Drone; events: Said[] } | { type: "ended"; events: Said[] } | { type: "unknown" } | { type: "wait" };

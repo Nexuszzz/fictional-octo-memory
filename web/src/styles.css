@@ -14,7 +14,7 @@ button:disabled { cursor: default; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .app { position: relative; height: 100%; overflow: hidden; }
-.stage { position: absolute; inset: 0; background: #5b4b95; }
+.stage { position: absolute; inset: 0; background: #262a6b; }
 .stage canvas { display: block; touch-action: none; }
 .flat { position: absolute; inset: 30% 10% auto; text-align: center; }
 
@@ -29,12 +29,13 @@ h1 img { border-radius: 10px; }
 
 /* before a call: how to get in */
 .door { position: absolute; z-index: 2; left: var(--gap); top: 50%; translate: 0 -48%; width: min(452px, calc(100% - 2 * var(--gap))); max-height: calc(100% - 110px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 26px; padding: clamp(20px, 3vw, 34px); display: grid; gap: 14px; }
-h2 { font-size: clamp(27px, 3.4vw, 38px); font-weight: 900; line-height: 1.12; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: clamp(34px, 4.4vw, 52px); font-weight: 900; line-height: 1.12; letter-spacing: -0.01em; text-wrap: balance; }
 .number { display: block; color: var(--cyan); font-weight: 900; font-size: clamp(31px, 4.4vw, 45px); line-height: 1.1; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .number.missing { color: var(--amber); font-size: 19px; letter-spacing: 0; white-space: normal; }
 a.number:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 q { color: var(--text); font-weight: 700; }
 .door p { color: #b9c8d8; }
+.door p.lead { color: var(--text); font-size: 18px; line-height: 1.45; }
 form { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 4px; }
 label { font-weight: 700; }
 form div { display: flex; gap: 10px; }
@@ -53,66 +54,79 @@ input:focus { border-color: var(--cyan); outline: 0; }
 .tag { position: absolute; z-index: 1; top: 0; left: 0; display: flex; gap: 9px; align-items: center; white-space: nowrap; font-weight: 700; font-size: 15px; line-height: 1; padding: 8px 12px 7px; background: var(--ground); border: 2px solid var(--cyan); border-radius: 12px; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
 .tag b { color: var(--cyan); font-weight: 900; font-variant-numeric: tabular-nums; }
 
-.instruments { position: absolute; z-index: 2; left: var(--gap); bottom: max(var(--gap), env(safe-area-inset-bottom)); width: 208px; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 14px; display: grid; gap: 12px; }
-.map { width: 100%; display: block; }
-.water { fill: #17394a; } .road { fill: #5d5560; } .things { fill: #b59b7c; } .start { fill: none; stroke: var(--text); stroke-width: 16; }
-.edge { fill: none; stroke: var(--cyan); stroke-width: 12; stroke-dasharray: 34 26; }
-.flown { fill: none; stroke: var(--cyan); stroke-width: 17; stroke-linejoin: round; stroke-linecap: round; }
-.sight { fill: var(--amber); opacity: 0.34; } .arrow { fill: var(--text); stroke: var(--ground); stroke-width: 12; stroke-linejoin: round; }
-dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.homes { position: absolute; z-index: 3; left: var(--gap); top: 92px; bottom: max(var(--gap), env(safe-area-inset-bottom)); width: 288px; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 18px 18px 12px; display: flex; flex-direction: column; gap: 12px; }
+.homes h2 { display: flex; align-items: center; gap: 12px; font-size: 19px; line-height: 1.15; letter-spacing: 0; }
+.homes h2 b { font-size: 54px; line-height: 0.9; font-variant-numeric: tabular-nums; }
+.bar { display: flex; gap: 3px; } .bar i { flex: 1; height: 9px; border-radius: 3px; background: var(--line); }
+.homes ol { list-style: none; padding: 0; margin: 0 -6px; overflow-y: auto; flex: 1; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.homes li { display: flex; gap: 11px; padding: 7px 6px; align-items: flex-start; }
+.homes li > b { flex: none; width: 33px; height: 33px; display: grid; place-items: center; border-radius: 10px; font-weight: 900; font-size: 17px; background: var(--line); color: var(--text); }
+.homes li strong { display: block; font-weight: 700; line-height: 1.25; padding-top: 6px; } .homes li span { display: block; color: #b9c8d8; font-size: 14.5px; line-height: 1.3; }
+.homes li:has(span) strong { padding-top: 0; }
+.homes li.out strong, .homes li.away strong, .homes li.waiting strong { color: var(--muted); }
+.fine { color: var(--muted); font-size: 13px; }
+/* one look per status, shared by the list, the bar and the scene */
+.help, .inside { --mark: var(--red); --on: var(--ground); } .no_answer { --mark: var(--amber); --on: var(--ground); } .calling { --mark: var(--cyan); --on: var(--ground); }
+.out, .away { --mark: var(--mint); --on: var(--ground); } .waiting { --mark: var(--line); --on: var(--text); }
+.homes li.help > b, .homes li.inside > b, .homes li.no_answer > b, .homes li.calling > b, .homes li.out > b, .homes li.away > b { background: var(--mark); color: var(--on); }
+.bar i[class] { background: var(--mark); }
+.chips { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.chips div { position: absolute; top: 0; left: 0; visibility: hidden; display: flex; align-items: center; gap: 5px; min-width: 36px; height: 34px; justify-content: center; padding: 0 9px; background: var(--mark); color: var(--on); border: 3px solid var(--ground); border-radius: 12px; font-size: 17px; line-height: 1; }
+.chips b, .chips i { font-weight: 900; font-style: normal; } .chips .help, .chips .inside { height: 42px; font-size: 21px; } .chips .out, .chips .away { opacity: 0.94; }
+.role::first-letter { text-transform: uppercase; }
+.role { font-weight: 900; font-size: 16px; line-height: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 7px; }
+dl.flight { display: flex; justify-content: space-between; gap: 10px; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px; }
 dt { color: var(--muted); font-size: 13px; font-weight: 700; line-height: 1.2; }
-dd { font-weight: 900; font-size: 25px; line-height: 1.1; font-variant-numeric: tabular-nums; }
-dd i { font-style: normal; font-size: 14px; font-weight: 700; color: var(--muted); margin-left: 3px; }
+dd { font-weight: 900; font-size: 21px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+dd i { font-style: normal; font-size: 13px; font-weight: 700; color: var(--muted); margin-left: 2px; }
 .low dd { color: var(--amber); }
 
-.pip { position: absolute; z-index: 1; right: var(--gap); bottom: calc(max(var(--gap), env(safe-area-inset-bottom)) + 84px); width: clamp(200px, 21vw, 300px); aspect-ratio: 4 / 3; border: 4px solid var(--panel); outline: 2px solid var(--line); border-radius: 6px; pointer-events: none; }
+.pip { position: absolute; z-index: 1; right: var(--gap); bottom: calc(max(var(--gap), env(safe-area-inset-bottom)) + 146px); width: clamp(220px, 21vw, 300px); aspect-ratio: 4 / 3; border: 4px solid var(--panel); outline: 2px solid var(--line); border-radius: 6px; pointer-events: none; }
 .pip span { position: absolute; left: 0; top: 0; background: var(--panel); font-size: 13px; font-weight: 700; line-height: 1; padding: 5px 10px 8px 6px; border-radius: 0 0 10px 0; }
 
-.actions { position: absolute; z-index: 2; right: var(--gap); bottom: max(var(--gap), env(safe-area-inset-bottom)); width: clamp(200px, 21vw, 300px); display: flex; flex-wrap: wrap; gap: 10px; }
+.actions { position: absolute; z-index: 2; right: var(--gap); bottom: max(var(--gap), env(safe-area-inset-bottom)); width: clamp(220px, 21vw, 300px); display: flex; flex-wrap: wrap; gap: 10px; }
 .actions .plain { flex: 1; min-height: 60px; }
-.land { flex: 3 1 130px; min-height: 64px; background: var(--red); color: var(--ground); font-weight: 900; font-size: 24px; border-radius: 20px; box-shadow: 0 5px 0 #8f2f3c; }
+.land { flex: 3 1 130px; min-height: 64px; background: var(--red); color: var(--ground); font-weight: 900; font-size: 21px; border-radius: 20px; box-shadow: 0 5px 0 #8f2f3c; }
 .land:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #8f2f3c; }
 .land:disabled { background: var(--panel); color: var(--muted); box-shadow: inset 0 0 0 2px var(--line); }
 
-.subtitles { position: absolute; z-index: 2; left: 50%; bottom: calc(max(var(--gap), env(safe-area-inset-bottom)) + 6px); translate: -50% 0; width: min(690px, calc(100% - 2 * (208px + 3 * var(--gap)) - 60px)); display: grid; justify-items: center; gap: 5px; text-align: center; pointer-events: none; }
+.subtitles { position: absolute; z-index: 2; left: 50%; bottom: calc(max(var(--gap), env(safe-area-inset-bottom)) + 6px); translate: -50% 0; width: min(660px, calc(100% - 2 * (300px + 2 * var(--gap)))); display: grid; justify-items: center; gap: 5px; text-align: center; pointer-events: none; }
 .subtitles p { font-weight: 900; line-height: 1.25; paint-order: stroke fill; -webkit-text-stroke: 7px var(--ground); stroke-linejoin: round; text-wrap: balance; }
 .caller { color: var(--cyan); font-size: 21px; }
-.drone { color: var(--text); font-size: clamp(24px, 2.5vw, 33px); }
-.drone.long { font-size: clamp(20px, 2vw, 26px); }
+.halo { color: var(--text); font-size: clamp(24px, 2.5vw, 33px); }
+.halo.long { font-size: clamp(20px, 2vw, 26px); }
 .subtitles ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 7px; }
 .subtitles li { background: var(--mint); color: var(--ground); font-weight: 900; font-size: 15px; line-height: 1; padding: 8px 12px 7px; border-radius: 10px; }
 .thinking { display: flex; gap: 8px; height: 40px; align-items: center; }
 .thinking i { width: 13px; height: 13px; border-radius: 50%; background: var(--amber); border: 3px solid var(--ground); box-sizing: content-box; }
 
-/* takeoff: the drawn speed lines of an anime cut, for a moment only */
-.rush { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: repeating-conic-gradient(from 3deg at 50% 52%, #eaf1f8 0 0.5deg, transparent 0.5deg 4.3deg, #eaf1f8 4.3deg 5deg, transparent 5deg 11deg); mask: radial-gradient(ellipse 62% 66% at 50% 52%, transparent 62%, #000 100%); }
-
 @media (prefers-reduced-motion: no-preference) {
   .subtitles p, .subtitles li { animation: say 0.24s cubic-bezier(0.2, 1.5, 0.5, 1) both; }
   .thinking i { animation: wait 0.9s infinite alternate ease-in-out; }
   .thinking i:nth-child(3) { animation-delay: 0.2s; } .thinking i:nth-child(4) { animation-delay: 0.4s; }
-  .rush { animation: rush 0.7s steps(5) both; }
+  .chips .calling { animation: ring 0.9s infinite; } .bar .calling { animation: blink 0.9s infinite alternate; }
+  @keyframes ring { 0%, 60%, 100% { rotate: 0deg; } 10%, 30%, 50% { rotate: -9deg; } 20%, 40% { rotate: 9deg; } }
+  @keyframes blink { to { opacity: 0.35; } }
   @keyframes say { from { opacity: 0; transform: translateY(9px) scale(0.96); } }
   @keyframes wait { to { transform: translateY(-7px); } }
-  @keyframes rush { 0%, 100% { opacity: 0; } 20% { opacity: 0.6; transform: rotate(1deg); } 60% { opacity: 0.4; transform: rotate(-1deg) scale(1.04); } }
 }
 
 @media (max-width: 980px) {
-  .subtitles { bottom: 330px; width: calc(100% - 2 * var(--gap)); }
+  .homes { width: 236px; } .homes h2 b { font-size: 44px; } .homes h2 { font-size: 17px; }
+  .subtitles { left: calc(236px + 2 * var(--gap)); right: var(--gap); translate: none; width: auto; bottom: 300px; }
 }
 @media (max-width: 760px) {
   body { font-size: 15.5px; }
-  h1 { font-size: 18px; } h1 img { width: 28px; height: 28px; } header { gap: 9px; flex-wrap: wrap; }
+  h1 { font-size: 18px; } h1 img { width: 28px; height: 28px; } header { gap: 8px; flex-wrap: wrap; } .role { font-size: 14px; padding: 7px 10px 6px; } .role span { display: none; }
   .views { margin-left: 0; width: 100%; } .views button { flex: 1; padding: 0 6px; }
-  .door { top: auto; bottom: var(--gap); translate: 0 0; padding: 20px; gap: 11px; max-height: calc(100% - 78px); border-radius: 22px; }
-  .instruments { width: auto; right: var(--gap); bottom: calc(max(var(--gap), env(safe-area-inset-bottom)) + 78px); padding: 11px 14px; border-radius: 18px; grid-template-columns: 82px 1fr; align-items: center; gap: 14px; }
-  dl { gap: 7px 12px; } dd { font-size: 21px; }
-  .actions { left: var(--gap); width: auto; } .actions .plain { min-height: 64px; padding: 0 12px; }
+  .door { top: auto; bottom: var(--gap); translate: 0 0; padding: 20px; gap: 11px; max-height: calc(100% - 78px); border-radius: 22px; } .door p.lead { font-size: 16.5px; }
+  .homes { top: auto; left: var(--gap); right: var(--gap); width: auto; height: 214px; padding: 13px 14px 6px; border-radius: 20px; gap: 9px; } .homes h2 b { font-size: 33px; } .homes h2 { font-size: 16px; } .homes .fine { display: none; }
+  .homes li { padding: 5px 6px; } .chips div { min-width: 28px; height: 27px; font-size: 14px; padding: 0 6px; border-width: 2px; border-radius: 9px; } .chips .help, .chips .inside { height: 33px; font-size: 17px; }
+  .actions { left: var(--gap); width: auto; bottom: calc(max(var(--gap), env(safe-area-inset-bottom)) + 224px); } .actions .flight { display: none; } .actions .plain, .land { min-height: 52px; padding: 0 12px; font-size: 18px; }
   .pip { width: 128px; bottom: auto; top: 122px; border-width: 3px; } .pip span { font-size: 13px; padding: 2px 8px 5px 3px; }
-  .subtitles { bottom: 222px; } .caller { font-size: 17px; } .drone { font-size: 21px; } .drone.long { font-size: 17.5px; } .subtitles li:nth-last-child(n + 3) { display: none; } .subtitles p { -webkit-text-stroke-width: 6px; } .subtitles li { font-size: 14px; padding: 7px 10px 6px; }
+  .subtitles { left: var(--gap); bottom: 300px; } .caller { font-size: 17px; } .halo { font-size: 21px; } .halo.long { font-size: 17.5px; } .subtitles li:nth-last-child(n + 3) { display: none; } .subtitles p { -webkit-text-stroke-width: 6px; } .subtitles li { font-size: 14px; padding: 7px 10px 6px; }
   .tag { font-size: 14px; }
 }
 @media (max-height: 560px) and (min-width: 761px) {
-  .instruments { width: 330px; grid-template-columns: 116px 1fr; align-items: center; } .subtitles { width: min(480px, 40%); }
-  .pip { width: 170px; } .actions { width: 170px; } .door { top: 74px; translate: 0 0; max-height: calc(100% - 88px); }
+  .homes { top: 74px; padding: 12px 14px 6px; } .homes h2 b { font-size: 36px; } .pip { width: 170px; } .actions { width: 220px; } .door { top: 74px; translate: 0 0; max-height: calc(100% - 88px); }
 }

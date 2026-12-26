@@ -56,8 +56,8 @@ def test_a_danger_word_never_closes_a_home_at_any_point_of_the_talk(lang, text):
 @pytest.mark.parametrize("text", MACHINES)
 def test_a_voicemail_greeting_never_closes_a_home(lang, text):
     r, entry = talk()
-    r.hear(text, lang)
-    assert not entry.status.closed
+    assert r.hear(text, lang) == [] and r.done  # do not talk to a machine: call the neighbour instead
+    assert entry.status == Status.SILENT
 
 
 @pytest.mark.parametrize("lang, said", [
