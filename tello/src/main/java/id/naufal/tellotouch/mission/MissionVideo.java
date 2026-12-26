@@ -52,6 +52,9 @@ public final class MissionVideo implements AutoCloseable {
         if (video == null || video.lastFrame() == 0) return 0;
         return TelloClient.now() - Math.max(0, SystemClock.elapsedRealtime() - video.lastFrame());
     }
+    /** For live sharing: a number that changes with every picture, and the age of the newest one. */
+    public synchronized int frames() { return video == null ? 0 : video.frames(); }
+    public synchronized long age() { return video == null || video.lastFrame() == 0 ? Long.MAX_VALUE : SystemClock.elapsedRealtime() - video.lastFrame(); }
     public boolean recordingRequested() { return wanted || finishing; }
     public synchronized void record(File path) {
         if (video == null || wanted || finishing) { listener.event("Rekaman belum siap; tunggu kamera/penyimpanan"); return; }

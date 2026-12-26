@@ -14,6 +14,7 @@ android {
 }
 
 dependencies {
+    implementation project(':share')
     implementation('com.google.ai.edge.litert:litert:1.4.2') { transitive = false }
     implementation 'com.google.ai.edge.litert:litert-api:1.4.2'
 }

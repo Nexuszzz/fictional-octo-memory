@@ -93,6 +93,7 @@
     state=next;render();
   };
   let lastNotice=0;
+  $('share').onclick=()=>{clearControls();post('share');};
   for(const action of ['photo','record','sound','boxes','voice','profile','gallery'])
     $(action).onclick=()=>post(action);
   document.querySelectorAll('[data-format]').forEach(el=>el.onclick=()=>post('captureMode',{value:el.dataset.format}));
@@ -126,6 +127,7 @@
     $('format-note').textContent=mode==='ASLI'?'Tanpa kotak. Video mengikuti resolusi kamera.':
       (mode==='AI'?'Satu file dengan hasil deteksi. ':'Dua file terpisah, Asli dan AI. ')+'Foto atau rekaman menyalakan AI. Video tanpa audio.';
     $('media-status').textContent=state.mediaStatus||'Tersimpan di Galeri HP';
+    $('share-status').textContent=state.share||'Kamera tidak dibagikan';$('share').textContent=state.sharing?'Lihat kode atau berhenti':'Bagikan kamera';
     $('gallery').disabled=!state.hasMedia||!!busy||!!state.enabled||!!state.motors;
     $('recovery-status').textContent='Pemulihan otomatis video · '+(state.recoveries||0)+' kali';
   }

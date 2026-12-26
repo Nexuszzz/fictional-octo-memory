@@ -58,8 +58,8 @@ if ($Test) {
         Pop-Location
     }
 
-    Write-Host '=== 2/3: Tello 1.15.2 & Hub JUnit tests ==='
-    & (Join-Path $PSScriptRoot 'gradlew.bat') --console=plain :tello:testDebugUnitTest :app:testDebugUnitTest
+    Write-Host '=== 2/3: Tello 1.15.2, camera sharing & Hub JUnit tests ==='
+    & (Join-Path $PSScriptRoot 'gradlew.bat') --console=plain :share:testDebugUnitTest :tello:testDebugUnitTest :app:testDebugUnitTest
     if ($LASTEXITCODE -ne 0) { throw 'Tes JUnit Tello / Hub gagal' }
 }
 

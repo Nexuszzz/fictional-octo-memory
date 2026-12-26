@@ -1,5 +1,8 @@
 package id.zekken.moontopia;
 
+import id.skom.drone.share.ShareDialog;
+import id.skom.drone.share.ShareLink;
+import id.skom.drone.share.ShareOverlay;
 import android.Manifest;
 import android.app.*;
 import android.content.*;
@@ -49,6 +52,43 @@ public final class MainActivity extends Activity {
     private static final int PERMISSIONS = 3, EXPORT = 4, WIFI_PERMISSIONS = 6;
     private String pendingBleAddress = "";
     private Intent pendingUsbIntent;
+
+    /** The live camera for people far away. It only reads the picture on this screen; it cannot reach the flight controls. */
+    private final ShareLink.Source shareSource = new ShareLink.Source() {
+        private boolean linked() {
+            ControlService s = service;
+            return s != null && !s.demo && textureUpdatesCurrent > 0 && (s.o4Mode ? s.rcn3 != null && s.rcn3.active() : s.neo.linked() && s.neo.videoEnabled());
+        }
+        @Override public Surface surface() { return videoSurface; }
+        @Override public int width() { HevcDecoder d = activeDecoder(); return d == null ? 0 : d.width; }
+        @Override public int height() { HevcDecoder d = activeDecoder(); return d == null ? 0 : d.height; }
+        @Override public long frame() { return linked() ? textureUpdatesLifetime : 0; }
+        @Override public long age() { return linked() ? nowMs() - lastTextureUpdate : Long.MAX_VALUE; }
+        @Override public void state(JSONObject out) throws org.json.JSONException {
+            ControlService s = service;
+            if (s == null) return;
+            JSONObject all = s.snapshot();
+            out.put("airborne", s.inFlight()).put("mode", "flown by hand").put("fps", Math.max(0, Math.round(presentedFps)));
+            if (!all.isNull("liveHeight")) out.put("height", Math.round(all.optDouble("liveHeight") * 100)); // meters to centimeters
+            if (!all.isNull("battery")) out.put("battery", all.optInt("battery"));
+        }
+        @Override public void area(android.view.View overlay, android.graphics.RectF out) {
+            float w = videoView.getWidth(), h = videoView.getHeight(), vw = Math.max(1, width()), vh = Math.max(1, height()), k = Math.min(w / vw, h / vh);
+            int[] at = new int[2], from = new int[2];
+            videoView.getLocationInWindow(at);
+            overlay.getLocationInWindow(from);
+            float left = at[0] - from[0] + (w - vw * k) / 2, top = at[1] - from[1] + (h - vh * k) / 2;
+            out.set(left, top, left + vw * k, top + vh * k);
+        }
+    };
+    /** A dialog takes the focus and locks the controls, so in the air this starts or stops with the saved server. */
+    private void shareCamera(ControlService s) {
+        ShareLink link = ShareLink.get(this);
+        if (s.demo && !link.sharing()) { s.commandStatus = "Simulator tidak punya kamera. Pilih mode Neo atau O4 dulu."; return; }
+        if (!s.inFlight() && !s.neo.input.enabled()) { ShareDialog.open(this, "neo"); return; }
+        String problem = link.toggle("neo");
+        s.commandStatus = problem == null ? link.summary() : "Mendarat dulu untuk mengisi alamat server dan token";
+    }
 
     private HevcDecoder activeDecoder() {
         ControlService s = service;
@@ -150,6 +190,7 @@ public final class MainActivity extends Activity {
         videoView = findViewById(R.id.neo_video_view);
         peopleOverlay = findViewById(R.id.neo_people_overlay);
         web = findViewById(R.id.neo_webview);
+        addContentView(new ShareOverlay(this, 78), new FrameLayout.LayoutParams(-1, -1));
         videoView.setOpaque(true);
         videoView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             public void onSurfaceTextureAvailable(SurfaceTexture texture, int w, int h) {
@@ -401,6 +442,7 @@ public final class MainActivity extends Activity {
                     }
                 }
                 state.put("recoveries", recovery.total());
+                state.put("share", ShareLink.get(this).summary()).put("sharing", ShareLink.get(this).sharing());
                 state.put("aiEnabled", people.enabled()).put("aiStatus", aiStatus).put("videoLive", live)
                         .put("videoEverDisplayed", textureUpdatesCurrent > 0)
                         .put("videoTextureUpdates", textureUpdatesCurrent).put("videoStatus", o4 && s.rcn3 != null ? s.rcn3.liveStatus() : s.videoStatus)
@@ -573,6 +615,7 @@ public final class MainActivity extends Activity {
                         case "rcn3AutoGdr": if (s.rcn3 != null) s.rcn3.setAutoGdrEnabled(p.optBoolean("enabled", true)); break;
                         case "rcn3Bootstrap": if (s.rcn3 != null) s.rcn3.setBootstrapEnabled(p.optBoolean("enabled", false)); break;
                         case "rcn3Stop": if (s.rcn3 != null) s.rcn3.stop("Dihentikan pengguna"); break;
+                        case "share": shareCamera(s); break;
                         case "export": export(); break;
                         case "guide": showGuide(); break;
                         case "hub":
@@ -720,6 +763,7 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        ShareLink.get(this).show(shareSource);
         windowFocused = hasWindowFocus();
         main.removeCallbacks(deferredFocusLock);
         peopleOverlay.setVisibility(camera.boxes() ? View.VISIBLE : View.INVISIBLE);
@@ -741,6 +785,7 @@ public final class MainActivity extends Activity {
     protected void onPause() {
         focusEpoch++;
         resumed = false;
+        ShareLink.get(this).hide(shareSource);
         windowFocused = false;
         main.removeCallbacks(deferredFocusLock);
         bridgeStarted = 0;

@@ -1,5 +1,8 @@
 package id.naufal.tellotouch.mission;
 
+import id.skom.drone.share.ShareDialog;
+import id.skom.drone.share.ShareLink;
+import id.skom.drone.share.ShareOverlay;
 import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
@@ -56,6 +59,22 @@ public final class MissionActivity extends Activity {
     private final Runnable scanPump=new Runnable(){public void run(){pumpScanFrame();main.postDelayed(this,40);}};
     private File pendingExport;
     private byte[] pendingPlan;
+    private Button share;
+    /** The live camera for people far away. It only reads the picture on this screen. */
+    private final ShareLink.Source shareSource=new ShareLink.Source(){
+        private MissionVideo video(){return service==null?null:service.video;}
+        @Override public Surface surface(){return surface;}
+        @Override public int width(){return video()==null?960:video().width();}
+        @Override public int height(){return video()==null?720:video().height();}
+        @Override public long frame(){return video()==null?0:video().frames();}
+        @Override public long age(){return video()==null?Long.MAX_VALUE:video().age();}
+        @Override public void state(org.json.JSONObject out)throws org.json.JSONException{
+            FlightService s=service;if(s==null)return;Telemetry t=s.telemetry;
+            out.put("airborne",s.airborne).put("mode",s.phone.flying()?"flown by phone":s.running?"on a mission":"flown by hand");
+            if(s.video!=null)out.put("fps",s.video.fps());if(t!=null&&t.fresh(TelloClient.now()))out.put("battery",t.battery).put("height",t.heightCm);
+        }
+        @Override public void area(View overlay,android.graphics.RectF out){int[] at=new int[2],from=new int[2];preview.getLocationInWindow(at);overlay.getLocationInWindow(from);out.set(at[0]-from[0],at[1]-from[1],at[0]-from[0]+preview.getWidth(),at[1]-from[1]+preview.getHeight());}
+    };
     private int renderedLog;
     private SatelliteState satelliteState;
     private ImageryTiles imagery;
@@ -75,8 +94,8 @@ public final class MissionActivity extends Activity {
     };
     @Override public void onCreate(Bundle state){super.onCreate(state);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);satelliteState=new SatelliteState(this);imagery=new ImageryTiles();imagery.listen(this::updateSatelliteUi);locations=(LocationManager)getSystemService(LOCATION_SERVICE);manualPoints.add(new Mission.Point(0,0));buildUi();restoreMap();}
     @Override protected void onStart(){super.onStart();bound=bindService(new Intent(this,FlightService.class),binding,BIND_AUTO_CREATE);}
-    @Override protected void onResume(){super.onResume();resumed=true;photoSource();main.removeCallbacks(scanPump);main.post(scanPump);}
-    @Override protected void onPause(){resumed=false;main.removeCallbacks(scanPump);stopLocation();if(service!=null)service.background();copies.invalidate();scanCopies.invalidate();satelliteState.save();super.onPause();}
+    @Override protected void onResume(){super.onResume();resumed=true;ShareLink.get(this).show(shareSource);photoSource();main.removeCallbacks(scanPump);main.post(scanPump);}
+    @Override protected void onPause(){resumed=false;ShareLink.get(this).hide(shareSource);main.removeCallbacks(scanPump);stopLocation();if(service!=null)service.background();copies.invalidate();scanCopies.invalidate();satelliteState.save();super.onPause();}
     @Override protected void onStop(){if(service!=null){service.listener=null;service.photoSource=null;}if(bound){unbindService(binding);bound=false;}service=null;super.onStop();}
     @Override protected void onDestroy(){stopLocation();imagery.close();copies.close();scanCopies.close();io.shutdown();super.onDestroy();}
     @Override public void onConfigurationChanged(Configuration value){super.onConfigurationChanged(value);if(service!=null&&service.running)service.pause();copies.invalidate();buildUi();if(service!=null){route.plan(service.plan);flightRoute.plan(service.plan);satellite.plan(service.plan);flightSatellite.plan(service.plan);photoSource();render();}if(map!=null)cloud.data(map);}
@@ -203,11 +222,12 @@ public final class MissionActivity extends Activity {
         LinearLayout live=fillCard(left,"VIDEO LANGSUNG · KAMERA DEPAN",null);videoFrame=new FrameLayout(this);GradientDrawable vf=shape(0xff03080c,14);videoFrame.setBackground(vf);videoFrame.setClipToOutline(true);
         live.addView(videoFrame,new LinearLayout.LayoutParams(-1,0,1));
         preview=new SurfaceView(this);videoFrame.addView(preview,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+        videoFrame.addView(new ShareOverlay(this,8),new FrameLayout.LayoutParams(-1,-1));
         videoFrame.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->resizeVideo());
         preview.getHolder().addCallback(new SurfaceHolder.Callback(){public void surfaceCreated(SurfaceHolder holder){surface=holder.getSurface();if(service!=null)service.surface(surface);photoSource();}public void surfaceChanged(SurfaceHolder holder,int format,int w,int h){surface=holder.getSurface();resizeVideo();photoSource();}public void surfaceDestroyed(SurfaceHolder holder){if(surface==holder.getSurface()){surface=null;if(service!=null){service.surface(null);if(!service.simulation&&service.running)service.pause();}}}});
         telemetry=text("BAT —   TINGGI —   WAKTU —",12,GREEN,true);telemetry.setPadding(d(12),d(6),d(12),d(6));telemetry.setBackground(shape(0xd90d1624,14));
         FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);tp.bottomMargin=d(10);videoFrame.addView(telemetry,tp);
-        LinearLayout media=row();photo=button("Foto sesi",CARD,()->{if(service!=null)service.capture(null);});record=button("● Rekam MP4",RED,()->{if(service!=null)service.recordManual();});weighted(media,photo,42);weighted(media,record,42);live.addView(media);
+        LinearLayout media=row();photo=button("Foto sesi",CARD,()->{if(service!=null)service.capture(null);});record=button("● Rekam MP4",RED,()->{if(service!=null)service.recordManual();});share=button("Bagikan",CARD,()->{if(service==null)return;if(service.simulation&&!ShareLink.get(this).sharing()){toast("Simulasi tidak punya kamera. Pilih mode Langsung dulu.");return;}ShareDialog.open(this,"tello");});weighted(media,photo,42);weighted(media,record,42);weighted(media,share,42);live.addView(media);
 
         LinearLayout status=card(page,"01 / STATUS","Tello dan misi");
         flightState=text("",13,INK,true);status.addView(flightState);videoInfo=text("SIMULASI tidak menghasilkan gambar kamera drone",11,MUTED,false);status.addView(videoInfo);
@@ -313,6 +333,7 @@ public final class MissionActivity extends Activity {
         export.setEnabled(dir!=null&&!s.running&&!s.airborne&&!recording);
         if(scanInfo!=null){ScanLink sc=s.scan;scanInfo.setText(sc.summary()+"\n"+sc.status);scanConnect.setText(sc.connected()?"Putus laptop":sc.connecting()?"Menyambung…":"Sambungkan laptop");
             scanSend.setText(sc.sending()?"Kirim: ON":"Kirim: OFF");scanSend.setEnabled(sc.connected());scanFinish.setEnabled(sc.connected()&&sc.keyframes>=3&&!s.running);}
+        if(share!=null)share.setText(ShareLink.get(this).sharing()?"Siaran: ON":"Bagikan");
         if(phoneInfo!=null){PhoneLink ph=s.phone;phoneInfo.setText(ph.flying()?"Penelepon sedang menerbangkan drone":ph.armed()?"DIIZINKAN · menunggu penelepon lepas landas":ph.status);phoneInfo.setTextColor(ph.flying()||ph.armed()?AMBER:ph.online()?MINT:MUTED);
             phoneConnect.setText(ph.wanted()?"Putus server":"Sambungkan server");phoneConnect.setEnabled(!ph.flying());phoneAllow.setText(ph.armed()?"Cabut izin":"Izinkan");phoneAllow.setEnabled(ph.online());phoneAllow.setAlpha(ph.online()?1:.45f);}
         int signature=s.log.hashCode();if(signature!=renderedLog){renderedLog=signature;StringBuilder lines=new StringBuilder();for(int n=Math.max(0,s.log.size()-10);n<s.log.size();n++)lines.append(s.log.get(n)).append('\n');eventLog.setText(lines.length()==0?"Belum ada peristiwa":lines.toString());}

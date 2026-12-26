@@ -51,6 +51,7 @@ Open the website. No account is needed, and no real person is called.
 3. You live in house four. Say "yes, behind the old tree", then "no". Your line appears.
 4. Now you lead the crew. Ask "where is the fire?", then "who is coming?", then say "tell the crew to bring masks".
 5. Say "go forward two meters and look". The drone in this training is simulated.
+6. Open `/control` to fly the training drone yourself with two sticks. Give somebody the six-digit code, and they see your camera from anywhere.
 
 Everything can also be done in Indonesian: press 8.
 

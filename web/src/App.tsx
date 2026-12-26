@@ -55,6 +55,7 @@ export default function App() {
       <header>
         <h1><img src="/icon.svg" alt="" width="34" height="34" />Halo</h1>
         <p className="mode">TRAINING</p>
+        {!watching && <a className="other" href="/control/">Control room</a>}
         {watching && drone && <p className="role">{drone.role === "resident" ? <><span>You live in </span>house {drone.you}</> : <><span>You lead the </span>crew</>}</p>}
         {watching && drone?.role === "leader" && (
           <div className="views" role="group" aria-label="Camera">

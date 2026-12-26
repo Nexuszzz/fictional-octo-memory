@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = 'SkomDroneHub'
-include ':app', ':tello', ':neo'
+include ':app', ':tello', ':neo', ':share'

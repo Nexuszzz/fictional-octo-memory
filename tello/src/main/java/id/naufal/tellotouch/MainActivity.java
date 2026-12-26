@@ -40,6 +40,9 @@ import id.naufal.tellotouch.net.UdpTransport;
 import id.naufal.tellotouch.fpv.FpvTransport;
 import id.naufal.tellotouch.ui.FlightView;
 import id.naufal.tellotouch.ui.FpvButton;
+import id.skom.drone.share.ShareDialog;
+import id.skom.drone.share.ShareLink;
+import id.skom.drone.share.ShareOverlay;
 import id.naufal.tellotouch.ui.HoldKey;
 import id.naufal.tellotouch.ui.Theme;
 import id.naufal.tellotouch.video.TelloVideo;
@@ -142,6 +145,32 @@ public final class MainActivity extends Activity {
             handler.postDelayed(this, 33);
         }
     };
+    private Button shareButton;
+    /** The live camera for people far away. It only reads the picture on this screen; it cannot reach the flight controls. */
+    private final ShareLink.Source shareSource = new ShareLink.Source() {
+        @Override public Surface surface() { return surface; }
+        @Override public int width() { return videoWidth; }
+        @Override public int height() { return videoHeight; }
+        @Override public long frame() { return video == null ? 0 : video.frames(); }
+        @Override public long age() { return video == null || video.lastFrame() == 0 ? Long.MAX_VALUE : SystemClock.elapsedRealtime() - video.lastFrame(); }
+        @Override public void state(org.json.JSONObject out) throws org.json.JSONException {
+            Telemetry t = session.policy.telemetry();
+            out.put("airborne", session.policy.phase() != FlightPolicy.Phase.GROUNDED).put("mode", "flown by hand");
+            if (video != null) out.put("fps", video.fps());
+            if (t != null && t.fresh(SystemClock.elapsedRealtime())) out.put("battery", t.battery()).put("height", t.heightCm());
+        }
+        @Override public void area(View overlay, android.graphics.RectF out) {
+            int[] at = new int[2], from = new int[2]; texture.getLocationInWindow(at); overlay.getLocationInWindow(from);
+            out.set(at[0] - from[0], at[1] - from[1], at[0] - from[0] + texture.getWidth(), at[1] - from[1] + texture.getHeight());
+        }
+    };
+    private void shareCamera() {
+        ShareLink link = ShareLink.get(this);
+        if (session.simulator() && !link.sharing()) { media.message("Simulator tidak punya kamera. Pilih Tello asli dulu."); return; }
+        if (session.policy.phase() == FlightPolicy.Phase.GROUNDED) { ShareDialog.open(this, "tello"); return; }
+        String problem = link.toggle("tello"); // in the air a dialog would take the focus away from the controls
+        media.message(problem == null ? link.summary() : "Mendarat dulu untuk mengisi alamat server dan token");
+    }
     private int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     /**
      * Dipanggil Android saat kokpit DJI Tello (:tello) dibuka.
@@ -395,6 +424,7 @@ public final class MainActivity extends Activity {
             if (r - l != or - ol || b - t != ob - ot) videoAspect(r - l, b - t);
         });
         flightView = new FlightView(this, session);flightView.previewMode(previewMode); videoFeed.addView(flightView, new FrameLayout.LayoutParams(-1, -1));
+        videoFeed.addView(new ShareOverlay(this, 62), new FrameLayout.LayoutParams(-1, -1));
         texture.getHolder().addCallback(new SurfaceHolder.Callback() {
             public void surfaceCreated(SurfaceHolder holder) { surface = holder.getSurface(); startVideo(); }
             public void surfaceChanged(SurfaceHolder holder, int format, int w, int h) { surface = holder.getSurface(); videoAspect(videoFeed.getWidth(), videoFeed.getHeight()); }
@@ -571,6 +601,7 @@ public final class MainActivity extends Activity {
         LinearLayout options = linear(false);
         captureMode = button("Format: Asli", Theme.KEY, Theme.LIME, v -> media.cycle()); captureMode.setTextSize(10); weighted(options, captureMode, 40);
         gallery = button("Hasil", Theme.KEY, Theme.TEXT, v -> showGallery()); weighted(options, gallery, 40); mediaPanel.addView(options); gallery.setVisibility(View.GONE); // Galeri button above replaces it
+        shareButton = button("Bagikan kamera", Theme.KEY, Theme.LIME, v -> shareCamera()); shareButton.setTextSize(10); weighted(options, shareButton, 40);
         annotatedProfile=button("Video AI: Lancar · maks 640 px",Theme.KEY,Theme.TEXT,v->media.cycleProfile());annotatedProfile.setTextSize(10);mediaPanel.addView(annotatedProfile,new LinearLayout.LayoutParams(-1,dp(40)));
         soundVoice = button(soundVoiceLabel(), Theme.KEY, Theme.TEXT, v -> cycleSoundVoice()); soundVoice.setTextSize(10);
         soundVoice.setContentDescription("Ganti suara saat orang terdeteksi"); mediaPanel.addView(soundVoice, new LinearLayout.LayoutParams(-1, dp(40)));
@@ -688,6 +719,7 @@ public final class MainActivity extends Activity {
         }
         mode.setText(selectedReal ? (fpvProtocol ? "Tello FPV ▾" : "Tello asli ▾") : "Simulator ▾"); connect.setText(session.connecting() ? "Tunggu..." : "Koneksi");
         arm.setText(session.policy.armed() ? "✓ Aktif" : "Aktifkan kontrol"); arm.setTextColor(session.policy.armed() ? Theme.LIME : Theme.TEXT);
+        if (shareButton != null) shareButton.setText(ShareLink.get(this).sharing() ? "Siaran: ON" : "Bagikan kamera");
         takeoff.setAlpha(session.policy.armed() && session.policy.phase() == FlightPolicy.Phase.GROUNDED ? 1 : .45f);
         FlightPolicy.Phase phase = session.policy.phase();
         boolean ground = phase == FlightPolicy.Phase.GROUNDED;
@@ -1166,14 +1198,14 @@ public final class MainActivity extends Activity {
         if (session != null) { keyboardDown.clear(); releaseKeys(); session.foreground(resumed && hasFocus); }
     }
     @Override public void onResume() {
-        super.onResume(); resumed = true;
+        super.onResume(); resumed = true; ShareLink.get(this).show(shareSource);
         // Android may preserve the focused Window on recreation without a new focus callback.
         updateFocus(getWindow().getDecorView().hasWindowFocus()); handler.post(render); startVideo();
         if (voiceWanted && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) voice.start();
         updateMicButton(); if (connectionArt != null) connectionArt.resumed(connectionPage.getVisibility() == View.VISIBLE);
         if (vgpsSensorsWanted && vgpsSensors != null && vgpsSensors.start() != null) vgpsSensorsWanted = false;
     }
-    @Override public void onPause() { resumed = false; releaseWifiLock(); if (vgpsSensors != null) vgpsSensors.stop(); if (connectionArt != null) connectionArt.resumed(false); if (voice != null) voice.stop(); updateMicButton(); if (personSound != null) personSound.audible(false); if (voicePreview != null) { voicePreview.release(); voicePreview = null; } handler.removeCallbacks(render); releaseKeys(); session.foreground(false); stopVideo(); super.onPause(); }
+    @Override public void onPause() { resumed = false; ShareLink.get(this).hide(shareSource); releaseWifiLock(); if (vgpsSensors != null) vgpsSensors.stop(); if (connectionArt != null) connectionArt.resumed(false); if (voice != null) voice.stop(); updateMicButton(); if (personSound != null) personSound.audible(false); if (voicePreview != null) { voicePreview.release(); voicePreview = null; } handler.removeCallbacks(render); releaseKeys(); session.foreground(false); stopVideo(); super.onPause(); }
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putBoolean("custom_speed_selected", customSelected); super.onSaveInstanceState(state);
     }

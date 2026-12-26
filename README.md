@@ -51,6 +51,18 @@ If you say nothing, Halo helps you after ten seconds and then goes on by itself.
 | `0` `9` `5` | | drone: stop, land, look |
 | `*` | | the real drone (whitelisted numbers only) |
 
+## The control room
+
+A page of its own at `/control`, separate from the phone call.
+
+![Flying the training drone from the control room](docs/halo-control.jpg)
+
+- **Fly the training drone** with two sticks: fingers, keyboard or gamepad. Live camera, a view from behind, map, height, battery, stop, land, home, slow mode, photo, video, and a description in words. Same limits as the real drone.
+- **Watch a real drone from anywhere.** While the drone's camera is on, the operator presses *Bagikan kamera* ("share camera") in the Android app and reads out a six-digit code. Whoever types it at `/control` sees what the operator sees, with height, battery and the measured delay. It works for the Tello and the DJI Neo, flown by hand, on a mission or by phone.
+- **Viewers can help, not steer.** They tap a spot in the picture or ask for "go left", "hold still" or "land". The operator sees it over the video and decides.
+
+A web page can never fly a real drone. The app's camera link carries pictures and wishes and knows no flight command.
+
 ## How it works
 
 ```
@@ -65,12 +77,17 @@ If you say nothing, Halo helps you after ten seconds and then goes on by itself.
                                             ▼             ▼
                               web/ (3D training view)   drone: simulated, or a real Tello
                                                         through the SKOM DRONE Android app
+
+ Operator's app ── pictures ──► bridge/control.py ──► web/control/ (any number of places, up to 12 viewers)
+                ◄── wishes ───                  ◄──
 ```
 
 - **`bridge/locate.py`** cuts the field into cells and asks of every cell: how well does it fit what the homes said? A place that people name gives a sharp line, "south east" a wider one, and smoke that somebody only smells a wide one against the wind. One wrong answer never rules out the truth. It is geometry, no model is involved.
 - **`bridge/incident.py`** keeps the list: whom to call next, what each home sees, who is coming.
 - **`bridge/talks.py`** holds the two short talks. Fixed words and keys are understood at once, in English and Indonesian. Only sentences it does not know go to a language model.
 - **`web/`** shows a training call as a live digital twin, drawn like an anime. The browser shows what it receives and simulates nothing.
+- **`bridge/control.py`** runs the control room, `cockpit.py` is its training drone and `rooms.py` its codes. Every picture is confirmed on both ways and at most two are under way, so a weak network skips pictures instead of falling behind.
+- **`share/`** is the Android module that sends the camera. The drone uses the phone's Wi-Fi, so the pictures go over mobile data.
 - **`sensor/lora_alarm.py`** connects LoRaWAN sensors through ChirpStack or The Things Stack.
 
 ## Rules that are never broken
@@ -97,6 +114,8 @@ Pictures are described by a vision model. Its words are only spoken, never follo
 ### Privacy
 
 The village list holds names, phone numbers and positions of homes, so ask everyone first. It stays in one local file that Git ignores. It is never printed, never sent to the website and never given to a language model. Only training calls can be watched.
+
+A shared drone camera is seen by everyone who has its code, and they can save what they see. Ask the people in the picture. The server keeps only the newest picture, in memory, and the code ends when sharing stops or the camera has been off for two minutes.
 
 ## Measured
 
@@ -152,6 +171,8 @@ Heat or smoke alone makes Halo ask the homes. Both together, in dry peat, call t
 
 **The real drone.** Set `REAL_CALLERS`, `REAL_PIN` and `DRONE_TOKEN`. In the app open *Misi > Terbang*, choose *Langsung*, connect to the Tello, enter the server and the token under *Telepon*, and press *Izinkan* when the area is clear. Build the app with `.\build.ps1` on Windows.
 
+**The live camera.** Only `DRONE_TOKEN` is needed. In the app press *Bagikan kamera* (Tello: *Kamera*, or *Misi > Terbang*; Neo: *Menu*), enter the server and the token once, and give the code to the people who should watch.
+
 **Deploy.** On your own server with Docker, point a domain to it, fill in `.env` and run:
 
 ```bash
@@ -173,7 +194,7 @@ Then call the number yourself once. Only that proves the voice.
 ## Tests
 
 ```bash
-python -m pytest -q bridge/tests        # the lines, the talks, real and training calls, the drone, the server
+python -m pytest -q bridge/tests        # the lines, the talks, real and training calls, the drone, the control room
 npm --prefix web test                   # the live view follows the server
 npm --prefix web run build              # type check and build
 ```
@@ -189,7 +210,7 @@ npm --prefix web run build              # type check and build
 **New for Halo:**
 
 - everything in `bridge/`, `web/` and `sensor/`: the voice agent, the search, the outbound calls, the 3D village, the simulator and all their tests
-- in the Android app: `PhoneGuard.java`, `PhoneLink.java`, the phone part of `FlightService.java`, the *Telepon* card in `MissionActivity.java`, and their tests
+- in the Android app: the `share/` module for the live camera, `PhoneGuard.java`, `PhoneLink.java`, the phone part of `FlightService.java`, the *Telepon* card in `MissionActivity.java`, and their tests
 - the Docker image and this documentation
 
 `git diff v2.0.1` shows all of it.
@@ -201,6 +222,7 @@ npm --prefix web run build              # type check and build
 - Nobody has used Halo at a real fire. It was tested with simulated calls and simulated fires.
 - Homes must stand on more than one side of the field. If everyone looks the same way, Halo only knows a direction, and says so.
 - Thick haze hides the smoke of a new fire.
+- The control room and the camera link were tested with a pretend app and a pretend camera, not yet with a real drone. The delay shown does not include the way from the drone to the operator's phone.
 - Homes without phone signal do not count. Twilio starts one call per second by default, so 40 homes take about 40 seconds.
 
 ## License

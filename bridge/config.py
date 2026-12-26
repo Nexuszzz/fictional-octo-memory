@@ -53,6 +53,7 @@ class Config:
     call_seconds: float = 300
     real_call_seconds: float = 900
     max_calls: int = 3
+    fly_seconds: float = 600  # one flight in the control room; it costs nothing, but nobody should block a room forever
     daily_minutes: float = 120
     usage_file: str = ""
     # Safety timing (seconds)

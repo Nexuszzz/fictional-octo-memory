@@ -8,6 +8,7 @@
   WS   /drone         the SKOM DRONE app (Bearer token)
   WS   /watch         the website: one training call, by view code
   WS   /type          the website: training without a phone, typed instead of spoken
+  WS   /fly /share /view   the control room, see control.py
 """
 from __future__ import annotations
 
@@ -30,6 +31,7 @@ from twilio.twiml.voice_response import Connect, VoiceResponse
 
 from . import lines_en, lines_id
 from .config import Config, load
+from .control import add_control_room
 from .drone import MAX_JPEG
 from .hub import Hub
 
@@ -364,9 +366,13 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
                 call.log("viewer", "Land")
                 await call.land()
 
+    # ---- the control room, on its own ----------------------------------------------------------------------
+
+    rooms = add_control_room(app, cfg, visitor, same_site, Limiter)
+
     @app.get("/healthz")
     async def healthz():
-        return {"ok": True, "calls": len(hub.calls)}
+        return {"ok": True, "calls": len(hub.calls), "rooms": len(rooms.open_rooms)}
 
     if WEB.is_dir():
         app.mount("/", StaticFiles(directory=WEB, html=True), name="web")

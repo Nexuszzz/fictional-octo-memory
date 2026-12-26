@@ -7,7 +7,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     fs: { allow: [".."] }, // bridge/land.json is shared with the server
-    proxy: { "/api": bridge, "/watch": { target: bridge, ws: true }, "/type": { target: bridge, ws: true } },
+    proxy: { "/api": bridge, "/watch": { target: bridge, ws: true }, "/type": { target: bridge, ws: true }, "/fly": { target: bridge, ws: true }, "/view": { target: bridge, ws: true } },
   },
-  build: { chunkSizeWarningLimit: 1200 },
+  // two pages that share nothing but the field and the drone: the Halo training call, and the control room
+  build: { chunkSizeWarningLimit: 1200, rollupOptions: { input: ["index.html", "control/index.html"] } },
 });

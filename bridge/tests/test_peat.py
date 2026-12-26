@@ -577,7 +577,7 @@ def dial(site, caller, sid):
 
 def call_to(site, phone):
     wait(lambda: phone in site.twilio.rung)
-    return next(c for c in site.twilio.calls if c["To"] == phone)
+    return [c for c in site.twilio.calls if c["To"] == phone][-1]  # the newest call to this phone; others may be rung meanwhile
 
 
 def test_an_alarm_finds_the_fire_and_a_crew_without_a_single_model(real):
@@ -615,7 +615,7 @@ def test_an_alarm_finds_the_fire_and_a_crew_without_a_single_model(real):
         leader.send_json({"type": "prompt", "voicePrompt": "tell the crew to bring masks", "last": True})
         assert "calling them now" in leader.receive_json()["token"]
         wait(lambda: real.twilio.rung.count("+15550000030") == 2)
-        with Answered(real, real.twilio.calls[-1], "CA4") as joko:
+        with Answered(real, call_to(real, "+15550000030"), "CA4") as joko:
             assert "Bring masks" in joko.hear() and "Press one" in joko.hear()
             joko.say("okay")
             assert "Thank you" in joko.hear()
@@ -632,7 +632,7 @@ def test_a_mailbox_has_not_heard_a_message(real):
     with dial(real, LEADER, "CAL") as leader:
         leader.send_json({"type": "prompt", "voicePrompt": "tell the crew to hurry", "last": True})
         wait(lambda: real.twilio.rung.count("+15550000030") == 2)
-        with Answered(real, real.twilio.calls[-1], "CA5") as box:
+        with Answered(real, call_to(real, "+15550000030"), "CA5") as box:
             box.hear()
             box.say("Please leave a message after the tone.")
             assert real.hub.live.crew["Joko"].told == 0
