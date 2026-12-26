@@ -36,10 +36,11 @@ h1 img { border-radius: 10px; }
 .story :is(h2, h3) { font-weight: 900; line-height: 0.98; letter-spacing: -0.025em; text-wrap: balance; text-shadow: 0 0.03em 0.32em rgb(6 10 17 / 0.55); }
 /* the picture is darkened where one reads, so that every word stands out against sky and smoke */
 .app:not(.watching) .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgb(6 10 17 / 0.82), rgb(6 10 17 / 0.56) 30%, transparent 62%), linear-gradient(0deg, rgb(6 10 17 / 0.5), transparent 26%); }
-.story h2 { font-size: clamp(66px, 11.5vw, 178px); margin-left: -0.03em; } .story h2 em { font-style: normal; color: var(--amber); }
+.story h2 { font-size: clamp(60px, min(11.5vw, 20.5vh), 178px); margin-left: -0.03em; } .story h2 em { font-style: normal; color: var(--amber); }
 .story h3 { font-size: clamp(42px, 6.2vw, 92px); max-width: 9.5em; }
 .story section > p { font-size: clamp(18px, 1.75vw, 25px); font-weight: 700; line-height: 1.42; max-width: 23em; text-shadow: 0 0.05em 0.7em rgb(6 10 17 / 0.8); text-wrap: pretty; }
 .story .where { font-size: 16px; line-height: 1.45; font-weight: 700; color: #d5e0ea; max-width: 34em; } .where a { color: inherit; }
+@media (min-width: 761px) { .story .where { position: absolute; left: var(--edge); bottom: 20px; font-size: 13.5px; max-width: min(74em, 88%); } }
 .building { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(300px, 70vw); height: 6px; border-radius: 3px; background: var(--line); } .building i { display: block; height: 100%; border-radius: 3px; background: var(--cyan); transition: width 0.3s; } .building span { position: absolute; left: 0; right: 0; top: 18px; text-align: center; font-weight: 700; color: #c6d3e0; }
 .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .ways :is(.go, .plain), .roles a.go { flex: none; min-height: 58px; padding: 0 26px; font-size: 19px; }

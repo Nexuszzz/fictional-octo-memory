@@ -2,7 +2,7 @@
 
 **Every phone call draws a line. Where the lines cross, there is the fire.**
 
-![A wide peat field at dusk with three far hamlets. Their lines of sight cross over the fire](docs/halo-peat.jpg)
+![Smoke over the sugarcane beside a housing estate and a railway in Sidoarjo, built from open maps](docs/halo-sidoarjo.jpg)
 
 Built for the Twilio Voice AI Hackathon, Track 1: The Voice AI Agent.
 
@@ -20,7 +20,7 @@ The people who live around the field can see the smoke. Nobody asks them, and no
 2. **Halo phones the homes around the field** and asks two questions: "Can you see smoke?" and "Which way is it?"
 3. **Every answer becomes a line on the map.** "Behind the mosque", "south east", "on the left of my house", or a phone key used as a compass. Where the lines cross, there is the fire. Each time Halo calls the home whose view helps most.
 4. **As soon as somebody sees smoke, it calls the volunteers**, the nearest first, until enough people and a pump are on the way. Nobody else is woken up.
-5. **The crew leader calls the same number** and asks *where is the fire?* "My estimate is about fifty meters south east of the old tree. Six homes see smoke."
+5. **The crew leader calls the same number** and asks *where is the fire?* "My estimate is about ninety meters east of the fire post. Five homes see smoke."
 6. **"Tell the crew to bring masks"**: Halo calls everyone on the way and reads it out.
 7. **A small drone looks ahead** over the last meters, so that nobody has to step on burning ground first.
 
@@ -28,7 +28,12 @@ The people who live around the field can see the smoke. Nobody asks them, and no
 
 ## Try it in 60 seconds
 
-Halo has two modes, and both can be tried by everyone in a training village with made-up people. No real person is called.
+Halo has two modes, and both can be tried by everyone at two real places with made-up people. No real person is called.
+
+- **Kalampangan, Central Kalimantan:** drained peat and canals at the edge of a village.
+- **Jambangan, Sidoarjo, East Java:** sugarcane beside a housing estate and a railway.
+
+Halo adapts to the place: it speaks of the railway in one and of the canal in the other.
 
 **User mode**, on the front page. Scroll through one alarm in five steps, or pick a way in:
 
@@ -36,7 +41,7 @@ Halo has two modes, and both can be tried by everyone in a training village with
 - **From the browser:** press *Call from this browser* and allow the microphone.
 - **Without a phone:** press *Try it without a phone* and tap or type your answers. It is the same server and the same conversation, only without Twilio's speech recognition and voice.
 
-1. You live in house four and see smoke behind the old tree. **Say it in your own words**, as you would to a neighbour: *"well, there is something smoky rising behind the old tree, quite far from us"*. Halo tells you what it understood. Say **"yes"**, your line appears, and the search area shrinks.
+1. You live in house four and see smoke in the south. **Say it in your own words**, as you would to a neighbour: *"well, there is something smoky rising in the south, quite far from us"*. Halo tells you what it understood. Say **"yes"**, your line appears, and the search area shrinks.
 2. Now you lead the crew. Ask **"where is the fire?"**, then **"who is coming?"**
 3. Say **"tell the crew to bring masks"**. Everyone on the way gets a call.
 4. Say **"go forward two meters and look"**. Key **0** stops the drone, **9** lands it.
@@ -118,7 +123,8 @@ A web page can never fly a real drone. The app's camera link carries pictures an
 - **`bridge/locate.py`** cuts the field into cells and asks of every cell: how well does it fit what the homes said? A place that people name gives a sharp line, "south east" a wider one, and smoke that somebody only smells a wide one against the wind. One wrong answer never rules out the truth. This part is geometry on purpose: the same answers always give the same place, and it can explain itself.
 - **`bridge/incident.py`** keeps the list: whom to call next, what each home sees, who is coming.
 - **`bridge/hearing.py`** is the ear: free speech becomes checked facts. `small.py` holds the short questions for a small model, `model.py` fetches it. **`bridge/talks.py`** holds the two short talks and reads the facts back.
-- **`web/`** shows a training call as a live digital twin, drawn like an anime. The browser shows what it receives and simulates nothing.
+- **`web/`** shows a training call in a realistic digital twin of the place. The browser shows what it receives and simulates nothing of the alarm.
+- **`scripts/make-site.py`** builds that twin for any place: buildings, roads, rails and canals from Overture Maps and OpenStreetMap, colours of the ground, roofs and trees from one Sentinel-2 picture. `bridge/sites/` says who lives where and what the landmarks are called.
 - **`bridge/control.py`** runs the control room, `cockpit.py` is its training drone and `rooms.py` its codes. Every picture is confirmed on both ways and at most two are under way, so a weak network skips pictures instead of falling behind.
 - **`bridge/admin.py`** is the duty officer's desk, **`web/src/admin/`** its page.
 - **`share/`** is the Android module that sends the camera. The drone uses the phone's Wi-Fi, so the pictures go over mobile data.
@@ -155,17 +161,18 @@ A shared drone camera is seen by everyone who has its code, and they can save wh
 
 ## Measured
 
-**How close is the estimate?** `python -m bridge.benchmark` lights 200 made-up fires in the training village (53 hectares to search). Every witness points in the right direction, but 15 degrees off on average (standard deviation).
+**How close is the estimate?** `python -m bridge.benchmark` lights 200 made-up fires in the fields of each real place. Every witness points in the right direction, but 15 degrees off on average (standard deviation).
 
 | Witnesses | Median distance to the fire | Search area | Fire really inside it |
 |---|---|---|---|
-| 2 | 145 m | 19.4 ha | 84% |
-| 4 | 102 m | 10.3 ha | 86% |
-| 6 | 76 m | 6.5 ha | 86% |
-| 9 | 64 m | 4.1 ha | 82% |
-| 9, one points anywhere | 66 m | 4.4 ha | 86% |
+| | *Kalampangan / Jambangan* | | |
+| 2 | 118 / 119 m | 19.6 / 20.1 ha | 90 / 85% |
+| 4 | 72 / 76 m | 7.0 / 7.7 ha | 90 / 88% |
+| 6 | 57 / 62 m | 3.7 / 4.1 ha | 90 / 88% |
+| 9 | 43 / 47 m | 2.1 / 2.4 ha | 88 / 89% |
+| 9, one points anywhere | 44 / 46 m | 2.4 / 2.8 ha | 88 / 88% |
 
-The village is 938 by 730 meters. This is a simulation. How well real people point at smoke on the phone has not been measured yet.
+This is a simulation on real maps. How well real people point at smoke on the phone has not been measured yet.
 
 **How fast does it answer?**
 

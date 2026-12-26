@@ -35,7 +35,7 @@ export function buildMarks(play: Play): { root: THREE.Group; area: THREE.Vector3
   const area = new THREE.Vector3(), circle = new THREE.Mesh(new THREE.CircleGeometry(1.06, 128).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ ...add, uniforms: ringU,
     vertexShader: "varying vec2 p; varying vec3 vP; void main(){ p = position.xz; vP = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: `${OUT} varying vec2 p; varying vec3 vP; uniform float time, sure, strength, size; void main(){ float wide = clamp(distance(vP, cameraPosition) * 0.0019, 0.10, 4.5); float d = length(p), m = (d - 1.0) * size, ang = atan(p.y, p.x), dash = max(sure, smoothstep(0.42, 0.5, abs(fract(ang * 6.366 + time * 0.15) - 0.5) * 2.0));
-      float edge = smoothstep(1.5 * wide, 0.4 * wide, abs(m)) * dash, halo = exp(-abs(m) / (4.5 * wide)) * 0.5 * dash, wave = smoothstep(0.05, 0.0, abs(d - fract(time * 0.3))) * 0.5 * (1.0 - d), sweep = pow(fract(ang / 6.2832 - time * 0.12), 8.0) * 0.16, in1 = step(d, 1.0), fill = in1 * (0.02 + sweep * 0.7 + wave * 0.5) * strength;
+      float edge = smoothstep(1.5 * wide, 0.4 * wide, abs(m)) * dash, halo = exp(-abs(m) / (3.0 * wide)) * mix(0.16, 0.5, sure), wave = smoothstep(0.05, 0.0, abs(d - fract(time * 0.3))) * 0.5 * (1.0 - d), sweep = pow(fract(ang / 6.2832 - time * 0.12), 8.0) * 0.16, in1 = step(d, 1.0), fill = in1 * (0.02 + sweep * 0.7 + wave * 0.5) * strength;
       gl_FragColor = vec4(fin(vec3(0.75, 0.96, 1.0) * (edge * 1.6 + halo) + vec3(0.12, 0.75, 1.0) * fill * 1.5), min(1.0, edge * 0.9 + fill)); }` }));
   circle.renderOrder = 6; circle.frustumCulled = false; root.add(circle);
 

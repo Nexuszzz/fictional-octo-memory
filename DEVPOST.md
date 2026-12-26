@@ -48,7 +48,7 @@ Open the website. No account is needed, and no real person is called.
 
 1. Call the number you see there, press "Call from this browser", or press "Try it without a phone" if you cannot use a microphone.
 2. By phone, type the 4-digit code you hear into the website to watch your village live.
-3. You live in house four and see smoke behind the old tree. Say so in your own words, such as "well, something grey is rising behind that big old tree, quite far from us". Watch what the AI heard, then say "yes". Your line appears.
+3. Choose a place: peat in Kalimantan or sugarcane in Sidoarjo, both built from open maps. You live in house four and see smoke in the south. Say so in your own words, such as "well, something grey is rising in the south, quite far from us". Watch what the AI heard, then say "yes". Your line appears.
 4. Now you lead the crew. Ask "where is the fire?", then "who is coming?", then say "tell the crew to bring masks".
 5. Say "go forward two meters and look". The drone in this training is simulated.
 6. Open `/admin` for admin mode: start an alarm yourself, watch the lines cross on the map, and send the crew a message. No password is needed for the training village.
