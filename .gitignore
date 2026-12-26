@@ -26,3 +26,12 @@ dist/
 *.class
 *.log
 *.hprof
+
+# Halo Drone
+.env
+__pycache__/
+.pytest_cache/
+.venv/
+node_modules/
+web/dist/
+usage.json

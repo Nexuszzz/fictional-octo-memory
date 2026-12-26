@@ -1,0 +1,83 @@
+# Safety rules shared by bridge/guard.py and tello/.../mission/PhoneGuard.java. A new rule needs a new case here.
+# check | air or ground | battery % | height cm | x cm (right) | y cm (ahead) | heading | cm already flown in this sentence | command | answer
+# move  | air or ground | battery | height | x | y | heading | command | height, x, y, heading afterwards
+
+# Takeoff and landing
+check | ground | 100 | 0 | 0 | 0 | 0 | 0 | takeoff | ok
+check | ground | 30 | 0 | 0 | 0 | 0 | 0 | takeoff | ok
+check | ground | 29 | 0 | 0 | 0 | 0 | 0 | takeoff | battery_low
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | takeoff | already_flying
+check | air | 5 | 80 | 0 | 0 | 0 | 0 | land | ok
+check | ground | 5 | 0 | 0 | 0 | 0 | 0 | land | ok
+check | air | 5 | 80 | 0 | 0 | 0 | 0 | look | ok
+
+# Only known commands, written exactly
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | emergency | unknown
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | flip f | unknown
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | flip | unknown
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | rc 0 100 0 0 | unknown
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | speed 100 | unknown
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | stop | unknown
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | motoroff | unknown
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | go 100 0 0 50 | unknown
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | forward | unknown
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | forward -50 | unknown
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | forward 50.5 | unknown
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | forward 50 cm | unknown
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | FORWARD 50 | unknown
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | forward  50 | unknown
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | forward 99999 | unknown
+check | ground | 90 | 0 | 0 | 0 | 0 | 0 | forward 50 | not_flying
+check | ground | 90 | 0 | 0 | 0 | 0 | 0 | cw 90 | not_flying
+
+# Battery in the air
+check | air | 21 | 80 | 0 | 0 | 0 | 0 | forward 50 | ok
+check | air | 20 | 80 | 0 | 0 | 0 | 0 | forward 50 | battery_low
+check | air | 20 | 80 | 0 | 0 | 0 | 0 | cw 90 | battery_low
+
+# Step size: 20 to 100 cm, 1 to 180 degrees
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | forward 20 | ok
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | forward 19 | step_size
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | back 100 | ok
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | left 101 | step_size
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | forward 500 | step_size
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | cw 180 | ok
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | ccw 181 | step_size
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | cw 0 | step_size
+
+# Three meters per sentence; turns do not count
+check | air | 90 | 80 | 0 | 0 | 0 | 200 | forward 100 | ok
+check | air | 90 | 80 | 0 | 0 | 0 | 201 | forward 100 | too_long
+check | air | 90 | 80 | 0 | 0 | 0 | 290 | up 20 | too_long
+check | air | 90 | 80 | 0 | 0 | 0 | 300 | cw 90 | ok
+
+# Height 30 to 150 cm. Coming back into the range is always allowed
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | up 70 | ok
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | up 71 | too_high
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | down 50 | ok
+check | air | 90 | 80 | 0 | 0 | 0 | 0 | down 51 | too_low
+check | air | 90 | 190 | 0 | 0 | 0 | 0 | down 20 | ok
+check | air | 90 | 10 | 0 | 0 | 0 | 0 | up 20 | ok
+
+# Five meters around the takeoff point, whatever way the drone faces
+check | air | 90 | 80 | 0 | 400 | 0 | 0 | forward 100 | ok
+check | air | 90 | 80 | 0 | 401 | 0 | 0 | forward 100 | too_far
+check | air | 90 | 80 | 0 | 500 | 0 | 0 | back 100 | ok
+check | air | 90 | 80 | 0 | 500 | 180 | 0 | forward 100 | ok
+check | air | 90 | 80 | 0 | 450 | 180 | 0 | back 100 | too_far
+check | air | 90 | 80 | 450 | 0 | 90 | 0 | forward 100 | too_far
+check | air | 90 | 80 | 450 | 0 | 0 | 0 | right 60 | too_far
+check | air | 90 | 80 | 400 | 300 | 0 | 0 | left 100 | ok
+check | air | 90 | 80 | 400 | 300 | 0 | 0 | right 20 | too_far
+check | air | 90 | 80 | 0 | 520 | 0 | 0 | back 20 | ok
+
+move | air | 90 | 80 | 0 | 0 | 0 | forward 100 | 80 | 0 | 100 | 0
+move | air | 90 | 80 | 0 | 0 | 90 | forward 100 | 80 | 100 | 0 | 90
+move | air | 90 | 80 | 0 | 0 | 90 | right 100 | 80 | 0 | -100 | 90
+move | air | 90 | 80 | 0 | 0 | 0 | left 40 | 80 | -40 | 0 | 0
+move | air | 90 | 80 | 10 | 20 | 180 | back 50 | 80 | 10 | 70 | 180
+move | air | 90 | 80 | 0 | 0 | 45 | forward 100 | 80 | 71 | 71 | 45
+move | air | 90 | 80 | 0 | 0 | 0 | up 30 | 110 | 0 | 0 | 0
+move | air | 90 | 80 | 0 | 0 | 0 | down 30 | 50 | 0 | 0 | 0
+move | air | 90 | 80 | 0 | 0 | 350 | cw 20 | 80 | 0 | 0 | 10
+move | air | 90 | 80 | 0 | 0 | 10 | ccw 20 | 80 | 0 | 0 | 350

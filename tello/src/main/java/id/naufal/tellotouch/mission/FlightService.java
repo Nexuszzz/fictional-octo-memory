@@ -38,6 +38,10 @@ public final class FlightService extends Service {
     public final ArrayList<String> log = new ArrayList<>();
     /** Live 3D scan link to the laptop; independent of flight control. */
     public final ScanLink scan = new ScanLink();
+    /** Flights asked for by phone call. Its own rules (PhoneGuard) decide before anything reaches the Tello. */
+    public final PhoneLink phone = new PhoneLink(new PhoneFlight(), command -> main.post(command), TelloClient::now);
+    private PhoneLink.Result phoneResult;
+    private ConnectivityManager.NetworkCallback mobileData;
     private TelloClient client;
     private Network network;
     private int missionToken;
@@ -212,7 +216,7 @@ public final class FlightService extends Service {
      * continuing a route whose positions are no longer true.
      */
     private void driftGuard(long now) {
-        if (simulation || !running || !airborne || busy) { idleSince = -1; return; }
+        if (simulation || !(running || phone.flying()) || !airborne || busy) { idleSince = -1; return; }
         if (idleSince < 0) { idleSince = now; return; }
         if (now - idleSince < MotionCheck.DRIFT_IDLE_MS) return;
         List<Telemetry> recent = new ArrayList<>(); for (Telemetry t : history) if (t.receivedAt > idleSince) recent.add(t);
@@ -274,6 +278,12 @@ public final class FlightService extends Service {
         busy = false;
         MotionCheck.Verdict verdict = MotionCheck.verdict(command, before, after);
         if (session != null) session.event("MOTION_CHECK", command + " -> " + verdict);
+        if (phoneResult != null) { // asked by phone: nobody can check the position by eye, so an unclear one means landing
+            if (verdict == MotionCheck.Verdict.DONE) done.run();
+            else if (verdict == MotionCheck.Verdict.NOT_STARTED) phoneDone(false, "not_started");
+            else landNow("Posisi tidak pasti setelah " + command + " lewat telepon; mendarat");
+            return;
+        }
         if (!running) { // manual command: no route to continue
             if (verdict != MotionCheck.Verdict.DONE) manualPoseUnknown = true;
             event("Hasil " + command + " menurut telemetri: " + label(verdict) + ". Drone tetap hover."); return;
@@ -355,7 +365,7 @@ public final class FlightService extends Service {
         paused = false; Runnable next = resumeAction; resumeAction = null;
         if (next != null) next.run(); else advance(); changed();
     }
-    public void background() { photoSource = null; if (!simulation && (running || airborne)) landNow("Aplikasi ditinggalkan; landing diminta"); }
+    public void background() { photoSource = null; phone.revoke(); if (!simulation && (running || airborne)) landNow("Aplikasi ditinggalkan; landing diminta"); }
     public void capture(Runnable done) {
         if (simulation) { event("Foto hanya tersedia dari video Tello langsung"); return; }
         if (takingPhoto || photoSource == null || video == null || TelloClient.now() - video.lastFrameAt() > 2000) { pause(); event("Foto belum diambil: tunggu video baru dan buka tab Terbang"); return; }
@@ -384,6 +394,7 @@ public final class FlightService extends Service {
     }
     public void stopRecording() { if (video != null) video.stopRecord(); if (!running) acquiring = false; changed(); }
     public void manual(String command) {
+        if (phone.flying()) { event("Drone dikendalikan lewat telepon. Pakai Land atau Cabut izin."); return; }
         if (running || busy) { event("Selesaikan misi atau mendarat sebelum kendali manual"); return; }
         if (simulation) { event("SIM · kendali manual " + command); return; }
         if (!connected || client == null || !client.ready() || telemetry == null || !telemetry.fresh(TelloClient.now())) { event("Koneksi/telemetri belum siap"); return; }
@@ -405,7 +416,106 @@ public final class FlightService extends Service {
             missionStatus = reason; status = sent ? "Perintah land dikirim; tunggu drone mendarat, lalu sambungkan ulang" : "Land belum dapat dikirim; periksa koneksi drone";
             event(status);
         }
-        if (wake.isHeld()) wake.release(); changed();
+        if (wake.isHeld()) wake.release(); phoneDone(false, "landing"); changed();
+    }
+
+    // ---- Halo Drone: flights by phone call ---------------------------------------------------------------------
+
+    /**
+     * Connect to the server over mobile data. The Tello Wi-Fi has no internet, so the socket is bound to the
+     * cellular network. In simulation any network will do.
+     */
+    public void phoneConnect(String url, String token) {
+        phoneDisconnect(); phone.status = "Mencari data seluler…"; changed();
+        ConnectivityManager manager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        mobileData = new ConnectivityManager.NetworkCallback() {
+            private Network used;
+            @Override public void onAvailable(Network found) { main.post(() -> {
+                if (mobileData != this || found.equals(used)) return;
+                boolean first = used == null; used = found;
+                okhttp3.OkHttpClient client = new okhttp3.OkHttpClient.Builder().socketFactory(found.getSocketFactory()).dns(host -> Arrays.asList(found.getAllByName(host)))
+                        .connectTimeout(5, TimeUnit.SECONDS).pingInterval(3, TimeUnit.SECONDS).build();
+                if (first) phone.connect(client, url, token); else phone.network(client);
+                event("Telepon: memakai data seluler");
+            }); }
+            @Override public void onUnavailable() { main.post(() -> {
+                if (mobileData != this) return;
+                if (simulation) phone.connect(new okhttp3.OkHttpClient.Builder().connectTimeout(5, TimeUnit.SECONDS).pingInterval(3, TimeUnit.SECONDS).build(), url, token);
+                else { phone.status = "Data seluler tidak tersedia. Nyalakan data seluler, lalu coba lagi."; changed(); }
+            }); }
+        };
+        manager.requestNetwork(new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), mobileData, 8000);
+    }
+    public void phoneDisconnect() {
+        phone.disconnect();
+        if (mobileData != null) try { ((ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).unregisterNetworkCallback(mobileData); } catch (IllegalArgumentException gone) { }
+        mobileData = null; changed();
+    }
+    private void phoneDone(boolean ok, String why) { PhoneLink.Result r = phoneResult; phoneResult = null; if (r != null) r.done(ok, why); }
+
+    private final class PhoneFlight implements PhoneLink.Flight {
+        @Override public PhoneLink.State state() {
+            PhoneLink.State s = new PhoneLink.State(); Telemetry t = telemetry;
+            boolean fresh = t != null && t.fresh(TelloClient.now());
+            s.sim = simulation; s.airborne = airborne; s.status = missionStatus;
+            s.connected = simulation || connected && client != null && client.ready() && fresh;
+            s.height = simulation ? (airborne ? currentHeight : 0) : t == null ? 0 : t.heightCm; s.battery = simulation ? 100 : fresh ? t.battery : 0;
+            return s;
+        }
+        @Override public void run(String command, PhoneLink.Result result) {
+            if (running || busy || phoneResult != null) { result.done(false, "busy"); return; }
+            phoneResult = result; manualPoseUnknown = true; final int token = missionToken;
+            boolean takeoff = command.equals("takeoff");
+            if (simulation) {
+                busy = true; if (takeoff) { airborne = true; currentHeight = 80; } missionStatus = "SIMULASI telepon · " + command; changed();
+                main.postDelayed(() -> {
+                    if (token != missionToken) return;
+                    busy = false;
+                    if (command.startsWith("up ")) currentHeight += PhoneGuard.amount(command); else if (command.startsWith("down ")) currentHeight -= PhoneGuard.amount(command);
+                    event("SIM telepon · " + command); phoneDone(true, "");
+                }, 1200);
+                return;
+            }
+            missionStatus = "Perintah telepon · " + command; event(missionStatus);
+            if (!takeoff) { action(command, 20000, token, () -> phoneDone(true, "")); return; }
+            if (!wake.isHeld()) wake.acquire(10 * 60 * 1000L);
+            groundedSince = -1; refusedRetries = 0; landingAt = TelloClient.now();
+            action("speed 40", 6000, token, () -> action("takeoff", 8000, token, () -> afterTakeoff(token, TelloClient.now(), () -> phoneDone(true, ""))));
+        }
+        /** A step in progress is interrupted; otherwise a normal landing keeps the SDK session for the next flight. */
+        @Override public void land(String why) {
+            if (simulation || busy || !connected || client == null || !client.ready()) { landNow(why); return; }
+            event(why); missionStatus = why; landingAt = TelloClient.now();
+            action("land", 20000, missionToken, () -> { landingAt = TelloClient.now(); missionStatus = "Land diterima; menunggu konfirmasi tinggi dari telemetri"; changed(); });
+        }
+        /** One frame of the live video, 640 px and at most 200 KB. The age is that of the video frame, not of the file. */
+        @Override public void picture(PhoneLink.Picture result) {
+            MissionVideo source = video;
+            if (simulation || source == null || photoSource == null || takingPhoto) { result.done(null, 0, "no_picture"); return; }
+            final long frameAt = source.lastFrameAt();
+            photoSource.capture((bitmap, copiedAt) -> {
+                if (bitmap == null) { result.done(null, 0, "no_picture"); return; }
+                files.execute(() -> {
+                    byte[] jpeg = null;
+                    try { jpeg = smallJpeg(bitmap); } finally { bitmap.recycle(); }
+                    final byte[] data = jpeg; final long age = TelloClient.now() - frameAt;
+                    main.post(() -> result.done(data, age, "no_picture"));
+                });
+            });
+        }
+        @Override public void changed() { FlightService.this.changed(); }
+    }
+    private static byte[] smallJpeg(Bitmap full) {
+        float k = Math.min(1f, 640f / Math.max(full.getWidth(), full.getHeight()));
+        Bitmap small = Bitmap.createScaledBitmap(full, Math.round(full.getWidth() * k), Math.round(full.getHeight() * k), true);
+        try {
+            for (int quality = 80; quality >= 30; quality -= 25) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream(120_000);
+                if (small.compress(Bitmap.CompressFormat.JPEG, quality, out) && out.size() <= 200_000) return out.toByteArray();
+            }
+            return null;
+        } finally { if (small != full) small.recycle(); }
     }
     public void disconnect() {
         if (!simulation && airborne) { landNow("Mendarat sebelum putus koneksi"); return; }
@@ -433,12 +543,13 @@ public final class FlightService extends Service {
                 TelloClient target = client;
                 target.send("command", 4000, (ok, response) -> main.post(() -> { if (client == target && !ok) { if (airborne) landNow("Keepalive SDK gagal"); else { connected = false; status = "SDK tidak menjawab; sambungkan ulang"; changed(); } } }));
             }
+            phone.tick();
             if (now - lastUi > 500) { lastUi = now; changed(); }
             main.postDelayed(this, 250);
         }
     };
     @Override public void onDestroy() {
         if (!simulation && airborne && client != null) client.landNow();
-        cleanupClient(); scan.close(); if (wake.isHeld()) wake.release(); main.removeCallbacksAndMessages(null); files.shutdown(); super.onDestroy();
+        phoneDisconnect(); cleanupClient(); scan.close(); if (wake.isHeld()) wake.release(); main.removeCallbacksAndMessages(null); files.shutdown(); super.onDestroy();
     }
 }

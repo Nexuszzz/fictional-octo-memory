@@ -1,0 +1,32 @@
+{
+  "note": "Shared by bridge/village.py and web/src/scene. Centimeters from the takeoff point: x to the right, y ahead.",
+  "size": 1000,
+  "radius": 500,
+  "things": [
+    {"id": "branch", "x": -150, "y": 330, "turn": 24},
+    {"id": "bridge", "x": 40, "y": 430, "turn": 0},
+    {"id": "fence", "x": 330, "y": 260, "turn": 82},
+    {"id": "fence", "x": 330, "y": 60, "turn": 90},
+    {"id": "house", "x": -430, "y": 90, "turn": 90},
+    {"id": "house", "x": 460, "y": -230, "turn": -70},
+    {"id": "boat", "x": -230, "y": -280, "turn": 35},
+    {"id": "pole", "x": 190, "y": -390, "turn": 0},
+    {"id": "sandbags", "x": -60, "y": -330, "turn": 8},
+    {"id": "banana", "x": -380, "y": 430, "turn": 0},
+    {"id": "banana", "x": 400, "y": 470, "turn": 40}
+  ],
+  "views": {
+    "width": 640,
+    "height": 480,
+    "step": 200,
+    "headings": 8,
+    "eye": 80,
+    "points": [
+      [0, 0], [0, 200], [0, 400], [0, -200], [0, -400],
+      [200, 0], [200, 200], [200, 400], [200, -200], [200, -400],
+      [-200, 0], [-200, 200], [-200, 400], [-200, -200], [-200, -400],
+      [400, 0], [400, 200], [400, -200],
+      [-400, 0], [-400, 200], [-400, -200]
+    ]
+  }
+}

@@ -47,7 +47,9 @@ public final class MissionActivity extends Activity {
     private EditText width,depth,spacing,straightHeight,squareHeight,squareEvery;private Spinner squareTurn,squareCamera;private LinearLayout squareRow;
     private TextView widthTitle,depthTitle,scanInfo;
     private LinearLayout depthRow,spacingRow,manualTools,heightRow,straightRow,scanRow;
-    private Button scanConnect,scanSend,scanFinish;
+    private Button scanConnect,scanSend,scanFinish,phoneConnect,phoneAllow;
+    private EditText phoneServer,phoneToken;
+    private TextView phoneInfo;
     /** Separate copier: live scan frames never compete with mission photos for the same PixelCopy slot. */
     private final SurfaceFrames scanCopies=new SurfaceFrames();
     private static final int TEMPLATE_STRAIGHT=3,TEMPLATE_SCAN=4,TEMPLATE_SQUARE=5;
@@ -211,19 +213,42 @@ public final class MissionActivity extends Activity {
         flightState=text("",13,INK,true);status.addView(flightState);videoInfo=text("SIMULASI tidak menghasilkan gambar kamera drone",11,MUTED,false);status.addView(videoInfo);
         LinearLayout buttons=row();weighted(buttons,button("Wi-Fi HP",CARD,()->{if(canOpenFiles())startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));}),44);connect=button("Hubungkan",GREEN,this::connect);weighted(buttons,connect,44);status.addView(buttons);
         status.addView(text("Pilih TELLO-xxxx pada Wi-Fi HP dan tetap terhubung walau tanpa internet. Tutup pengendali Tello lain. Foto sesi diambil dari video asli, tanpa kotak AI atau HUD.",11,MUTED,false));
-        LinearLayout follow=card(page,"02 / POSISI PERINTAH","Perkiraan sepanjang rute");flightMap=new FrameLayout(this);follow.addView(flightMap,new LinearLayout.LayoutParams(-1,d(220)));flightRoute=new RouteView(this);flightMap.addView(flightRoute,new FrameLayout.LayoutParams(-1,-1));flightSatellite=new SatelliteView(this,satelliteState,imagery,satelliteListener());flightMap.addView(flightSatellite,new FrameLayout.LayoutParams(-1,-1));flightCredits=text("World Imagery · "+ImageryTiles.SOURCE,9,MUTED,false);flightCredits.setOnClickListener(v->openImagerySource());follow.addView(flightCredits);poseLabel=text("Belum terbang",11,MUTED,false);follow.addView(poseLabel);
-        LinearLayout scanCard=card(page,"03 / SCAN 3D LAPTOP","Peta 3D tumbuh langsung di laptop");
+        buildPhone(page);
+        LinearLayout follow=card(page,"03 / POSISI PERINTAH","Perkiraan sepanjang rute");flightMap=new FrameLayout(this);follow.addView(flightMap,new LinearLayout.LayoutParams(-1,d(220)));flightRoute=new RouteView(this);flightMap.addView(flightRoute,new FrameLayout.LayoutParams(-1,-1));flightSatellite=new SatelliteView(this,satelliteState,imagery,satelliteListener());flightMap.addView(flightSatellite,new FrameLayout.LayoutParams(-1,-1));flightCredits=text("World Imagery · "+ImageryTiles.SOURCE,9,MUTED,false);flightCredits.setOnClickListener(v->openImagerySource());follow.addView(flightCredits);poseLabel=text("Belum terbang",11,MUTED,false);follow.addView(poseLabel);
+        LinearLayout scanCard=card(page,"04 / SCAN 3D LAPTOP","Peta 3D tumbuh langsung di laptop");
         scanCard.addView(text("1. Sambungkan HP ke laptop dengan kabel USB (USB debugging aktif).\n2. Di laptop jalankan tools\\scan3d\\scan3d.ps1. Halaman peta live terbuka otomatis.\n3. Tekan Sambungkan laptop, lalu Mulai misi Scan 3D. Frame dikirim selama misi.",11,MUTED,false));
         LinearLayout scanButtons=row();scanConnect=button("Sambungkan laptop",GREEN,this::toggleLaptop);weighted(scanButtons,scanConnect,44);
         scanSend=button("Kirim: OFF",CARD,()->{if(service!=null){service.scan.sending(!service.scan.sending());render();}});weighted(scanButtons,scanSend,44);scanCard.addView(scanButtons);
         scanFinish=button("Buat model akhir di laptop",CARD,()->{if(service!=null)service.scan.finish(this::postRender);});scanCard.addView(scanFinish);
         scanInfo=text("Laptop belum tersambung",11,MUTED,false);scanCard.addView(scanInfo);
-        LinearLayout manual=card(page,"04 / UJI GERAK","Langkah pendek 20 cm");manual.addView(button("Lepas landas manual",CARD,()->confirmManual("takeoff")));
+        LinearLayout manual=card(page,"05 / UJI GERAK","Langkah pendek 20 cm");manual.addView(button("Lepas landas manual",CARD,()->confirmManual("takeoff")));
         LinearLayout r1=row();weighted(r1,button("← Kiri",CARD,()->confirmManual("left 20")),44);weighted(r1,button("↑ Maju",CARD,()->confirmManual("forward 20")),44);weighted(r1,button("Kanan →",CARD,()->confirmManual("right 20")),44);manual.addView(r1);
         LinearLayout r2=row();weighted(r2,button("↶ 15°",CARD,()->confirmManual("ccw 15")),44);weighted(r2,button("↓ Mundur",CARD,()->confirmManual("back 20")),44);weighted(r2,button("15° ↷",CARD,()->confirmManual("cw 15")),44);manual.addView(r2);
         LinearLayout r3=row();weighted(r3,button("Naik 20 cm",CARD,()->confirmManual("up 20")),44);weighted(r3,button("Turun 20 cm",CARD,()->confirmManual("down 20")),44);manual.addView(r3);
         manual.addView(text("Kontrol WASD, AI orang, suara, dan media Asli/AI tetap ada di layar kontrol manual. Kembali setelah mendarat.",11,MUTED,false));
         LinearLayout logs=card(page,"LOG SESI","Peristiwa terakhir");eventLog=text("Belum ada peristiwa",11,MUTED,false);logs.addView(eventLog);
+    }
+    /** Halo Drone: operator di lokasi menyambungkan server dan memberi izin untuk satu penerbangan lewat telepon. */
+    private void buildPhone(LinearLayout page){
+        SharedPreferences saved=getSharedPreferences("halo_drone",MODE_PRIVATE);
+        LinearLayout c=card(page,"02 / TELEPON · HALO DRONE","Terbang lewat panggilan telepon");
+        c.addView(text("Alamat server",12,MUTED,true));phoneServer=number(saved.getString("server",""));phoneServer.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);phoneServer.setHint("halo.contoh.com");phoneServer.setHintTextColor(MUTED);c.addView(phoneServer);
+        c.addView(text("Token drone",12,MUTED,true));phoneToken=number(saved.getString("token",""));phoneToken.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);c.addView(phoneToken);
+        LinearLayout buttons=row();phoneConnect=button("Sambungkan server",CARD,this::togglePhone);weighted(buttons,phoneConnect,44);phoneAllow=button("Izinkan",GREEN,this::allowPhone);weighted(buttons,phoneAllow,44);c.addView(buttons);
+        phoneInfo=text("",12,INK,false);c.addView(phoneInfo);
+        c.addView(text("Izin berlaku untuk satu penerbangan dan berakhir setiap kali drone mendarat. Tetap di tab ini dan awasi drone. Batas: tinggi 30–150 cm, 5 m dari titik awal, 1 m per langkah. Bila server diam 4 detik, drone mendarat sendiri.",11,MUTED,false));
+    }
+    private void togglePhone(){
+        if(service==null)return;if(service.phone.wanted()){service.phoneDisconnect();render();return;}
+        String url=PhoneLink.address(phoneServer.getText().toString()),token=phoneToken.getText().toString().trim();
+        if(url==null){toast("Isi alamat server, misalnya halo.contoh.com");return;}if(token.length()<16){toast("Token drone minimal 16 karakter");return;}
+        getSharedPreferences("halo_drone",MODE_PRIVATE).edit().putString("server",phoneServer.getText().toString().trim()).putString("token",token).apply();
+        service.phoneConnect(url,token);render();
+    }
+    private void allowPhone(){
+        if(service==null)return;if(service.phone.armed()){service.phone.revoke();render();return;}
+        new AlertDialog.Builder(this).setTitle("Izinkan penerbangan lewat telepon?").setMessage("Penelepon bisa menerbangkan drone sampai mendarat. Pastikan area 6 meter di sekeliling drone kosong, dan tetap awasi. Tombol Land di aplikasi ini selalu bisa dipakai.")
+            .setNegativeButton("Kembali",null).setPositiveButton("Izinkan",(dialog,which)->{if(service==null)return;String problem=service.phone.allow();if(problem!=null)toast(problem);render();}).show();
     }
     private void buildResults(){
         ScrollView scroll=scrollPage();LinearLayout page=content(scroll);LinearLayout data=card(page,"01 / DATASET","Bawa citra ke laptop");sessionInfo=text("Belum ada sesi citra Tello",13,INK,true);data.addView(sessionInfo);export=button("Ekspor dataset ZIP",GREEN,this::exportDataset);data.addView(export);
@@ -288,6 +313,8 @@ public final class MissionActivity extends Activity {
         export.setEnabled(dir!=null&&!s.running&&!s.airborne&&!recording);
         if(scanInfo!=null){ScanLink sc=s.scan;scanInfo.setText(sc.summary()+"\n"+sc.status);scanConnect.setText(sc.connected()?"Putus laptop":sc.connecting()?"Menyambung…":"Sambungkan laptop");
             scanSend.setText(sc.sending()?"Kirim: ON":"Kirim: OFF");scanSend.setEnabled(sc.connected());scanFinish.setEnabled(sc.connected()&&sc.keyframes>=3&&!s.running);}
+        if(phoneInfo!=null){PhoneLink ph=s.phone;phoneInfo.setText(ph.flying()?"Penelepon sedang menerbangkan drone":ph.armed()?"DIIZINKAN · menunggu penelepon lepas landas":ph.status);phoneInfo.setTextColor(ph.flying()||ph.armed()?AMBER:ph.online()?MINT:MUTED);
+            phoneConnect.setText(ph.wanted()?"Putus server":"Sambungkan server");phoneConnect.setEnabled(!ph.flying());phoneAllow.setText(ph.armed()?"Cabut izin":"Izinkan");phoneAllow.setEnabled(ph.online());phoneAllow.setAlpha(ph.online()?1:.45f);}
         int signature=s.log.hashCode();if(signature!=renderedLog){renderedLog=signature;StringBuilder lines=new StringBuilder();for(int n=Math.max(0,s.log.size()-10);n<s.log.size();n++)lines.append(s.log.get(n)).append('\n');eventLog.setText(lines.length()==0?"Belum ada peristiwa":lines.toString());}
         resizeVideo();
     }
