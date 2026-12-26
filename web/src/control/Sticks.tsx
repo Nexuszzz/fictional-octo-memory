@@ -7,7 +7,8 @@ const KEYS: Record<string, [0 | 1, "x" | "y", number]> = {
   KeyW: [0, "y", 1], KeyS: [0, "y", -1], KeyA: [0, "x", -1], KeyD: [0, "x", 1], ArrowUp: [1, "y", 1], ArrowDown: [1, "y", -1], ArrowLeft: [1, "x", -1], ArrowRight: [1, "x", 1],
 };
 
-/** Two sticks, as on every drone remote: left for height and turning, right for moving. Fingers, keys and gamepads all work. */
+/** Two sticks, as on every drone remote: left for height and turning, right for moving. Fingers, keys and gamepads all work.
+ * A stick that is held during takeoff counts as soon as the drone is ready. */
 export function Sticks({ link, on }: { link: Link; on: boolean }) {
   const pads = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)], touch = useRef<(Axis | null)[]>([null, null]), keys = useRef(new Set<string>());
 
@@ -51,7 +52,7 @@ export function Sticks({ link, on }: { link: Link; on: boolean }) {
     <>
       {[["Height and turning", ["Up", "Turn right", "Down", "Turn left"], ["W", "D", "S", "A"]], ["Moving", ["Forward", "Right", "Back", "Left"], ["\u2191", "\u2192", "\u2193", "\u2190"]]].map(([name, words, letters], i) => (
         <div key={i} ref={pads[i]} className={`stick s${i} ${on ? "" : "off"}`} role="group" aria-label={`${name as string}. Keys: ${(words as string[]).map((w, k) => `${(letters as string[])[k]} ${w}`).join(", ")}`}
-          onPointerDown={on ? move(i) : undefined} onPointerMove={on ? move(i) : undefined} onPointerUp={drop(i)} onPointerCancel={drop(i)}>
+          onPointerDown={move(i)} onPointerMove={move(i)} onPointerUp={drop(i)} onPointerCancel={drop(i)}>
           <b />
           {(letters as string[]).map((l, k) => <kbd key={l} className={`k${k}`} title={(words as string[])[k]}>{l}</kbd>)}
         </div>
