@@ -1,0 +1,20 @@
+{
+  "note": "Copy to village.json and point VILLAGE_FILE to it. Ask everyone first: these are real people and their phone numbers. Never commit village.json. x and y are meters, east and north of any fixed point. faces is the compass bearing one looks along from the front door. away is how many minutes a helper usually needs. places are what people here call the spots around the field.",
+  "homes": [
+    { "n": 1, "x": 0, "y": 0, "faces": 90, "phones": ["+15555550101"] },
+    { "n": 2, "x": 20, "y": 310, "faces": 90, "phones": ["+15555550102", "+15555550112"] },
+    { "n": 3, "x": 480, "y": 260, "faces": 270, "phones": ["+15555550103"] }
+  ],
+  "crew": [
+    { "name": "Joko", "away": 8, "pump": true, "phones": ["+15555550121"] },
+    { "name": "Sari", "away": 12, "phones": ["+15555550122"] }
+  ],
+  "places": [
+    { "id": "mosque", "x": 30, "y": 420 },
+    { "id": "post", "x": 250, "y": -40 },
+    { "id": "canal three", "x": 260, "y": 190 }
+  ],
+  "nodes": [{ "id": 2, "x": 240, "y": 150 }],
+  "wind_from": 225,
+  "need": { "people": 4, "pumps": 1 }
+}

@@ -1,8 +1,0 @@
-{
-  "note": "Copy to homes.json and point HOMES_FILE to it. Ask every household first: these are phone numbers and health notes of real people. Never commit homes.json. The first phone is the home itself, the next ones are asked when nobody answers. x and y are meters, only used to call the nearest homes first.",
-  "homes": [
-    { "n": 7, "x": 0, "y": 0, "people": 3, "phones": ["+15555550107"] },
-    { "n": 9, "x": 0, "y": 4, "people": 1, "needs": "cannot_walk", "door": "outward", "phones": ["+15555550109", "+15555550111"] },
-    { "n": 12, "x": 3, "y": 8, "people": 1, "needs": "cannot_hear", "phones": ["+15555550110"] }
-  ]
-}

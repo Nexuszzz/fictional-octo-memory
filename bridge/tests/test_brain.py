@@ -15,7 +15,7 @@ JPEG = b"\xff\xd8\xff fake"
 
 @pytest.fixture(autouse=True)
 def pictures(monkeypatch):
-    monkeypatch.setattr("bridge.alley.picture", lambda *_: JPEG)
+    monkeypatch.setattr("bridge.land.picture", lambda *_: JPEG)
 
 
 async def test_a_free_request_becomes_actions_and_is_read_back_first():

@@ -1,5 +1,5 @@
-"""The training alley: a narrow lane with twelve homes, one of them on fire. alley.json is also what the
-3D scene is built from, so the picture, the description and the website always show the same place."""
+"""The training village beside a peat field. land.json is also what the 3D scene is built from, so the picture, the
+description and the website always show the same place."""
 from __future__ import annotations
 
 import json
@@ -7,9 +7,9 @@ import math
 from pathlib import Path
 
 HERE = Path(__file__).parent
-ALLEY = json.loads((HERE / "alley.json").read_text(encoding="utf-8"))
+LAND = json.loads((HERE / "land.json").read_text(encoding="utf-8"))
 VIEWS = HERE / "views"
-HEADINGS = ALLEY["views"]["headings"]
+HEADINGS = LAND["views"]["headings"]
 RANGE, HALF_VIEW = 750, 33  # cm and degrees; the camera sees 35 degrees to each side
 
 
@@ -17,7 +17,7 @@ def view_name(x: float, y: float, heading: float) -> str:
     """The rendered picture closest to this position. x is right, y is ahead, in cm."""
     turn = 360 / HEADINGS
     h = int(round(heading / turn) % HEADINGS * turn)
-    best = min(ALLEY["views"]["points"], key=lambda p: math.hypot(p[0] - x, p[1] - y))
+    best = min(LAND["views"]["points"], key=lambda p: math.hypot(p[0] - x, p[1] - y))
     return f"{best[0]}_{best[1]}_{h}.jpg"
 
 
@@ -29,7 +29,7 @@ def picture(x: float, y: float, heading: float) -> bytes | None:
 def visible(x: float, y: float, heading: float) -> list[tuple[str, str]]:
     """(thing, side) for what the camera can see, nearest first. Side is left, center or right."""
     seen = []
-    for thing in ALLEY["things"]:
+    for thing in LAND["things"]:
         dx, dy = thing["x"] - x, thing["y"] - y
         distance = math.hypot(dx, dy)
         if not 40 < distance < thing.get("range", RANGE):

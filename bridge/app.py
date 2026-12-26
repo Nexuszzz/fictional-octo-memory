@@ -1,8 +1,8 @@
 """The web server: Twilio on one side, the Android app and the website on the other.
 
-  POST /alarm         a fire sensor or camera reports a fire (Bearer token)
+  POST /alarm         a sensor in the peat reports heat or smoke (Bearer token)
   POST /voice         Twilio asks what to do with a call (signed); the answer opens ConversationRelay
-  POST /voice/home    the same, for a call that we made to a home on the list
+  POST /voice/person  the same, for a call that we made to somebody on the village list
   POST /voice/ended   Twilio reports the end of the session (signed)
   WS   /relay         ConversationRelay: speech in, speech out
   WS   /drone         the SKOM DRONE app (Bearer token)
@@ -71,7 +71,7 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
         for task in tasks:
             task.cancel()
 
-    app = FastAPI(title="Halo Drone", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="Halo", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.hub = hub
 
     @app.middleware("http")
@@ -101,7 +101,7 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
         if not signed(cfg.public_url + "/voice", form, request.headers.get("X-Twilio-Signature")):
             return Response(status_code=403)
         caller = str(form.get("From", ""))
-        if caller.startswith("home:"):  # only we may say that; no phone number looks like this
+        if caller.startswith("person:"):  # only we may say that; no phone number looks like this
             return Response(status_code=403)
         ticket, refused = hub.admit(str(form.get("CallSid", "")), caller, str(form.get("seat", ""))[:64])
         if refused:
@@ -109,23 +109,23 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
         return talk(ticket)
 
     async def ours(request: Request, path: str):
-        """The home behind a signed request about a call that we made ourselves."""
+        """The person behind a signed request about a call that we made ourselves."""
         form, key = dict(await request.form()), request.query_params.get("key", "")
         url = f"{cfg.public_url}{path}?{request.url.query}"
         known = hub.dialer.open.get(key) if hub.dialer else None
         return (form, key, known) if known and signed(url, form, request.headers.get("X-Twilio-Signature")) else (None, "", None)
 
-    @app.post("/voice/home")
-    async def voice_home(request: Request):
-        form, _, known = await ours(request, "/voice/home")
+    @app.post("/voice/person")
+    async def voice_person(request: Request):
+        form, _, known = await ours(request, "/voice/person")
         if not known:
             return Response(status_code=403)
-        ticket, _ = hub.admit(str(form.get("CallSid", "")), f"home:{known[0]}:{known[1]}")
-        return talk(ticket, cfg.home_language)
+        ticket, _ = hub.admit(str(form.get("CallSid", "")), f"person:{known[1]}:{known[0]}")
+        return talk(ticket, cfg.language)
 
-    @app.post("/voice/home/over")
-    async def voice_home_over(request: Request):
-        form, key, known = await ours(request, "/voice/home/over")
+    @app.post("/voice/person/over")
+    async def voice_person_over(request: Request):
+        form, key, known = await ours(request, "/voice/person/over")
         if not known:
             return Response(status_code=403)
         call = hub.calls.get(str(form.get("CallSid", "")))
@@ -136,23 +136,24 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
 
     @app.post("/alarm")
     async def alarm(request: Request):
-        """{"home": 7, "confirmed": true}. Rings the homes on the list and nobody else."""
+        """{"node": 2, "confirmed": false}, both optional. Rings the people on the village list and nobody else."""
         given = request.headers.get("Authorization", "").removeprefix("Bearer ")
-        if not hub.homes or not hmac.compare_digest(given.encode(), cfg.alarm_token.encode()):
+        if not hub.village or not hmac.compare_digest(given.encode(), cfg.alarm_token.encode()):
             return Response(status_code=403)
         try:
             body = await request.json()
-            home, confirmed = body["home"], body.get("confirmed") is True
-        except (ValueError, KeyError, TypeError, AttributeError):
-            return JSONResponse({"error": "home is missing"}, 400)
-        if home not in [h.n for h in hub.homes]:
-            return JSONResponse({"error": "unknown home"}, 404)
-        return {"calling": hub.start_live(home, confirmed) is not None}
+            node, confirmed = body.get("node"), body.get("confirmed") is True
+        except (ValueError, AttributeError):
+            return JSONResponse({"error": "JSON is missing"}, 400)
+        if node is not None and node not in hub.village.nodes:
+            return JSONResponse({"error": "unknown sensor"}, 404)
+        hub.start_live(node, confirmed)
+        return {"calling": True}
 
     @app.post("/alarm/over")
     async def alarm_over(request: Request):
         given = request.headers.get("Authorization", "").removeprefix("Bearer ")
-        if not hub.homes or not hmac.compare_digest(given.encode(), cfg.alarm_token.encode()):
+        if not hub.village or not hmac.compare_digest(given.encode(), cfg.alarm_token.encode()):
             return Response(status_code=403)
         hub.end_live()
         return {"calling": False}

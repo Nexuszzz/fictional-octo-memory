@@ -1,5 +1,5 @@
-"""A training call, or a firefighter's call. It is played in two parts: first the caller is a resident whose
-neighbour's house burns, then the firefighter who asks who is still inside and can send a drone to look.
+"""A training call, or a crew leader's call. Training is played in two parts: first the caller is a resident who sees
+smoke, then the crew leader who asks where the fire is and can send a drone to look.
 
 The voice loop never waits for the drone or for a model. Stop and land are handled before anything else.
 """
@@ -9,13 +9,17 @@ import asyncio
 import hmac
 import time
 
-from . import alley, guard
+from . import guard
 from . import brain as ai
 from .drone import Done, SimDrone
-from .incident import Incident, Status, neighbours, training_homes
+from .incident import Incident
+from .land import LAND
 from .line import Line
+from .locate import compass
+from .peat_words import WORDS
 from .plan import MOVES, TURNS, Action, Kind, Plan, Verb
-from .resident import Resident
+from .talks import Witness
+from .training import neighbours, village
 
 STAY_AWAKE = 30  # seconds between a silence landing and hanging up
 
@@ -29,16 +33,18 @@ class Call(Line):
         self._caller = caller  # never leaves this object
         self.brain = brain
         self.live = live is not None  # a real fire: no sandbox, no view code, nothing on the website
-        self.incident = live or Incident(training_homes(), alley.ALLEY["fire"], neighbours(you=alley.ALLEY["you"]), now, self.cfg.sim_speed)
-        self.talk = None if live else Resident(self.incident, self.incident.entries[alley.ALLEY["you"]].home)
+        self.incident = live or Incident(village(), neighbours(LAND["you"]), LAND["alarm"], now=now, speed=self.cfg.sim_speed)
+        self.incident.listeners.append(self._news)
+        self.talk = None if live else Witness(self.incident, self.incident.homes[LAND["you"]])
         self.drone = SimDrone(self.cfg.sim_speed)
         self.code: str | None = None if live or typed else hub.new_code(self)
         self.history: list[str] = []
         self.question = None
 
         self._calling: asyncio.Task | None = None
-        self._told: list[int] = []  # homes already read out, for "next"
-        self._closing: int | None = None  # the home that is about to be closed, waiting for a yes
+        self._fresh: list[str] = []  # news to say as soon as nobody is talking
+        self._ending_alarm = False  # "no fire at all?" was asked, waiting for a yes
+        self._sending: asyncio.Task | None = None  # a message on its way to the crew
         self._flight: asyncio.Task | None = None
         self._queued: tuple[Action, ...] | None = None
         self._cancel = asyncio.Event()
@@ -58,7 +64,7 @@ class Call(Line):
 
     @property
     def role(self) -> str:
-        return "resident" if self.talk and not self.talk.done else "firefighter"
+        return "resident" if self.talk and not self.talk.done else "leader"
 
     @property
     def real(self) -> bool:
@@ -80,8 +86,7 @@ class Call(Line):
     def snapshot(self) -> dict:
         pose, moving = self.drone.live()
         return {
-            "mode": "training", "role": self.role, "fire": self.incident.fire, "you": alley.ALLEY["you"], "homes": self.incident.public(),
-            "open": len(self.incident.open()), "doing": self._doing, "thinking": self._thinking, "airborne": pose.airborne, "moving": moving or self.landing, "landing": self.landing,
+            "mode": "training", "role": self.role, "you": LAND["you"], "peat": self.incident.public(), "doing": self._doing, "thinking": self._thinking, "airborne": pose.airborne, "moving": moving or self.landing, "landing": self.landing,
             "x": round(pose.x, 1), "y": round(pose.y, 1), "height": pose.height, "heading": pose.heading,
             "battery": pose.battery, "distance": round(pose.distance), "left": max(0, round(self._limit() - (self.now() - self.started))),
         }
@@ -90,7 +95,7 @@ class Call(Line):
 
     async def greet(self) -> None:
         if self.live:
-            return await self.say("b_ready", fire=self.incident.fire)
+            return await self.say("b_ready")
         await self.say("greeting", hold=True)
         if self.code:
             await self.say("greeting_code", hold=True, code=self.lines.digits(self.code))
@@ -100,7 +105,7 @@ class Call(Line):
         await self._first()
 
     async def _first(self) -> None:
-        await self.say("first", fire=self.incident.fire, you=self.talk.home.n)
+        await self.say("first", you=LAND["you"])
 
     async def heard(self, text: str, last: bool = True) -> None:
         self.last_input = self.now()
@@ -111,7 +116,7 @@ class Call(Line):
             if last and text.strip():
                 self._nudges = 0
                 self.log("caller", text.strip()[:400])
-                if self.code and self.talk.stage != "room" and self.parser.parse(text).kind == Kind.CODE:
+                if self.code and self.parser.parse(text).kind == Kind.CODE:
                     await self.say("code", hold=True, code=self.lines.digits(self.code))
                     return await self._first()
                 await self._as_resident(text.strip()[:400])
@@ -132,7 +137,7 @@ class Call(Line):
         if word == "stop" and (self.flying or early):
             return None if early else await self.stop()
         self._hush()
-        if await self._about_homes(text):
+        if await self._about_fire(text):
             return
         question, self.question = self.question, None
         plan = self.parser.answer(question, text) if question else None
@@ -147,7 +152,7 @@ class Call(Line):
         if self._pin is not None:  # only possible on the ground, so 0 and 9 are safe as PIN digits
             return await self._pin_key(digit)
         if self.role == "resident":
-            if digit == "8" and self.talk.stage not in ("count", "inside_count"):
+            if digit == "8" and self.talk.stage != "way":  # there, eight means south
                 await self._switch()
                 return await self._first()
             return await self._resident_says(self.talk.key(digit))
@@ -158,7 +163,9 @@ class Call(Line):
         elif digit == "5":
             await self.start((Action(Verb.LOOK),))
         elif digit == "1":
-            await self._list()
+            await self.speak(self.lines.where(self.incident))
+        elif digit == "2":
+            await self.speak(self.lines.coming(self.incident))
         elif digit == "8":
             self.question = None
             await self._switch()
@@ -171,14 +178,14 @@ class Call(Line):
 
     async def _as_resident(self, text: str) -> None:
         self._hush()
-        if self.talk.stage != "room" and self.words.resident(text).kind == "unknown" and self.brain:
+        words = WORDS[self.lang]
+        if self.talk.stage == "smoke" and words.smoke(text) is None and not words.machine(text) and self.brain:
             self._speech = asyncio.create_task(self._understand(text))
         else:
             await self._resident_says(self.talk.hear(text, self.lang))
 
     async def _understand(self, text: str) -> None:
-        inside = await ai.somebody_inside(self.brain, text, self.lines.NAME, self.cfg.llm_timeout)
-        await self._resident_says(self.talk.model_heard(inside))
+        await self._resident_says(self.talk.model_heard(await ai.sees_smoke(self.brain, text, self.lines.NAME, self.cfg.llm_timeout)))
 
     async def _resident_says(self, lines) -> None:
         for key, values in lines:
@@ -194,59 +201,84 @@ class Call(Line):
     async def _nudge(self) -> None:
         """A caller who does not know what to say must not be left in silence."""
         self._nudged, self._nudges = self.now(), self._nudges + 1
-        if self.role == "firefighter":
+        if self.role == "leader":
             if self._nudges <= 2 and not self.flying and not self.airborne:
                 await self.say("b_hint")
         elif self._nudges <= 2:
-            await self.say("r_silence")
+            await self.say("silence", hold=True)
+            await (self._first() if self.talk.stage == "smoke" else self.say(self.talk.PREFIX + self.talk.stage + "_again"))
         else:  # go on with the second part instead of ending the demonstration
             self.talk.silent()
             self.talk.done, self._nudges = True, 0
             await self._change_roles()
 
-    # ---- as a firefighter --------------------------------------------------------------------------------
+    # ---- as the crew leader ------------------------------------------------------------------------------
 
-    async def _about_homes(self, text: str) -> bool:
-        """Questions about homes are answered from the list, word for word. The model never answers them."""
-        if self._closing is not None:
-            n, self._closing = self._closing, None
-            answer = self.words.resident(text).kind
-            if answer in ("yes", "out"):
-                self.incident.report(n, Status.OUT, by="firefighter")
-                self.log("closed", self.lines.home_report(self.incident.entries[n]))
-                await self.speak(f"{self.text('b_cleared', n=n)} {self._count()}")
-                return True
-            if answer in ("no", "inside"):
-                await self.say("b_kept", n=n)
-                return True
-        asked = self.words.firefighter(text)
+    def _news(self, what: str, values: dict) -> None:
+        """Something changed while the leader is on the phone. It is said when nobody is talking, and only once."""
+        item = f"{what}:{values.get('n', '')}"
+        if self.role == "leader" and item not in self._fresh:
+            self._fresh.append(item)
+
+    def _news_text(self, item: str) -> str:
+        what, n = item.split(":")
+        if what == "close":
+            return self.text("b_close", n=int(n))
+        return self.lines.where(self.incident) if what == "fix" else self.lines.coming(self.incident)
+
+    async def _about_fire(self, text: str) -> bool:
+        """Questions about the fire and the crew are answered from the list and from geometry. The model never answers them."""
+        words, i, t = WORDS[self.lang], self.incident, self.lines
+        if self._ending_alarm:
+            self._ending_alarm = False
+            if words.yes(text) and words.smoke(text) not in ("sees", "smells"):
+                i.call_off()
+                await self.say("b_out")
+                self._sending = asyncio.create_task(self._send_home())
+            else:
+                await self.say("b_kept")
+            return True
+        asked = words.leader(text)
         if not asked:
             return False
-        if asked.kind in ("home", "clear") and asked.home not in self.incident.entries:
-            await self.say("b_no_home", n=asked.home)
-        elif asked.kind == "clear":
-            self._closing = asked.home
-            await self.say("b_clear_ask", n=asked.home)
-        elif asked.kind == "home":
-            await self.speak(self.lines.home_report(self.incident.entries[asked.home]))
+        if asked.kind == "where":
+            await self.speak(t.where(i))
+        elif asked.kind == "who":
+            await self.speak(t.coming(i))
+        elif asked.kind == "saw":
+            await self.speak(t.saw(i))
+        elif asked.kind == "wind":
+            wind = i.village.wind_from
+            await (self.say("b_wind_none") if wind is None else self.say("b_wind", way=t.COMPASS[compass(wind)]))
+        elif asked.kind == "tell":
+            if not i.coming():
+                await self.say("b_told_none")
+            else:
+                await self.say("b_telling")
+                self._sending = asyncio.create_task(self._tell_crew(asked.say))
+        elif asked.kind == "fire":
+            i.fire = True
+            await self.say("b_fire")
+        elif asked.kind == "more":
+            left = any(e.status.value == "waiting" for e in i.crew.values())
+            if left:
+                i.more()
+            await self.say("b_more" if left else "b_more_none")
         else:
-            await self._list(again=asked.kind == "next")
+            self._ending_alarm = True
+            await self.say("b_out_ask")
         return True
 
-    def _count(self) -> str:
-        left = len(self.incident.open())
-        return self.text("b_open", homes=left) if left else self.text("b_none")
+    async def _tell_crew(self, said: str) -> None:
+        """Every helper on the way gets a call with the leader's own words."""
+        heard = await self.incident.message(said[0].upper() + said[1:])
+        if not self._ending:
+            await self.say("b_told", people=heard)
 
-    async def _list(self, again: bool = False) -> None:
-        """One home at a time, the most urgent first, so it can be written on a glove."""
-        if not again:
-            self._told = []
-        left = [e for e in self.incident.open() if e.home.n not in self._told]
-        if not left:
-            return await self.say("b_last" if self._told else "b_none")
-        self._told.append(left[0].home.n)
-        report = self.lines.home_report(left[0])
-        await self.speak(report if again else f"{self._count()} {report}" + (f" {self.text('b_next')}" if len(left) > 1 else ""))
+    async def _send_home(self) -> None:
+        await self.incident.message(self.lines.TEXT["b_out_message"])
+        if self.live:
+            self.hub.end_live()
 
     # ---- understanding -----------------------------------------------------------------------------------
 
@@ -318,7 +350,7 @@ class Call(Line):
                         sentence = await asyncio.wait_for(anext(answer), 6)
                     except StopAsyncIteration:
                         break
-                    spoken.append(self._count() if ai.ABOUT_PEOPLE.search(sentence) or ai.JUDGING.search(sentence) else sentence)
+                    spoken.append(self.lines.where(self.incident) if ai.ABOUT_FIRE.search(sentence) or ai.JUDGING.search(sentence) else sentence)
                     await self._emit({"type": "text", "token": spoken[-1] + " ", "last": False, "preemptible": True})
         except (ai.BrainError, asyncio.TimeoutError, StopAsyncIteration):
             if not spoken:
@@ -339,7 +371,7 @@ class Call(Line):
         self._remember(text, " ".join(spoken))
 
     def _remember(self, heard: str, answer: str) -> None:
-        self.history += [f"Firefighter: {heard}", f"Halo: {answer}"]
+        self.history += [f"Crew leader: {heard}", f"Halo: {answer}"]
 
     # ---- flying ------------------------------------------------------------------------------------------
 
@@ -588,6 +620,8 @@ class Call(Line):
             return await self.finish("bye_time", "landing_time")
         if now - self.started > self._limit() - 30:
             await self._once("time", "time_warning")
+        if self._fresh and self.role == "leader" and not self.flying and not self.landing and self.quiet() > 0.4:
+            await self.speak(self._news_text(self._fresh.pop(0)))
         if not self.real and not self.live and min(self.quiet(), now - self._nudged) > self.cfg.nudge:
             await self._nudge()
         quiet = now - self.last_input
@@ -629,6 +663,8 @@ class Call(Line):
             await self.land(landing)
         while self.landing:
             await asyncio.sleep(0.05)
+        if self._news in self.incident.listeners:
+            self.incident.listeners.remove(self._news)
         if self._calling:  # the training fire ends with the call; a real one goes on
             self.incident.close()
             self._calling.cancel()

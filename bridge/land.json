@@ -1,0 +1,77 @@
+{
+  "note": "The training village beside a drained peat field. Shared by bridge/land.py and web/src/scene. Centimeters from the drone's takeoff mat at the edge of the field: x is east, y is north. One scene meter stands for 25 real meters, so the homes are drawn closer than they are. Every person here is made up.",
+  "name": "Desa Sungai Daun",
+  "radius": 500,
+  "scale": 25,
+  "wind_from": 225,
+  "fire": [120, 430],
+  "you": 4,
+  "need": { "people": 4, "pumps": 1 },
+  "homes": [
+    { "n": 1, "x": -1150, "y": 250, "faces": 90 },
+    { "n": 2, "x": -1150, "y": 750, "faces": 90 },
+    { "n": 3, "x": -1050, "y": 1250, "faces": 90 },
+    { "n": 4, "x": -520, "y": 1700, "faces": 180 },
+    { "n": 5, "x": 40, "y": 1850, "faces": 180 },
+    { "n": 6, "x": 620, "y": 1750, "faces": 180 },
+    { "n": 7, "x": 1120, "y": 1250, "faces": 270 },
+    { "n": 8, "x": 1180, "y": 700, "faces": 270 },
+    { "n": 9, "x": 1150, "y": 180, "faces": 270 }
+  ],
+  "places": [
+    { "id": "tree", "x": 60, "y": 760 },
+    { "id": "mosque", "x": -920, "y": 1680 },
+    { "id": "tower", "x": 1000, "y": 1640 },
+    { "id": "palms", "x": 720, "y": 520 },
+    { "id": "pump_house", "x": -640, "y": 260 },
+    { "id": "post", "x": -230, "y": -150 },
+    { "id": "bridge", "x": 520, "y": -170 }
+  ],
+  "nodes": [
+    { "id": 1, "x": -420, "y": 620 },
+    { "id": 2, "x": 330, "y": 640 },
+    { "id": 3, "x": 330, "y": 200 },
+    { "id": 4, "x": -420, "y": 1120 }
+  ],
+  "alarm": 2,
+  "crew": [
+    { "name": "Joko", "away": 8, "pump": true },
+    { "name": "Sari", "away": 11 },
+    { "name": "Agus", "away": 9 },
+    { "name": "Budi", "away": 14, "pump": true },
+    { "name": "Rina", "away": 13 },
+    { "name": "Dewi", "away": 16 },
+    { "name": "Tono", "away": 18, "pump": true }
+  ],
+  "script": {
+    "homes": {
+      "2": [{ "after": 5, "is": "sees", "toward": 90 }],
+      "8": [{ "after": 6, "is": "sees", "toward": 270 }],
+      "5": [{ "after": 7, "is": "sees", "toward": "tree" }],
+      "7": [{ "after": 7, "is": "smells" }],
+      "6": [{ "after": 6, "is": "smells" }],
+      "1": [{ "after": 8, "is": "no_answer" }, { "after": 6, "is": "sees", "toward": "pump_house" }],
+      "3": [{ "after": 9, "is": "no_answer" }, { "after": 7, "is": "sees", "toward": 135 }],
+      "9": [{ "after": 6, "is": "clear" }]
+    },
+    "crew": {
+      "Joko": { "after": 6, "is": "coming" },
+      "Sari": { "after": 7, "is": "coming" },
+      "Agus": { "after": 9, "is": "no_answer" },
+      "Budi": { "after": 6, "is": "cannot" },
+      "Rina": { "after": 7, "is": "coming" },
+      "Dewi": { "after": 6, "is": "coming" },
+      "Tono": { "after": 6, "is": "coming" }
+    }
+  },
+  "things": [
+    { "id": "holes", "x": -40, "y": 300, "turn": 0 },
+    { "id": "flames", "x": 130, "y": 440, "turn": 0 },
+    { "id": "burnt", "x": -190, "y": 420, "turn": 0 },
+    { "id": "canal", "x": 0, "y": 930, "turn": 0, "range": 700 },
+    { "id": "tree", "x": 60, "y": 760, "turn": 0, "range": 850 },
+    { "id": "pump", "x": 190, "y": -90, "turn": -30 },
+    { "id": "post", "x": -230, "y": -150, "turn": 60 }
+  ],
+  "views": { "width": 640, "height": 480, "fov": 56, "headings": 8, "eye": 85, "points": [[0, 0], [0, 100], [0, 200], [0, 300], [0, 400], [150, 200], [-150, 200], [150, 350], [-150, 350], [0, -150], [200, -100], [-200, -100]] }
+}

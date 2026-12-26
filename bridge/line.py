@@ -5,7 +5,6 @@ import asyncio
 import re
 
 from . import lines_en, lines_id, parser, parser_en
-from .fire_words import WORDS
 
 LANGUAGES = {"en": (parser_en, lines_en), "id": (parser, lines_id)}
 _NUMBERS = re.compile(r"\+?\d[\d\s().-]{4,}\d")
@@ -34,10 +33,6 @@ class Line:
     def lines(self):
         return LANGUAGES[self.lang][1]
 
-    @property
-    def words(self):
-        return WORDS[self.lang]
-
     def log(self, who: str, text: str) -> None:
         """What the website shows. Long numbers are removed: nobody's phone number belongs on a screen."""
         self.events.append({"id": len(self.events) + 1, "who": who, "text": _NUMBERS.sub("[number]", text)[:300]})
@@ -54,7 +49,7 @@ class Line:
     def text(self, key: str, **values) -> str:
         """A line with its values in words: numbers of homes and people are never read as digits."""
         t = self.lines
-        words = {k: v if isinstance(v, str) else t.people(v) if k in ("people", "missing") else t.homes(v) if k == "homes" else t.number(v) for k, v in values.items()}
+        words = {k: v if isinstance(v, str) else t.cap(t.people(v)) if k == "people" else t.number(v) for k, v in values.items()}
         return t.TEXT[key].format(**words)
 
     async def say(self, key: str, lang: str = "", hold: bool = False, **values) -> None:

@@ -1,4 +1,4 @@
-"""Real phone calls to the homes on the list, and to nobody else."""
+"""Real phone calls to the people on the village list, and to nobody else."""
 from __future__ import annotations
 
 import asyncio
@@ -11,57 +11,64 @@ from urllib.parse import urlencode
 import httpx
 
 from .config import Config
-from .incident import Home, Incident
+from .incident import Helper, Home, Incident, Village
 
 PHONE = re.compile(r"\+\d{8,15}")
-NEEDS, DOORS = ("", "cannot_walk", "cannot_hear"), ("", "outward")
 
 
-def load_homes(path: str) -> list[Home]:
-    """The list of homes is private: it stays in one local file and its content is never logged or shown."""
+def load_village(path: str) -> Village:
+    """The list is private: it stays in one local file, and its content is never logged or shown."""
     try:
-        rows = json.loads(Path(path).read_text(encoding="utf-8"))["homes"]
-        homes = [Home(int(r["n"]), 100 * float(r.get("x", 0)), 100 * float(r.get("y", 0)), int(r["people"]), r.get("needs", ""), r.get("door", ""), tuple(r["phones"])) for r in rows]
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        raise SystemExit(f"HOMES_FILE cannot be read: {type(error).__name__}") from None
-    for h in homes:
-        if not h.phones or not all(PHONE.fullmatch(p) for p in h.phones) or h.needs not in NEEDS or h.door not in DOORS or not 1 <= h.people <= 50:
-            raise SystemExit(f"HOMES_FILE: home {h.n} is not valid")
-    if not homes or len({h.n for h in homes}) != len(homes):
-        raise SystemExit("HOMES_FILE needs homes with different numbers")
-    return homes
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+        homes = [Home(int(h["n"]), float(h["x"]), float(h["y"]), float(h.get("faces", 0)), tuple(h["phones"])) for h in d["homes"]]
+        crew = [Helper(str(c["name"]), int(c.get("away", 0)), c.get("pump") is True, tuple(c["phones"])) for c in d["crew"]]
+        places = {str(p["id"]): (float(p["x"]), float(p["y"])) for p in d["places"]}
+        nodes = {int(n["id"]): (float(n["x"]), float(n["y"])) for n in d.get("nodes", [])}
+        need, wind = d.get("need", {}), d.get("wind_from")
+        village = Village(homes, crew, places, nodes, None if wind is None else float(wind) % 360, int(need.get("people", 4)), int(need.get("pumps", 1)))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        raise SystemExit(f"VILLAGE_FILE cannot be read: {type(error).__name__}") from None
+    for who in (*homes, *crew):
+        if not who.phones or not all(PHONE.fullmatch(p) for p in who.phones):
+            raise SystemExit(f"VILLAGE_FILE: a phone number of {'home ' + str(who.n) if isinstance(who, Home) else 'a helper'} is not valid")
+    if len(homes) < 2 or len({h.n for h in homes}) != len(homes) or len({c.name for c in crew}) != len(crew) or not places:
+        raise SystemExit("VILLAGE_FILE needs at least two homes and one place, and no number or name twice")
+    left, bottom, right, top = village.box
+    if not 50 <= max(right - left, top - bottom) <= 20_000:
+        raise SystemExit("VILLAGE_FILE: x and y must be meters, and the village between 50 meters and 20 kilometers wide")
+    return village
 
 
 class Dialer:
-    """Rings one contact of one home and returns when that call is over."""
+    """Rings one phone of one person and returns when that call is over."""
 
     def __init__(self, cfg: Config, client: httpx.AsyncClient | None = None):
         self.cfg = cfg
         self.http = client or httpx.AsyncClient(timeout=10)
-        self.open: dict[str, tuple[int, str, asyncio.Event]] = {}  # one-time key -> (home, purpose, over)
+        self.open: dict[str, tuple[str, str, asyncio.Event]] = {}  # one-time key -> (person, purpose, over)
 
     async def close(self) -> None:
         await self.http.aclose()
 
-    async def __call__(self, incident: Incident, home: Home, attempt: int) -> None:
-        contact = attempt % len(home.phones)
-        await self.ring(home.phones[contact], home.n, "resident" if contact == 0 else "neighbor")
+    async def __call__(self, incident: Incident, who: Home | Helper, purpose: str, attempt: int) -> None:
+        person = str(who.n) if isinstance(who, Home) else who.name
+        await self.ring(who.phones[attempt % len(who.phones)], person, purpose)
 
-    async def ring(self, phone: str, n: int, purpose: str) -> None:
+    async def ring(self, phone: str, person: str, purpose: str) -> None:
         key, over = secrets.token_urlsafe(18), asyncio.Event()
-        self.open[key] = (n, purpose, over)
+        self.open[key] = (person, purpose, over)
         cfg, query = self.cfg, "?" + urlencode({"key": key})
         try:
             r = await self.http.post(
                 f"https://api.twilio.com/2010-04-01/Accounts/{cfg.account_sid}/Calls.json", auth=(cfg.api_key_sid, cfg.api_key_secret),
-                data={"To": phone, "From": cfg.twilio_number, "Url": cfg.public_url + "/voice/home" + query,
-                      "StatusCallback": cfg.public_url + "/voice/home/over" + query, "Timeout": cfg.ring_seconds, "TimeLimit": 240})
+                data={"To": phone, "From": cfg.twilio_number, "Url": cfg.public_url + "/voice/person" + query,
+                      "StatusCallback": cfg.public_url + "/voice/person/over" + query, "Timeout": cfg.ring_seconds, "TimeLimit": 240})
             if r.status_code >= 300:
-                print(f"call to home {n} refused: HTTP {r.status_code}", flush=True)
+                print(f"a call was refused: HTTP {r.status_code}", flush=True)
                 return
             await asyncio.wait_for(over.wait(), cfg.ring_seconds + 270)
         except (httpx.HTTPError, asyncio.TimeoutError) as error:
-            print(f"call to home {n} failed: {type(error).__name__}", flush=True)
+            print(f"a call failed: {type(error).__name__}", flush=True)
         finally:
             self.open.pop(key, None)
 

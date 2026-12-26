@@ -14,7 +14,7 @@ async def test_the_one_line_pitch():
         await p.quiet()
         assert p.flown == ["takeoff", "forward 100", "forward 100"]
         assert "Take off, forward two meters, then look." in p.spoken
-        assert "Training description." in p.spoken and "food cart" in p.spoken
+        assert "Training description." in p.spoken and "smoke rising from the ground" in p.spoken
 
 
 async def test_stop_during_the_first_step_flies_exactly_one_step():
@@ -135,7 +135,7 @@ async def test_stays_inside_the_circle():
 
 
 async def test_interrupt_silences_but_does_not_stop(monkeypatch):
-    monkeypatch.setattr("bridge.alley.picture", lambda *_: b"\xff\xd8\xff")
+    monkeypatch.setattr("bridge.land.picture", lambda *_: b"\xff\xd8\xff")
     brain = FakeBrain(delay=0.2)
     async with Phone(brain) as p:
         await p.say("go forward two meters and look")
@@ -164,7 +164,7 @@ async def test_the_greeting_says_that_it_is_training_and_reads_the_code():
     assert "training mode. No real emergency" in p.sent[0]["token"]
     assert p.call.lines.digits(p.call.code) in p.sent[1]["token"]
     assert p.sent[2]["lang"] == "id-ID" and "Tekan delapan" in p.sent[2]["token"]
-    assert "Fire at house seven" in p.sent[3]["token"]
+    assert "A sensor in the peat reports heat" in p.sent[3]["token"]
     p.call.incident.close()
 
 

@@ -12,15 +12,15 @@ from bridge.hub import Hub
 OWNER = "+6281234567890"
 FAST = Config(
     public_url="https://halo.test", twilio_auth_token="t" * 32, drone_token="d" * 32, pin="4826", callers=frozenset({OWNER}),
-    sim_speed=20, readback_pause=0, goodbye_pause=0, home_language="en", word_seconds=0, nudge=30, drop_grace=0.3, app_timeout=0.5, llm_timeout=0.4,
+    sim_speed=20, readback_pause=0, goodbye_pause=0, language="en", word_seconds=0, nudge=30, drop_grace=0.3, app_timeout=0.5, llm_timeout=0.4,
 )
 
 
 class FakeBrain:
     """Answers with whatever the test puts in: a list of ("actions", ...)/("say", ...) and picture sentences."""
 
-    def __init__(self, reply=(), picture="A cart stands on the left. The end of the alley is unclear.", delay=0.0, inside=False):
-        self.reply, self.picture, self.delay, self.inside = list(reply), picture, delay, inside
+    def __init__(self, reply=(), picture="A cart stands on the left. The end of the alley is unclear.", delay=0.0, sees=False):
+        self.reply, self.picture, self.delay, self.sees = list(reply), picture, delay, sees
         self.asked, self.pictures, self.listened = [], [], []
 
     async def decide(self, text, language, situation, history):
@@ -32,7 +32,7 @@ class FakeBrain:
     async def listen(self, text, language):
         self.listened.append(text)
         await asyncio.sleep(self.delay)
-        return self.inside
+        return self.sees
 
     async def see(self, jpeg, language):
         self.pictures.append(jpeg)
@@ -42,7 +42,7 @@ class FakeBrain:
 
 
 class Phone:
-    """The caller. Everything the call sends to Twilio lands in ``sent``. Starts as the firefighter unless told otherwise."""
+    """The caller. Everything the call sends to Twilio lands in ``sent``. Starts as the crew leader unless told otherwise."""
 
     def __init__(self, brain=None, caller="+15550001111", hub=None, resident=False, **settings):
         self.resident = resident

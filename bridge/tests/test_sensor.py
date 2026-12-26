@@ -1,44 +1,41 @@
-"""The MQTT connector against the exact messages of the existing ESP32 projects."""
-import importlib.util
+"""LoRaWAN sensors in the peat: only heat or smoke raises an alarm, and only both together confirm it."""
 import json
-from pathlib import Path
 
 import pytest
 
-spec = importlib.util.spec_from_file_location("mqtt_alarm", Path(__file__).parents[2] / "sensor/mqtt_alarm.py")
-mqtt_alarm = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mqtt_alarm)
+from sensor.lora_alarm import QUIET, Field
 
-FLAME = {"id": "A1B2", "src": "esp32_flame", "alert": "flame", "t": 31.2, "h": 60, "gasA": 900, "gasMv": 700}
-YOLO = {"id": "cam-1", "src": "yolo", "alert": "flame_detected", "conf": 0.8}
-CHECKED = {"event": "fire_detected", "source": "fire_detector_vps", "timestamp": 1, "camera_id": "cam-1", "yolo_confidence": 0.7, "gemini_verified": True, "gemini_score": 0.9}
+NODE = "a84041ffff1a2b3c"
 
 
-@pytest.fixture
-def detector():
+def chirpstack(**values):
+    return json.dumps({"deviceInfo": {"devEui": NODE}, "object": values})
+
+
+def things(**values):
+    return json.dumps({"end_device_ids": {"dev_eui": NODE.upper()}, "uplink_message": {"decoded_payload": values}})
+
+
+@pytest.mark.parametrize("message", [chirpstack, things])
+def test_heat_is_an_alarm_and_heat_with_smoke_confirms_it(message):
+    assert Field({NODE: 2}).read(message(water_cm=62, temp_c=71)) == {"node": 2, "confirmed": False}
+    assert Field({NODE: 2}).read(message(water_cm=62, temp_c=71, smoke_ppm=240)) == {"node": 2, "confirmed": True}
+    assert Field({NODE: 2}).read(message(water_cm=5, temp_c=71, smoke_ppm=240)) == {"node": 2, "confirmed": False}  # wet peat hardly burns
+
+
+@pytest.mark.parametrize("payload", [
+    "", "no json", "[]", "{}", "null", chirpstack(water_cm=90), chirpstack(temp_c=31), chirpstack(temp_c="hot"), chirpstack(temp_c=None), json.dumps({"object": {"temp_c": 90}}),
+    json.dumps({"deviceInfo": {"devEui": "other"}, "object": {"temp_c": 90}}), json.dumps({"deviceInfo": "x"}),
+])
+def test_everything_else_is_ignored(payload):
+    assert Field({NODE: 2}).read(payload) is None
+
+
+def test_the_same_sensor_does_not_repeat_itself_but_may_confirm():
     clock = [0.0]
-    d = mqtt_alarm.Detector({"A1B2": 7, "cam-1": 7, "cam-2": 9}, lambda: clock[0])
-    d.clock = clock
-    return d
-
-
-def test_one_detector_alone_is_not_confirmed(detector):
-    assert detector.read(json.dumps(FLAME)) == {"home": 7, "confirmed": False}
-    assert detector.read(json.dumps({**CHECKED, "gemini_verified": False, "camera_id": "cam-2"})) == {"home": 9, "confirmed": False}
-
-
-def test_a_checked_picture_is_confirmed(detector):
-    assert detector.read(json.dumps(CHECKED)) == {"home": 7, "confirmed": True}
-
-
-def test_a_sensor_and_a_camera_in_the_same_home_confirm_each_other(detector):
-    detector.read(json.dumps(FLAME))
-    detector.clock[0] = 60
-    assert detector.read(json.dumps(YOLO)) == {"home": 7, "confirmed": True}
-    detector.clock[0] = 60 + 91
-    assert detector.read(json.dumps(FLAME)) == {"home": 7, "confirmed": False}
-
-
-@pytest.mark.parametrize("other", [b"", b"{", b"[]", b'"x"', b'{"event":"heartbeat","id":"A1B2"}', b'{"event":"fire_detected","camera_id":"unknown"}', b'{"alert":"flame"}'])
-def test_everything_else_is_ignored(detector, other):
-    assert detector.read(other) is None
+    field = Field({NODE: 2}, lambda: clock[0])
+    assert field.read(chirpstack(temp_c=60)) and field.read(chirpstack(temp_c=61)) is None
+    assert field.read(chirpstack(temp_c=61, smoke_ppm=300)) == {"node": 2, "confirmed": True}
+    assert field.read(chirpstack(temp_c=61, smoke_ppm=300)) is None
+    clock[0] = QUIET + 1
+    assert field.read(chirpstack(temp_c=61))

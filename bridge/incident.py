@@ -1,10 +1,9 @@
-"""One fire: which homes have been reached, who is out, who is not.
+"""One alarm in the peat: what the homes see, where the fire is, and who is coming to put it out.
 
-Two rules hold everywhere:
-  * A home counts as out only after a person said so. No answer, a machine, silence or a dropped call all mean
-    "may still be inside".
-  * Danger can be raised by anyone, also by the language model. It can only be lowered by somebody at the home
-    or by a firefighter.
+Three rules hold everywhere:
+  * Residents are asked what they see. They are never asked to go and look.
+  * Silence, "no smoke" and the language model never end an alarm. Only a crew leader does, after a second yes.
+  * The crew is called as far as it is needed, and as soon as one person sees smoke or the alarm is confirmed.
 """
 from __future__ import annotations
 
@@ -14,154 +13,291 @@ import time
 from dataclasses import dataclass, field
 from enum import Enum
 
-from . import alley
+from .locate import Fix, Search, Sight, bearing
 
-ROUNDS = 3  # how often a home that nobody answers for is called again
+ROUNDS = 3  # how often somebody who does not answer is called again
 PAUSE = 12  # seconds before calling again
 
 
 class Status(str, Enum):
     WAITING = "waiting"  # not called yet
     CALLING = "calling"
-    OUT = "out"
-    AWAY = "away"  # nobody was home when the fire started
-    INSIDE = "inside"  # someone is inside and can probably walk
-    HELP = "help"  # someone is inside and cannot get out alone
-    SILENT = "no_answer"  # called, but nobody could say who is out
+    SILENT = "no_answer"
+    # homes
+    SEES = "sees"
+    SMELLS = "smells"
+    CLEAR = "clear"  # neither sees nor smells smoke
+    # crew
+    COMING = "coming"
+    CANNOT = "cannot"
 
-    @property
-    def closed(self) -> bool:
-        return self in (Status.OUT, Status.AWAY)
 
-
-# What a firefighter should hear first.
-URGENCY = {Status.HELP: 0, Status.INSIDE: 1, Status.SILENT: 2, Status.CALLING: 3, Status.WAITING: 4}
+WITNESS = (Status.SEES, Status.SMELLS, Status.CLEAR)
 
 
 @dataclass(frozen=True)
 class Home:
     n: int
-    x: float
+    x: float  # meters
     y: float
-    people: int
-    needs: str = ""  # "", cannot_walk, cannot_hear
-    door: str = ""  # "", outward
-    phones: tuple[str, ...] = field(default=(), repr=False)  # the home first, then family or a neighbour
+    faces: float = 0  # the bearing one looks along from the front door
+    phones: tuple[str, ...] = field(default=(), repr=False)
+
+
+@dataclass(frozen=True)
+class Helper:
+    name: str
+    away: int = 0  # minutes, used only to call the nearest first
+    pump: bool = False
+    phones: tuple[str, ...] = field(default=(), repr=False)
+
+
+@dataclass(frozen=True)
+class Village:
+    homes: list[Home]
+    crew: list[Helper]
+    places: dict[str, tuple[float, float]]
+    nodes: dict[int, tuple[float, float]]
+    wind_from: float | None = None
+    people: int = 4  # how many are needed for a small peat fire
+    pumps: int = 1
+
+    @property
+    def box(self) -> tuple[float, float, float, float]:
+        points = [(h.x, h.y) for h in self.homes] + list(self.places.values()) + list(self.nodes.values())
+        xs, ys = [p[0] for p in points], [p[1] for p in points]
+        return min(xs), min(ys), max(xs), max(ys)
+
+
+@dataclass(frozen=True)
+class Way:
+    """A direction as somebody said it: a place on the list, a compass bearing, or as seen from the front door."""
+    kind: str  # place, compass, house
+    value: str | float
+
+    def bearing(self, home: Home, places: dict[str, tuple[float, float]]) -> float:
+        if self.kind == "place":
+            return bearing(home.x, home.y, *places[self.value])
+        return (self.value + (home.faces if self.kind == "house" else 0)) % 360
+
+    @property
+    def spread(self) -> float:
+        return {"place": 9, "compass": 14, "house": 20}[self.kind]
 
 
 @dataclass
 class Entry:
-    home: Home
+    who: Home | Helper
     status: Status = Status.WAITING
-    inside: int | None = None
-    room: str = ""  # in the resident's own words
-    by: str = ""  # resident, neighbor, firefighter
     tries: int = 0
-
-
-def training_homes() -> list[Home]:
-    return [Home(h["n"], h["x"], h["y"], h["people"], h.get("needs", ""), h.get("door", "")) for h in alley.ALLEY["homes"]]
+    way: Way | None = None  # homes
+    close: bool = False  # the fire is close to this home
+    minutes: int | None = None  # crew: as they said it
+    since: float = 0  # crew: when they said it
+    pump: bool | None = None  # None: not asked yet
+    told: int = 0  # crew: how many of the leader's messages they have heard
 
 
 class Incident:
-    def __init__(self, homes: list[Home], fire: int, ringer, now=time.monotonic, speed: float = 1.0, pace: float = 1.0):
-        self.entries = {h.n: Entry(h) for h in homes}
-        self.fire, self.ringer, self.now, self.speed, self.pace = fire, ringer, now, speed, pace
+    def __init__(self, village: Village, ringer, node: int | None = None, confirmed: bool = False, now=time.monotonic, speed: float = 1.0, pace: float = 1.0):
+        self.village, self.ringer, self.now, self.speed, self.pace = village, ringer, now, speed, pace
+        self.homes = {h.n: Entry(h) for h in village.homes}
+        self.crew = {c.name: Entry(c) for c in village.crew}
+        self.node = node
+        self.needed, self.pumps = village.people, village.pumps
+        self.search = Search(village.box, village.nodes.get(node))
         self.started = now()
+        self.stopped = False  # called off: nobody new is phoned, but messages still go out
         self.closed = False
+        self.fire: bool | None = None  # what the crew leader has seen
+        self.confirmed = confirmed
+        self.messages: list[str] = []
+        self.listeners: list = []  # crew leaders on the phone: called with (what, values)
+        self._go = asyncio.Event()  # the crew is needed
         self._tasks: list[asyncio.Task] = []
+        self._fix, self._was_sure, self._was_enough = self.search.fix([]), False, False
+        self.widest = self._fix.hectares
 
     # ---- calling -----------------------------------------------------------------------------------------
 
-    def order(self) -> list[Home]:
-        """The burning home, then people who cannot leave alone, then the nearest. All others follow by distance."""
-        at = self.entries[self.fire].home
-
-        def key(h: Home):
-            distance = math.hypot(h.x - at.x, h.y - at.y)
-            return (h.n != self.fire, distance - (600 if h.needs else 0), h.n)
-
-        return sorted((e.home for e in self.entries.values()), key=key)
-
     async def run(self) -> None:
-        """Start one call per ``pace`` seconds; each home is then followed up on its own."""
-        for home in self.order():
-            if self.closed:
-                break
-            self._tasks.append(asyncio.create_task(self._reach(self.entries[home.n])))
-            await asyncio.sleep(self.pace / self.speed)
-        await asyncio.gather(*self._tasks, return_exceptions=True)
+        if self.confirmed:
+            self._go.set()
+        await asyncio.gather(self._call_homes(), self._call_crew())
 
-    async def _reach(self, e: Entry) -> None:
-        """Call until somebody can say who is out: the home, then its other contacts, then again."""
-        for attempt in range(ROUNDS * max(1, len(e.home.phones))):
-            if self.closed or e.status in (Status.OUT, Status.AWAY, Status.INSIDE, Status.HELP):
-                return
-            e.tries += 1
-            if e.status in (Status.WAITING, Status.SILENT):
+    async def _call_homes(self) -> None:
+        """One call per ``pace`` seconds. Each time the home is chosen whose view would help most."""
+        first = []
+        while not self.stopped and (left := [e.who for e in self.homes.values() if e.status == Status.WAITING]):
+            home = self.search.best_next(left, self.sights())
+            first.append(asyncio.create_task(self._reach(self.homes[home.n], "resident")))
+            self._tasks.append(first[-1])
+            await asyncio.sleep(self.pace / self.speed)
+        await asyncio.gather(*first, return_exceptions=True)
+
+    async def _call_crew(self) -> None:
+        """The nearest first, and only as many as are still needed."""
+        await self._go.wait()
+        order = sorted(self.crew.values(), key=lambda e: e.who.away)
+        while not self.stopped:
+            e = self._next_helper(order)
+            if e:
+                self._tasks.append(asyncio.create_task(self._reach(e, "crew")))
                 e.status = Status.CALLING
-            try:
-                await self.ringer(self, e.home, attempt)
-            except Exception as error:
-                print(f"call failed: {type(error).__name__}", flush=True)
+            await asyncio.sleep(self.pace / self.speed)
+
+    def _next_helper(self, order: list[Entry]) -> Entry | None:
+        """Whoever is still talking to us counts as coming until they say no."""
+        waiting = [e for e in order if e.status == Status.WAITING]
+        hoped = [e for e in order if e.status in (Status.COMING, Status.CALLING)]
+        if sum(e.who.pump if e.pump is None else e.pump for e in hoped) < self.pumps:
+            with_pump = next((e for e in waiting if e.who.pump), None)
+            if with_pump:
+                return with_pump
+        return waiting[0] if waiting and len(hoped) < self.needed else None
+
+    async def _reach(self, e: Entry, purpose: str) -> None:
+        """Call until somebody answers. All phones of a home or helper are tried in turn."""
+        phones = max(1, len(e.who.phones))
+        for attempt in range(ROUNDS * phones):
+            if self.stopped or e.status not in (Status.WAITING, Status.CALLING, Status.SILENT):
+                return
+            e.tries, e.status = e.tries + 1, Status.CALLING
+            await self._ring(e, purpose, attempt)
             if e.status == Status.CALLING:
                 e.status = Status.SILENT
             if e.status != Status.SILENT:
                 return
-            if (attempt + 1) % max(1, len(e.home.phones)) == 0:
+            if (attempt + 1) % phones == 0:
                 await asyncio.sleep(PAUSE / self.speed)
 
+    async def _ring(self, e: Entry, purpose: str, attempt: int) -> None:
+        try:
+            await self.ringer(self, e.who, purpose, attempt)
+        except Exception as error:
+            print(f"call failed: {type(error).__name__}", flush=True)
+
+    def call_off(self) -> None:
+        """The crew leader has seen for themself that there is no fire."""
+        self.fire, self.stopped = False, True
+        self._go.set()
+
     def close(self) -> None:
-        self.closed = True
+        self.stopped = self.closed = True
+        self._go.set()
         for task in self._tasks:
             task.cancel()
 
     # ---- what people say ---------------------------------------------------------------------------------
 
-    def report(self, n: int, status: Status, inside: int | None = None, room: str = "", by: str = "resident") -> None:
-        """A person said something about a home. ``by`` "model" may raise the alarm but never close a home."""
-        e = self.entries[n]
-        if by == "model" and status.closed:
+    def sights(self) -> list[Sight]:
+        out = []
+        for e in self.homes.values():
+            h, wind = e.who, self.village.wind_from
+            if e.status == Status.CLEAR:
+                out.append(Sight(h.x, h.y))
+            elif e.status in (Status.SEES, Status.SMELLS) and e.way:
+                out.append(Sight(h.x, h.y, e.way.bearing(h, self.village.places), e.way.spread if e.status == Status.SEES else 40))
+            elif e.status == Status.SMELLS and wind is not None:  # smoke that one only smells comes with the wind
+                out.append(Sight(h.x, h.y, wind, 40))
+        return out
+
+    @property
+    def fix(self) -> Fix:
+        return self._fix
+
+    def saw(self, n: int, status: Status, way: Way | None = None, close: bool | None = None, by: str = "resident") -> None:
+        """A home has told us something. ``by`` "model" may report smoke but never its absence."""
+        e = self.homes[n]
+        if by == "model" and status == Status.CLEAR or status == Status.SILENT and e.status in WITNESS:
             return
-        if status == Status.SILENT and e.status not in (Status.WAITING, Status.CALLING):
-            return  # silence never overwrites what somebody has said
-        if e.status == Status.HELP and status == Status.INSIDE:
-            status = Status.HELP
-        e.status, e.by = status, by
-        if status.closed:
-            e.inside, e.room = 0, ""
-        else:
-            # where only one person lives, "she is still inside" is one person
-            e.inside = inside if inside is not None else e.inside or (1 if e.home.people == 1 else None)
-            e.room = room or e.room
+        if e.status == Status.SEES and status == Status.SMELLS:
+            status = Status.SEES
+        e.status, e.way = status, way or e.way
+        if close is not None:
+            e.close = close
+        if status == Status.SEES:
+            self._go.set()  # somebody sees smoke: that is reason enough to call the crew
+        self._fix = self.search.fix(self.sights())
+        if self._fix.sure and not self._was_sure:
+            self._was_sure = True
+            self._tell("fix")
+        if close:
+            self._tell("close", n=n)
 
-    # ---- what firefighters ask ---------------------------------------------------------------------------
-
-    def open(self) -> list[Entry]:
-        """Homes that are not known to be empty, the most urgent first."""
-        at = self.entries[self.fire].home
-        left = [e for e in self.entries.values() if not e.status.closed]
-        return sorted(left, key=lambda e: (URGENCY[e.status], not e.home.needs, math.hypot(e.home.x - at.x, e.home.y - at.y)))
-
-    def public(self) -> list[dict]:
-        """For the website, in the order in which a firefighter hears them. No names and no phone numbers."""
-        closed = sorted((e for e in self.entries.values() if e.status.closed), key=lambda e: e.home.n)
-        return [{"n": e.home.n, "status": e.status.value, "people": e.home.people, "inside": e.inside, "room": e.room, "needs": e.home.needs,
-                 "door": e.home.door, "by": e.by} for e in self.open() + closed]
-
-
-def neighbours(script: dict | None = None, you: int | None = None):
-    """The other people of the training alley. They answer, or do not, as alley.json says. Clearly simulated."""
-    script = script or alley.ALLEY["script"]
-
-    async def ring(incident: Incident, home: Home, attempt: int) -> None:
-        if home.n == you:  # the caller plays this one: wait for what they say
-            while incident.entries[home.n].status == Status.CALLING and not incident.closed:
-                await asyncio.sleep(0.2 / incident.speed)
+    def answered(self, name: str, status: Status, minutes: int | None = None, pump: bool | None = None) -> None:
+        """Somebody of the crew has decided."""
+        e = self.crew[name]
+        if status == Status.SILENT and e.status in (Status.COMING, Status.CANNOT):
             return
-        steps = script.get(str(home.n), [])
-        step = steps[min(attempt, len(steps) - 1)] if steps else {"after": 5, "is": "no_answer"}
-        await asyncio.sleep(step["after"] / incident.speed)
-        incident.report(home.n, Status(step["is"]), step.get("inside"), step.get("room", ""), step.get("by", "resident"))
+        e.status = status
+        if minutes is not None:
+            e.minutes, e.since = minutes, self.now()
+        if pump is not None:
+            e.pump = pump
+        if self.enough and not self._was_enough:
+            self._was_enough = True
+            self._tell("enough")
 
-    return ring
+    # ---- the crew ----------------------------------------------------------------------------------------
+
+    def coming(self) -> list[Entry]:
+        return sorted((e for e in self.crew.values() if e.status == Status.COMING), key=self.minutes_left)
+
+    def minutes_left(self, e: Entry) -> int:
+        return max(0, math.ceil((e.minutes if e.minutes is not None else 99) - (self.now() - e.since) * self.speed / 60))
+
+    @property
+    def enough(self) -> bool:
+        coming = self.coming()
+        return len(coming) >= self.needed and sum(e.pump is True for e in coming) >= self.pumps
+
+    def more(self, people: int = 2) -> None:
+        self.needed, self._was_enough = self.needed + people, False
+        self._go.set()
+
+    async def message(self, text: str) -> int:
+        """Call everyone who is on the way and read them the leader's words. Returns how many have heard it."""
+        self.messages.append(text)
+        number, people = len(self.messages), self.coming()
+
+        async def tell(e: Entry):
+            for attempt in range(2 * max(1, len(e.who.phones))):
+                if e.told >= number or self.closed:
+                    return
+                await self._ring(e, "message", attempt)
+        jobs = [asyncio.create_task(tell(e)) for e in people]
+        self._tasks += jobs
+        if jobs:
+            await asyncio.gather(*jobs, return_exceptions=True)
+        return sum(e.told >= number for e in people)
+
+    def heard(self, name: str) -> None:
+        self.crew[name].told = len(self.messages)
+
+    # ---- for the crew leader and the website -------------------------------------------------------------
+
+    def _tell(self, what: str, **values) -> None:
+        for listener in list(self.listeners):
+            listener(what, values)
+
+    def nearest_place(self) -> tuple[str, float, float]:
+        """(place, meters, bearing from the place to the fire): how one would explain it to somebody who lives here."""
+        f = self._fix
+        return min(((p, math.hypot(f.x - x, f.y - y), bearing(x, y, f.x, f.y)) for p, (x, y) in self.village.places.items()), key=lambda t: t[1])
+
+    def witnesses(self) -> list[Entry]:
+        return [e for e in self.homes.values() if e.status == Status.SEES]
+
+    def public(self) -> dict:
+        """For the website. No phone numbers; names only exist here in training, where they are made up."""
+        f = self._fix
+        lines = {(s.x, s.y): s for s in self.sights() if s.bearing is not None}
+        homes = []
+        for e in self.homes.values():
+            s = lines.get((e.who.x, e.who.y))
+            homes.append({"n": e.who.n, "status": e.status.value, "toward": round(s.bearing) if s else None, "spread": round(s.spread) if s else None, "close": e.close})
+        crew = [{"name": e.who.name, "status": e.status.value, "minutes": self.minutes_left(e) if e.status == Status.COMING else None, "said": e.minutes,
+                 "pump": e.pump is True, "told": bool(self.messages) and e.told >= len(self.messages)} for e in self.crew.values()]
+        return {"homes": homes, "crew": crew, "needed": self.needed, "enough": self.enough, "fire": self.fire,
+                "fix": {"x": round(f.x, 1), "y": round(f.y, 1), "radius": round(f.radius, 1), "hectares": round(f.hectares, 2), "sure": f.sure}, "widest": round(self.widest, 1)}

@@ -1,4 +1,4 @@
-"""Everything that outlives a single call: tickets, view codes, the daily budget, the one real drone and a real fire."""
+"""Everything that outlives a single call: tickets, view codes, the daily budget, the one real drone and a real alarm."""
 from __future__ import annotations
 
 import asyncio
@@ -15,11 +15,11 @@ from pathlib import Path
 from .brain import Brain
 from .call import Call
 from .config import Config
-from .dialer import Dialer, load_homes
+from .dialer import Dialer, load_village
 from .drone import AppDrone
-from .home_call import HomeCall
 from .incident import Incident
 from .line import Line
+from .person_call import PersonCall
 
 
 class WebBrain:
@@ -64,12 +64,10 @@ class Hub:
         self._day, self._used = self._today(), 0.0
         self.web_ai_used, self._web_ai_day = 0, self._day
         self._load_usage()
-        self.homes = load_homes(cfg.homes_file) if cfg.live_calls else []
-        self.dialer = Dialer(cfg) if self.homes else None
+        self.village = load_village(cfg.village_file) if cfg.live_calls else None
+        self.dialer = Dialer(cfg) if self.village else None
         self.live: Incident | None = None
         self._live_task: asyncio.Task | None = None
-        self._checking: asyncio.Task | None = None
-        self.verdict: bool | None = None  # what the warden said about the last unconfirmed alarm
 
     # ---- letting a call in -------------------------------------------------------------------------------
 
@@ -77,7 +75,7 @@ class Hub:
         """(ticket, "") or ("", reason). The ticket opens the WebSocket of this call, once."""
         now = self.now()
         self._tickets = {k: v for k, v in self._tickets.items() if v[2] > now}
-        if not self._serves_fire(caller):  # training has limits; a real fire has none
+        if not self._serves_alarm(caller):  # training has limits; a real fire has none
             if self.minutes_used() >= self.cfg.daily_minutes:
                 return "", "cap"
             if len(self._training()) + len(self._tickets.keys() - self.calls.keys() - {sid}) >= self.cfg.max_calls:
@@ -97,27 +95,32 @@ class Hub:
         if not known or known[2] <= self.now() or not hmac.compare_digest(known[0], ticket):
             return None
         call = self._answer(sid, known[1])
+        if not call:  # the alarm ended while the phone was ringing
+            return None
         call.ticket = ticket
         self.calls[sid] = call
         return call
 
-    def _answer(self, sid: str, caller: str) -> Line:
+    def _answer(self, sid: str, caller: str) -> Line | None:
         """Who is calling decides what the call is. Unknown numbers, and every browser, get training."""
-        if caller.startswith("home:"):  # we called them; the key was checked when Twilio asked for instructions
-            _, n, purpose = caller.split(":")
-            return HomeCall(self, sid, self._home(int(n)), purpose, self.now)
-        if self.homes and caller in self.cfg.responders and self.live:
+        if caller.startswith("person:"):  # we called them; the key was checked when Twilio asked for instructions
+            _, purpose, person = caller.split(":", 2)
+            if not self.live:
+                return None
+            who = self.live.homes[int(person)] if purpose == "resident" else self.live.crew[person]
+            return PersonCall(self, sid, who.who, purpose, self.now)
+        if self.village and self.live and caller in self.cfg.leaders:
             return Call(self, sid, caller, self.brain, self.now, self.live)
-        home = next((h for h in self.homes if caller == h.phones[0]), None)
+        home = self._home_of(caller)
         if home:
-            return HomeCall(self, sid, home, "resident" if self.live else "report", self.now)
+            return PersonCall(self, sid, home, "resident" if self.live else "report", self.now)
         return Call(self, sid, caller, self.brain, self.now)
 
-    def _home(self, n: int):
-        return next(h for h in self.homes if h.n == n)
+    def _home_of(self, caller: str):
+        return next((h for h in self.village.homes if caller in h.phones), None) if self.village else None
 
-    def _serves_fire(self, caller: str) -> bool:
-        return bool(self.homes) and (caller.startswith("home:") or caller in self.cfg.responders and self.live is not None or any(caller == h.phones[0] for h in self.homes))
+    def _serves_alarm(self, caller: str) -> bool:
+        return self.village is not None and (caller.startswith("person:") or caller in self.cfg.leaders and self.live is not None or self._home_of(caller) is not None)
 
     def _training(self) -> list[Call]:
         """Training by phone: this is what costs money."""
@@ -141,31 +144,20 @@ class Hub:
             self.drop_code(call)
             self.release_app(call)
 
-    # ---- a real fire -------------------------------------------------------------------------------------
+    # ---- a real alarm ------------------------------------------------------------------------------------
 
-    def start_live(self, fire: int, confirmed: bool) -> Incident | None:
-        """Call every home on the list. An alarm nobody has confirmed goes to the warden first, for a few seconds."""
-        if not self.homes or not any(h.n == fire for h in self.homes):
+    def start_live(self, node: int | None = None, confirmed: bool = False) -> Incident | None:
+        """Call the homes on the list. Their answers decide whether the crew is called, unless the alarm is confirmed."""
+        if not self.village:
             return None
-        if self.live and not self.live.closed:
-            return self.live  # one fire, one list: a second alarm changes nothing
-        if not confirmed and self.cfg.warden:
-            if not self._checking or self._checking.done():
-                self._checking = asyncio.create_task(self._ask_warden(fire))
-            return None
-        self.live = Incident(self.homes, fire, self.dialer, self.now, pace=1 / self.cfg.calls_per_second)
+        if self.live and not self.live.closed:  # one alarm, one list
+            if confirmed and not self.live.confirmed:
+                self.live.confirmed = True
+                self.live.more(0)
+            return self.live
+        self.live = Incident(self.village, self.dialer, node if node in self.village.nodes else None, confirmed, self.now, pace=1 / self.cfg.calls_per_second)
         self._live_task = asyncio.create_task(self.live.run())
         return self.live
-
-    async def _ask_warden(self, fire: int) -> None:
-        """Only a clear "false alarm" stops the calls. No answer, or no time, means: call everyone."""
-        self.verdict = None
-        ring = asyncio.create_task(self.dialer.ring(self.cfg.warden, fire, "warden"))
-        end = self.now() + self.cfg.warden_wait
-        while self.now() < end and not ring.done() and self.verdict is None:
-            await asyncio.sleep(0.1)
-        if self.verdict is not False:
-            self.start_live(fire, confirmed=True)
 
     def end_live(self) -> None:
         if self.live:

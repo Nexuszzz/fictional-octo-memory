@@ -29,14 +29,12 @@ class Config:
     drone_token: str = field(default="", repr=False)
     pin: str = field(default="", repr=False)
     callers: frozenset = field(default=frozenset(), repr=False)
-    # A real fire
+    # A real alarm
     alarm_token: str = field(default="", repr=False)
-    homes_file: str = field(default="", repr=False)
-    responders: frozenset = field(default=frozenset(), repr=False)
-    warden: str = field(default="", repr=False)
-    home_language: str = "id"
+    village_file: str = field(default="", repr=False)
+    leaders: frozenset = field(default=frozenset(), repr=False)
+    language: str = "id"
     calls_per_second: float = 1.0
-    warden_wait: float = 20  # seconds for the warden to confirm an unconfirmed alarm
     ring_seconds: int = 20
     goodbye_pause: float = 6  # lets the last sentence finish before hanging up
     patience: float = 1.0
@@ -73,8 +71,8 @@ class Config:
 
     @property
     def live_calls(self) -> bool:
-        """Real homes may be called: only with a list of homes, an alarm token and a number to call from."""
-        return all((self.homes_file, self.alarm_token, self.twilio_number, self.account_sid, self.api_key_sid, self.api_key_secret, self.public_url))
+        """Real people may be called: only with a village list, an alarm token and a number to call from."""
+        return all((self.village_file, self.alarm_token, self.twilio_number, self.account_sid, self.api_key_sid, self.api_key_secret, self.public_url))
 
     @property
     def browser_calls(self) -> bool:
@@ -93,8 +91,8 @@ def load(env=None) -> Config:
     alarm = get("ALARM_TOKEN", "").strip()
     if alarm and len(alarm) < 16:
         raise SystemExit("ALARM_TOKEN must have at least 16 characters")
-    if get("HOME_LANGUAGE", "id") not in ("id", "en"):
-        raise SystemExit("HOME_LANGUAGE must be id or en")
+    if get("VILLAGE_LANGUAGE", "id") not in ("id", "en"):
+        raise SystemExit("VILLAGE_LANGUAGE must be id or en")
     pin = get("REAL_PIN", "").strip()
     if pin and not re.fullmatch(r"\d{4,8}", pin):
         raise SystemExit("REAL_PIN must be 4 to 8 digits")
@@ -116,10 +114,9 @@ def load(env=None) -> Config:
         pin=pin,
         callers=numbers("REAL_CALLERS"),
         alarm_token=alarm,
-        homes_file=get("HOMES_FILE", "").strip(),
-        responders=numbers("RESPONDERS"),
-        warden=re.sub(r"[^\d+]", "", get("WARDEN", "")),
-        home_language=get("HOME_LANGUAGE", "id"),
+        village_file=get("VILLAGE_FILE", "").strip(),
+        leaders=numbers("LEADERS"),
+        language=get("VILLAGE_LANGUAGE", "id"),
         calls_per_second=_number("CALLS_PER_SECOND", 1),
         llm_provider=provider,
         llm_key=key.strip(),

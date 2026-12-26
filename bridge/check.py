@@ -18,7 +18,7 @@ import httpx
 import websockets
 from twilio.request_validator import RequestValidator
 
-from . import alley
+from . import land
 from .brain import Brain, BrainError
 from .config import Config, load
 
@@ -47,7 +47,7 @@ async def server(cfg: Config, http: httpx.AsyncClient, say: Report) -> None:
         say(False, f"{cfg.public_url} answers", f"{type(error).__name__}. Start the server, and check the domain and its certificate.")
         return
     page = (await http.get(cfg.public_url + "/")).text
-    say("Still Inside" in page, "The website is there", "Run npm --prefix web run build, or use the Docker image.")
+    say("Halo" in page, "The website is there", "Run npm --prefix web run build, or use the Docker image.")
     info = (await http.get(cfg.public_url + "/api/info")).json()
     say(bool(info.get("number")), "The website shows the phone number", "Set TWILIO_NUMBER.")
     say(True if info.get("browserCalls") else None, "Calls from the browser" + ("" if info.get("browserCalls") else " are off"), "Judges outside the US need them: set the API key and TWILIO_TWIML_APP_SID.")
@@ -70,14 +70,14 @@ async def server(cfg: Config, http: httpx.AsyncClient, say: Report) -> None:
                 await ws.send(json.dumps({"type": "prompt", "voicePrompt": text, "last": True}))
 
             await ws.send(json.dumps({"type": "setup", "callSid": form["CallSid"], "customParameters": {"ticket": ticket[1]}}))
-            await hear("Is everyone in your home out?")
-            await tell("yes")
-            await hear("How many people")
-            await tell("four")
-            await hear("Now you are the firefighter")
+            await hear("Can you see smoke")
+            await tell("yes, behind the old tree")
+            await hear("close to your house")
+            await tell("no")
+            await hear("Now you lead the crew")
             began = time.perf_counter()
-            await tell("who is still inside?")
-            await hear("still open")
+            await tell("where is the fire?")
+            await hear("house")
             took = (time.perf_counter() - began) * 1000
             await tell("goodbye")
         say(True, f"A whole training call works over the internet ({took:.0f} ms per answer, from here)")
@@ -144,12 +144,12 @@ async def helper(cfg: Config, say: Report) -> None:
 
 
 async def _decide(brain: Brain) -> None:
-    async for _ in brain.decide("see if a stretcher could get through on the right", "English", "height 80 cm, at the start", []):
+    async for _ in brain.decide("see if the ground is smoking on the right side", "English", "height 80 cm, at the start", []):
         return
 
 
 async def _see(brain: Brain) -> None:
-    async for _ in brain.see(alley.picture(0, 200, 0), "English"):
+    async for _ in brain.see(land.picture(0, 200, 0), "English"):
         return
 
 

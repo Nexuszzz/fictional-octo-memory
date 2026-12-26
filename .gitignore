@@ -35,4 +35,4 @@ __pycache__/
 node_modules/
 web/dist/
 usage.json
-homes.json
+village.json

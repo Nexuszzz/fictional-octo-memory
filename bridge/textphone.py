@@ -1,7 +1,7 @@
 """A phone made of text: talks to a running server the way Twilio does, without Twilio and without a phone bill.
 
     python -m bridge.textphone                      type sentences; a single digit, * or # is a key press
-    python -m bridge.textphone "yes" 4 "who is still inside" say these, with a pause in between
+    python -m bridge.textphone "yes" 1 "the old tree"        say these, with a pause in between
     python -m bridge.textphone --measure            how long the server takes from the final transcript to the first word
 
 It needs the same PUBLIC_URL and TWILIO_AUTH_TOKEN as the server, because it signs its requests like Twilio.
@@ -22,7 +22,7 @@ import websockets
 from twilio.request_validator import RequestValidator
 
 SERVER = os.environ.get("SERVER", "http://localhost:8000")
-BASIC = ["who is still inside", "next", "house nine", "is anyone missing", "house twelve"] * 4
+BASIC = ["where is the fire", "who is coming", "who saw it", "which way is the wind", "where is it now"] * 4
 FREE = ["what could I do about the water over there", "are you afraid of heights", "could you carry some rice for me", "do you know where my neighbour lives"] * 3
 
 
@@ -81,11 +81,11 @@ async def measure() -> None:
     async with TextPhone() as phone:
         phone.show = False
         await asyncio.sleep(1)
-        await phone.say("everyone is out")  # play the resident first, then the firefighter
+        await phone.say("yes, behind the old tree")  # play the resident first, then the crew leader
         await asyncio.sleep(0.3)
-        await phone.say("four")
+        await phone.say("no")
         await asyncio.sleep(1)
-        for name, texts in (("question about homes", BASIC), ("needs the language model", FREE)):
+        for name, texts in (("question about the fire", BASIC), ("needs the language model", FREE)):
             if texts is FREE and not os.environ.get("LLM_PROVIDER"):
                 print("needs the language model: not measured, LLM_PROVIDER is not set")
                 continue
