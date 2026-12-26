@@ -1,22 +1,56 @@
-"""Every sentence Halo Drone says in English. Numbers are written as words, as Twilio advises for speech."""
+"""Every sentence Halo says in English. Numbers are written as words, as Twilio advises for speech."""
 from __future__ import annotations
 
 from .plan import Action, Verb, merge
 
 CODE = "en-US"
 NAME = "English"
-HINTS = "take off,land,stop,forward,back,left,right,up,down,turn around,turn left,turn right,meters,centimeters,feet,what do you see,look,view code,Halo Drone"
+HINTS = "everyone is out,still inside,trapped,upstairs,cannot walk,who is still inside,house,next,all clear,take off,land,stop,forward,back,left,right,turn left,turn right,meters,what do you see,view code,Halo"
 
 TEXT = {
-    "greeting": "Halo Drone, training mode. Where should I fly? Press zero to stop.",
+    "greeting": "This is Halo, training mode. No real emergency.",
+    "first": "Fire at house {fire}. You live in house {you}. Is everyone in your home out?",
+    "first_live": "This is Halo, your fire alarm. There is a fire at house {fire}. Get out now. Is everyone in your home out?",
+    "first_neighbor": "This is Halo, the fire alarm. There is a fire near house {you}, and nobody answers there. Do you know if everyone from house {you} is out?",
+    "report_ask": "This is Halo. Do you want to report a fire at your home? Press one for yes.",
+    "report_started": "I am calling everyone in your alley. Call the fire service on one one three. Is everyone in your home out?",
+    "warden_ask": "This is Halo. A sensor reports a fire at house {fire}. Is it real? Press one for yes, two for a false alarm.",
+    "warden_yes": "I am calling every home now. Please call the fire service on one one three.",
+    "warden_no": "Thank you. I will not call anyone.",
+    "no_fire": "There is no fire on my list right now.",
+    "r_again": "Press one if everyone is out. Press two if someone is still inside.",
+    "r_count": "How many people are with you now, counting yourself?",
+    "r_short": "My list says {people} for your home, so {missing} may still be inside. Can they get out alone?",
+    "r_inside_count": "How many are still inside?",
+    "r_walk": "Can they get out alone?",
+    "r_room": "Which room or floor?",
+    "r_trapped": "Close the door against the smoke, and stay by a window. Which room are you in?",
+    "r_told": "The firefighters will hear this first. Stay outside, and do not go back in.",
+    "r_told_trapped": "The firefighters will hear this first. Stay low, by the window.",
+    "r_out": "Good. Stay outside, and do not go back in.",
+    "r_away_sure": "So nobody is in your home right now?",
+    "r_away": "Good. Please stay away until the fire is out.",
+    "r_confused": "I could not understand you. Your home stays on the firefighters' list.",
+    "r_silence": "Are you there? Press one if everyone is out, two if someone is inside.",
+    "role_change": "Now you are the firefighter. Ask me: who is still inside?",
+    "b_ready": "Halo, for firefighters. Fire at house {fire}. Ask me: who is still inside?",
+    "b_open": "{homes} still open.",
+    "b_next": "Say next for the next one.",
+    "b_last": "That was the last one.",
+    "b_none": "Every home says it is empty. Please still check.",
+    "b_clear_ask": "House {n}, everyone is out. Is that right?",
+    "b_cleared": "House {n} is closed.",
+    "b_kept": "House {n} stays open.",
+    "b_no_home": "There is no house {n} on my list.",
+    "drone_locked": "The drone is not connected. Press star and type your PIN.",
     "greeting_code": "Your view code is {code}.",
-    "other_language": "For English, press two.",
-    "language": "English it is. Where should I fly?",
-    "again": "I'm back. Where should I fly?",
-    "help": "Say, for example, check the road ahead, two meters. Press five to look, zero to stop, nine to land.",
-    "chat": "I'm listening. Where should I fly?",
-    "not_understood": "I did not get that. Say, for example, forward one meter.",
-    "key": "Press zero to stop, nine to land, or five to look.",
+    "other_language": "For English, press eight.",
+    "language": "English it is.",
+    "again": "I'm back.",
+    "help": "Ask who is still inside. Or send the drone: check the alley ahead, two meters.",
+    "chat": "I'm listening.",
+    "not_understood": "I did not get that. Ask who is still inside, or say forward one meter.",
+    "key": "Press one for who is inside. For the drone: zero stops, nine lands, five looks.",
     "ask_unit": "{number} centimeters or {number} meters?",
     "ask_distance": "How far {way}?",
     "ask_direction": "{distance}, which way?",
@@ -50,24 +84,24 @@ TEXT = {
     "bye_silence": "I can't hear anyone, so I'm hanging up. Please call again.",
     "still_there": "Are you still there? I land in thirty seconds.",
     "time_warning": "Thirty seconds left on this call.",
-    "full": "All training drones are in the air right now. Please call again in a few minutes.",
-    "cap": "Halo Drone has used its flying time for today. Please call again tomorrow.",
+    "full": "All training lines are busy right now. Please call again in a few minutes.",
+    "cap": "Halo has used its training time for today. Please call again tomorrow.",
     "lost": "The connection was lost. The drone lands by itself. Please call again.",
     # AI
-    "thinking_slow": "My helper is slow right now. The basic commands still work, like forward one meter.",
+    "thinking_slow": "My helper is slow right now. You can still ask who is inside, or say forward one meter.",
     "not_allowed": "That is outside what I may fly.",
     "vision_down": "I took a picture, but I can't describe it right now.",
     "vision_none": "I took a picture, but no vision service is set up.",
-    "cannot_judge": "I can't judge if the way is passable.",
+    "cannot_judge": "I can't judge if the way is safe.",
     "training_description": "Training description.",
     "seen": "I see {things}.",
-    "seen_nothing": "I see only flood water and the evening sky.",
-    "unclear": "How deep the water is stays unclear.",
+    "seen_nothing": "I see only house walls and the night sky.",
+    "unclear": "I can't see behind the smoke or inside the homes.",
     # Real drone
     "pin_ask": "Type your PIN, then the hash key.",
     "pin_wrong": "That PIN is wrong.",
     "pin_locked": "Too many wrong PINs. This call stays in training mode.",
-    "training_only": "This number can only fly the training drone.",
+    "training_only": "This number can only use training mode.",
     "land_first": "Land the drone first.",
     "real_off": "The PIN is right, but the drone's phone is not connected.",
     "real_busy": "Someone else is using the real drone.",
@@ -99,15 +133,13 @@ FAILED = {
 FAILED_OTHER = "That step did not work, so I stopped the plan."
 
 THINGS = {
-    "branch": "a large branch in the water",
-    "bridge": "a small wooden bridge with two missing planks",
-    "fence": "a bamboo fence",
-    "house": "a flooded house",
-    "boat": "a wooden boat",
-    "pole": "a leaning power pole",
-    "sandbags": "a row of sandbags",
-    "banana": "banana trees",
-    "tent": "the relief tent",
+    "motorbikes": "parked motorbikes",
+    "cart": "a food cart",
+    "drums": "water drums",
+    "cables": "cables hanging low",
+    "fire": "a burning house with thick smoke",
+    "post": "the neighbourhood post",
+    "truck": "a fire truck at the main road",
 }
 SIDES = {"left": "on the left", "center": "ahead", "right": "on the right"}
 
@@ -173,3 +205,34 @@ def seen(things) -> str:
         return TEXT["seen_nothing"]
     parts = [f"{THINGS[name]} {SIDES[side]}" for name, side in things]
     return TEXT["seen"].format(things=parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1])
+
+
+# ---- homes, for firefighters ------------------------------------------------------------------------------
+
+NEEDS = {"cannot_walk": "cannot walk", "cannot_hear": "cannot hear the phone"}
+ROOMS = {"upstairs": "upstairs"}
+
+
+def people(n: int) -> str:
+    return "one person" if n == 1 else f"{number(n)} people"
+
+
+def homes(n: int) -> str:
+    return "One home is" if n == 1 else f"{number(n).capitalize()} homes are"
+
+
+def home_report(e) -> str:
+    """What is known about one home, always as what somebody said. Two short sentences at most."""
+    h, name = e.home, f"House {number(e.home.n)}"
+    if e.status.value in ("help", "inside"):
+        who = people(e.inside) if e.inside else "somebody"
+        text = f"{name}: {who} inside" + (f", {ROOMS.get(e.room, e.room)}" if e.room else "") + (", cannot get out alone." if e.status.value == "help" else ".")
+        return text + (" The door opens outward." if h.door == "outward" else "")
+    if e.status.value == "no_answer":
+        need = f" {people(h.people).capitalize()} lives there and {NEEDS[h.needs]}." if h.needs and h.people == 1 else f" {people(h.people).capitalize()} {'lives' if h.people == 1 else 'live'} there."
+        return f"{name} does not answer.{need}"
+    if e.status.value == "out":
+        return f"{name} says everyone is out."
+    if e.status.value == "away":
+        return f"{name} says nobody was home."
+    return f"{name}: I am still calling." if e.status.value == "calling" else f"{name}: not called yet."

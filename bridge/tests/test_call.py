@@ -10,11 +10,11 @@ from bridge.tests.helpers import OWNER, App, FakeBrain, Phone
 
 async def test_the_one_line_pitch():
     async with Phone() as p:
-        await p.say("check the road ahead, two meters")
+        await p.say("check the alley ahead, two meters")
         await p.quiet()
         assert p.flown == ["takeoff", "forward 100", "forward 100"]
         assert "Take off, forward two meters, then look." in p.spoken
-        assert "Training description." in p.spoken and "bridge" in p.spoken
+        assert "Training description." in p.spoken and "food cart" in p.spoken
 
 
 async def test_stop_during_the_first_step_flies_exactly_one_step():
@@ -135,7 +135,7 @@ async def test_stays_inside_the_circle():
 
 
 async def test_interrupt_silences_but_does_not_stop(monkeypatch):
-    monkeypatch.setattr("bridge.village.picture", lambda *_: b"\xff\xd8\xff")
+    monkeypatch.setattr("bridge.alley.picture", lambda *_: b"\xff\xd8\xff")
     brain = FakeBrain(delay=0.2)
     async with Phone(brain) as p:
         await p.say("go forward two meters and look")
@@ -144,26 +144,28 @@ async def test_interrupt_silences_but_does_not_stop(monkeypatch):
         await p.until(lambda: brain.pictures)
         await p.call.receive({"type": "interrupt", "utteranceUntilInterrupt": "", "durationUntilInterruptMs": 0})
         await p.quiet()
-        assert p.flown.count("forward 100") == 2 and "branch" not in p.spoken
+        assert p.flown.count("forward 100") == 2 and "cart stands" not in p.spoken
 
 
-async def test_key_one_switches_to_indonesian_and_two_back():
+async def test_key_eight_switches_between_the_languages():
     async with Phone() as p:
-        await p.press("1")
+        await p.press("8")
         assert p.sent[0]["type"] == "language" and p.sent[0]["transcriptionLanguage"] == p.sent[0]["ttsLanguage"] == "id-ID"
         await p.say("maju dua meter")
         await p.quiet()
         assert "Lepas landas, lalu maju dua meter." in p.spoken
-        await p.press("2")
+        await p.press("8")
         assert p.call.lang == "en" and "forward" in p.call.lines.TEXT["not_understood"]
 
 
-async def test_greeting_teaches_zero_offers_indonesian_and_reads_the_code():
+async def test_the_greeting_says_that_it_is_training_and_reads_the_code():
     p = Phone()
     await p.call.attach(p.receive)
-    assert "Press zero to stop" in p.spoken and "training mode" in p.spoken
-    assert p.call.lines.digits(p.call.code) in p.spoken
-    assert p.sent[-1]["lang"] == "id-ID" and "Tekan satu" in p.sent[-1]["token"]
+    assert "training mode. No real emergency" in p.sent[0]["token"]
+    assert p.call.lines.digits(p.call.code) in p.sent[1]["token"]
+    assert p.sent[2]["lang"] == "id-ID" and "Tekan delapan" in p.sent[2]["token"]
+    assert "Fire at house seven" in p.sent[3]["token"]
+    p.call.incident.close()
 
 
 # ---- every way a call can end puts the drone on the ground -----------------------------------------------
@@ -245,7 +247,7 @@ async def test_a_stranger_cannot_reach_the_real_drone_even_with_the_pin():
             await pin(p)
             await p.say("take off")
             await p.quiet()
-            assert not p.call.real and app.commands == [] and "only fly the training drone" in p.spoken
+            assert not p.call.real and app.commands == [] and "only use training mode" in p.spoken
 
 
 async def test_the_owner_needs_pin_and_permission():

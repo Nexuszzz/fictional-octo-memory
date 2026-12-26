@@ -1,6 +1,8 @@
 """The web server: Twilio on one side, the Android app and the website on the other.
 
+  POST /alarm         a fire sensor or camera reports a fire (Bearer token)
   POST /voice         Twilio asks what to do with a call (signed); the answer opens ConversationRelay
+  POST /voice/home    the same, for a call that we made to a home on the list
   POST /voice/ended   Twilio reports the end of the session (signed)
   WS   /relay         ConversationRelay: speech in, speech out
   WS   /drone         the SKOM DRONE app (Bearer token)
@@ -96,16 +98,72 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
         form = dict(await request.form())
         if not signed(cfg.public_url + "/voice", form, request.headers.get("X-Twilio-Signature")):
             return Response(status_code=403)
-        sid, caller = str(form.get("CallSid", "")), str(form.get("From", ""))
-        ticket, refused = hub.admit(sid, caller, str(form.get("seat", ""))[:64])
+        caller = str(form.get("From", ""))
+        if caller.startswith("home:"):  # only we may say that; no phone number looks like this
+            return Response(status_code=403)
+        ticket, refused = hub.admit(str(form.get("CallSid", "")), caller, str(form.get("seat", ""))[:64])
         if refused:
             return speak_and_hang_up(refused, "en", "id")
+        return talk(ticket)
+
+    async def ours(request: Request, path: str):
+        """The home behind a signed request about a call that we made ourselves."""
+        form, key = dict(await request.form()), request.query_params.get("key", "")
+        url = f"{cfg.public_url}{path}?{request.url.query}"
+        known = hub.dialer.open.get(key) if hub.dialer else None
+        return (form, key, known) if known and signed(url, form, request.headers.get("X-Twilio-Signature")) else (None, "", None)
+
+    @app.post("/voice/home")
+    async def voice_home(request: Request):
+        form, _, known = await ours(request, "/voice/home")
+        if not known:
+            return Response(status_code=403)
+        ticket, _ = hub.admit(str(form.get("CallSid", "")), f"home:{known[0]}:{known[1]}")
+        return talk(ticket, cfg.home_language)
+
+    @app.post("/voice/home/over")
+    async def voice_home_over(request: Request):
+        form, key, known = await ours(request, "/voice/home/over")
+        if not known:
+            return Response(status_code=403)
+        call = hub.calls.get(str(form.get("CallSid", "")))
+        if call:
+            await call.hung_up()
+        hub.dialer.over(key)
+        return Response(status_code=204)
+
+    @app.post("/alarm")
+    async def alarm(request: Request):
+        """{"home": 7, "confirmed": true}. Rings the homes on the list and nobody else."""
+        given = request.headers.get("Authorization", "").removeprefix("Bearer ")
+        if not hub.homes or not hmac.compare_digest(given.encode(), cfg.alarm_token.encode()):
+            return Response(status_code=403)
+        try:
+            body = await request.json()
+            home, confirmed = body["home"], body.get("confirmed") is True
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return JSONResponse({"error": "home is missing"}, 400)
+        if home not in [h.n for h in hub.homes]:
+            return JSONResponse({"error": "unknown home"}, 404)
+        return {"calling": hub.start_live(home, confirmed) is not None}
+
+    @app.post("/alarm/over")
+    async def alarm_over(request: Request):
+        given = request.headers.get("Authorization", "").removeprefix("Bearer ")
+        if not hub.homes or not hmac.compare_digest(given.encode(), cfg.alarm_token.encode()):
+            return Response(status_code=403)
+        hub.end_live()
+        return {"calling": False}
+
+    def talk(ticket: str, language: str = "en") -> Response:
+        """TwiML that connects the call to our WebSocket."""
+        lines = lines_id if language == "id" else lines_en
         answer = VoiceResponse()
         connect = Connect(action=cfg.public_url + "/voice/ended")
         relay = connect.conversation_relay(
             url="wss://" + cfg.public_url.removeprefix("https://") + "/relay",
-            language="en-US",
-            hints=lines_en.HINTS,
+            language=lines.CODE,
+            hints=lines.HINTS,
             dtmf_detection=True,
             interruptible="any",
             # Without this Twilio does not tell us about "stop" while the agent is speaking.

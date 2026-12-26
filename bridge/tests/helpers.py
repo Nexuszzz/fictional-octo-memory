@@ -1,4 +1,4 @@
-"""A pretend Twilio, a pretend phone app and a pretend model."""
+"""A pretend Twilio, a pretend phone app, a pretend model and a pretend dialer."""
 from __future__ import annotations
 
 import asyncio
@@ -12,21 +12,27 @@ from bridge.hub import Hub
 OWNER = "+6281234567890"
 FAST = Config(
     public_url="https://halo.test", twilio_auth_token="t" * 32, drone_token="d" * 32, pin="4826", callers=frozenset({OWNER}),
-    sim_speed=20, readback_pause=0, drop_grace=0.3, app_timeout=0.5, llm_timeout=0.4,
+    sim_speed=20, readback_pause=0, goodbye_pause=0, home_language="en", drop_grace=0.3, app_timeout=0.5, llm_timeout=0.4,
 )
 
 
 class FakeBrain:
     """Answers with whatever the test puts in: a list of ("actions", ...)/("say", ...) and picture sentences."""
 
-    def __init__(self, reply=(), picture="A branch lies on the left. The water depth is unclear.", delay=0.0):
-        self.reply, self.picture, self.delay, self.asked, self.pictures = list(reply), picture, delay, [], []
+    def __init__(self, reply=(), picture="A cart stands on the left. The end of the alley is unclear.", delay=0.0, inside=False):
+        self.reply, self.picture, self.delay, self.inside = list(reply), picture, delay, inside
+        self.asked, self.pictures, self.listened = [], [], []
 
     async def decide(self, text, language, situation, history):
         self.asked.append(text)
         await asyncio.sleep(self.delay)
         for item in self.reply:
             yield item
+
+    async def listen(self, text, language):
+        self.listened.append(text)
+        await asyncio.sleep(self.delay)
+        return self.inside
 
     async def see(self, jpeg, language):
         self.pictures.append(jpeg)
@@ -36,9 +42,10 @@ class FakeBrain:
 
 
 class Phone:
-    """The caller. Everything the call sends to Twilio lands in ``sent``."""
+    """The caller. Everything the call sends to Twilio lands in ``sent``. Starts as the firefighter unless told otherwise."""
 
-    def __init__(self, brain=None, caller="+15550001111", hub=None, **settings):
+    def __init__(self, brain=None, caller="+15550001111", hub=None, resident=False, **settings):
+        self.resident = resident
         self.hub = hub or Hub(replace(FAST, **settings), brain)
         ticket, why = self.hub.admit("CA1" if not hub else f"CA{len(hub.calls) + 1}", caller)
         assert not why
@@ -49,12 +56,15 @@ class Phone:
     async def __aenter__(self):
         self._clock = [asyncio.create_task(self.hub.run()), asyncio.create_task(self.hub.beats())]
         await self.call.attach(self.receive)
+        if not self.resident and self.call.talk:
+            self.call.talk.done = True
         self.sent.clear()
         return self
 
     async def __aexit__(self, *_):
         for task in self._clock:
             task.cancel()
+        self.call.incident.close()
 
     async def receive(self, message: dict):
         self.sent.append(message)

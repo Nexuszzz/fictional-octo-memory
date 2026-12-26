@@ -15,7 +15,7 @@ JPEG = b"\xff\xd8\xff fake"
 
 @pytest.fixture(autouse=True)
 def pictures(monkeypatch):
-    monkeypatch.setattr("bridge.village.picture", lambda *_: JPEG)
+    monkeypatch.setattr("bridge.alley.picture", lambda *_: JPEG)
 
 
 async def test_a_free_request_becomes_actions_and_is_read_back_first():
@@ -78,8 +78,8 @@ async def test_answers_without_actions_are_streamed():
     async with Phone(FakeBrain([("actions", []), ("say", "I can "), ("say", "carry nothing. ")])) as p:
         await p.say("could you bring me some rice")
         await p.quiet()
-        assert [m["token"] for m in p.sent] == ["I can ", "carry nothing. ", ""]
-        assert [m["last"] for m in p.sent] == [False, False, True] and p.flown == []
+        assert [m["token"] for m in p.sent] == ["I can carry nothing. ", ""]
+        assert [m["last"] for m in p.sent] == [False, True] and p.flown == []
 
 
 async def test_a_slow_model_is_admitted_and_basic_commands_still_work():

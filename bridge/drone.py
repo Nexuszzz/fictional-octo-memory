@@ -7,7 +7,7 @@ import json
 import time
 from dataclasses import dataclass, replace
 
-from . import guard, village
+from . import alley, guard
 from .guard import Pose
 
 HOVER = 80  # cm after takeoff
@@ -23,7 +23,7 @@ class Done:
 
 
 class SimDrone:
-    """A Tello that only exists in the training village. The server's clock drives it; nobody else moves it."""
+    """A Tello that only exists in the training alley. The server's clock drives it; nobody else moves it."""
 
     real = False
 
@@ -83,7 +83,7 @@ class SimDrone:
             return await self._do_land()
         if command == "look":
             pose = self.live()[0]
-            return Done(True, jpeg=village.picture(pose.x, pose.y, pose.heading))
+            return Done(True, jpeg=alley.picture(pose.x, pose.y, pose.heading))
         why = guard.check(command, self.live()[0])
         if why != "ok":
             return Done(False, why)
@@ -120,7 +120,7 @@ class SimDrone:
 
     def describe(self) -> list[tuple[str, str]]:
         pose = self.live()[0]
-        return village.visible(pose.x, pose.y, pose.heading)
+        return alley.visible(pose.x, pose.y, pose.heading)
 
 
 class AppDrone:

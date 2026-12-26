@@ -37,14 +37,17 @@ def ticket(answer):
 class Line:
     """A call over the real WebSocket."""
 
-    def __init__(self, site, sid="CA1", caller="+15550001111", **extra):
+    def __init__(self, site, sid="CA1", caller="+15550001111", firefighter=True, **extra):
+        self.firefighter = firefighter
         self.site, self.sid, self.ticket = site, sid, ticket(ring(site, sid, caller, **extra))
 
     def __enter__(self):
         self.ws = self.site.websocket_connect("/relay", headers={"X-Twilio-Signature": SIGN("wss://halo.test/relay", {})})
         self.ws.__enter__()
         self.ws.send_json({"type": "setup", "sessionId": "VX1", "callSid": self.sid, "from": "+1000", "customParameters": {"ticket": self.ticket}})
-        self.greeting = [self.ws.receive_json() for _ in range(3)]
+        self.greeting = [self.ws.receive_json() for _ in range(4)]
+        if self.call.talk and self.firefighter:
+            self.call.talk.done = True
         return self
 
     def __exit__(self, *_):
@@ -91,7 +94,7 @@ def test_unsigned_requests_are_refused(site):
 
 def test_a_ticket_opens_one_session(site):
     with Line(site) as line:
-        assert "Halo Drone" in line.greeting[0]["token"]
+        assert "This is Halo" in line.greeting[0]["token"]
         for setup in ({"callSid": "CA1", "customParameters": {"ticket": line.ticket}}, {"callSid": "CA1", "customParameters": {"ticket": "x"}, "connectionType": "reconnect"}, {"callSid": "CA2"}):
             with site.websocket_connect("/relay", headers={"X-Twilio-Signature": SIGN("wss://halo.test/relay", {})}) as ws:
                 ws.send_json({"type": "setup", **setup})
@@ -152,13 +155,13 @@ def test_goodbye_is_spoken_by_twilio_in_the_right_language(site):
 def test_only_so_many_calls_at_once(site):
     with Line(site):
         r = ring(site, "CA2")
-        assert "ConversationRelay" not in r.text and "in the air" in r.text and "<Hangup" in r.text
+        assert "ConversationRelay" not in r.text and "lines are busy" in r.text and "<Hangup" in r.text
 
 
 @pytest.mark.parametrize("site", [{"daily_minutes": 1}], indirect=True)
 def test_the_daily_cap(site):
     with Line(site):
-        assert "flying time for today" in ring(site, "CA2").text
+        assert "training time for today" in ring(site, "CA2").text
 
 
 def test_the_cap_survives_a_restart(tmp_path):
@@ -169,7 +172,7 @@ def test_the_cap_survives_a_restart(tmp_path):
             line.say("goodbye")
             wait(lambda: call.ended.is_set())
     with TestClient(create_app(cfg)) as site:
-        assert "flying time for today" in ring(site).text
+        assert "training time for today" in ring(site).text
 
 
 # ---- the website ------------------------------------------------------------------------------------------

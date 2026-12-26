@@ -1,22 +1,56 @@
-"""Semua kalimat yang diucapkan Halo Drone dalam bahasa Indonesia. Angka ditulis sebagai kata."""
+"""Semua kalimat yang diucapkan Halo dalam bahasa Indonesia. Angka ditulis sebagai kata."""
 from __future__ import annotations
 
 from .plan import Action, Verb, merge
 
 CODE = "id-ID"
 NAME = "Indonesian"
-HINTS = "lepas landas,mendarat,berhenti,stop,maju,mundur,kiri,kanan,naik,turun,putar balik,belok kiri,belok kanan,meter,senti,apa yang kamu lihat,lihat,kode,Halo Drone"
+HINTS = "semua sudah keluar,masih di dalam,terjebak,lantai atas,tidak bisa jalan,siapa yang masih di dalam,rumah,berikutnya,lepas landas,mendarat,berhenti,maju,mundur,kiri,kanan,naik,turun,belok kiri,belok kanan,meter,apa yang kamu lihat,kode,Halo"
 
 TEXT = {
-    "greeting": "Halo Drone, mode latihan. Mau terbang ke mana? Tekan nol untuk berhenti.",
+    "greeting": "Ini Halo, mode latihan. Bukan keadaan darurat sungguhan.",
+    "first": "Kebakaran di rumah {fire}. Anda di rumah {you}. Apa semua orang di rumah Anda sudah keluar?",
+    "first_live": "Ini Halo, alarm kebakaran. Ada kebakaran di rumah {fire}. Keluar sekarang. Apa semua orang di rumah Anda sudah keluar?",
+    "first_neighbor": "Ini Halo, alarm kebakaran. Ada kebakaran di dekat rumah {you}, dan di sana tidak ada yang menjawab. Apa semua penghuni rumah {you} sudah keluar?",
+    "report_ask": "Ini Halo. Mau melaporkan kebakaran di rumah Anda? Tekan satu untuk ya.",
+    "report_started": "Saya menelepon semua warga gang. Telepon damkar di satu satu tiga. Apa semua orang di rumah Anda sudah keluar?",
+    "warden_ask": "Ini Halo. Sensor melaporkan api di rumah {fire}. Apa benar? Tekan satu untuk ya, dua kalau alarm palsu.",
+    "warden_yes": "Saya menelepon semua rumah sekarang. Tolong telepon damkar di satu satu tiga.",
+    "warden_no": "Terima kasih. Saya tidak menelepon siapa pun.",
+    "no_fire": "Saat ini tidak ada kebakaran di daftar saya.",
+    "r_again": "Tekan satu kalau semua sudah keluar. Tekan dua kalau masih ada orang di dalam.",
+    "r_count": "Ada berapa orang bersama Anda sekarang, termasuk Anda?",
+    "r_short": "Di daftar saya ada {people} di rumah Anda, jadi {missing} mungkin masih di dalam. Apa mereka bisa keluar sendiri?",
+    "r_inside_count": "Berapa orang yang masih di dalam?",
+    "r_walk": "Apa mereka bisa keluar sendiri?",
+    "r_room": "Di kamar atau lantai mana?",
+    "r_trapped": "Tutup pintu supaya asap tidak masuk, dan tunggu di dekat jendela. Anda di ruangan mana?",
+    "r_told": "Petugas akan dengar ini lebih dulu. Tetap di luar, jangan masuk lagi.",
+    "r_told_trapped": "Petugas akan dengar ini lebih dulu. Merunduk, tetap di dekat jendela.",
+    "r_out": "Bagus. Tetap di luar, jangan masuk lagi.",
+    "r_away_sure": "Jadi sekarang tidak ada orang di rumah Anda?",
+    "r_away": "Baik. Jangan ke sana dulu sampai api padam.",
+    "r_confused": "Saya belum paham. Rumah Anda tetap ada di daftar petugas.",
+    "r_silence": "Halo, masih di sana? Tekan satu kalau semua sudah keluar, dua kalau masih ada orang di dalam.",
+    "role_change": "Sekarang Anda petugasnya. Tanya saya: siapa yang masih di dalam?",
+    "b_ready": "Halo, untuk petugas. Kebakaran di rumah {fire}. Tanya saya: siapa yang masih di dalam?",
+    "b_open": "{homes} belum aman.",
+    "b_next": "Bilang berikutnya untuk rumah berikutnya.",
+    "b_last": "Itu yang terakhir.",
+    "b_none": "Semua rumah bilang sudah kosong. Tolong tetap diperiksa.",
+    "b_clear_ask": "Rumah {n}, semua sudah keluar. Betul?",
+    "b_cleared": "Rumah {n} saya tutup.",
+    "b_kept": "Rumah {n} tetap di daftar.",
+    "b_no_home": "Rumah {n} tidak ada di daftar saya.",
+    "drone_locked": "Drone belum tersambung. Tekan bintang lalu ketik PIN.",
     "greeting_code": "Kode tontonan Anda {code}.",
-    "other_language": "Tekan satu untuk Bahasa Indonesia.",
-    "language": "Baik, Bahasa Indonesia. Mau terbang ke mana?",
-    "again": "Saya kembali. Mau terbang ke mana?",
-    "help": "Contohnya, cek jalan di depan, dua meter. Tekan lima untuk melihat, nol untuk berhenti, sembilan untuk mendarat.",
-    "chat": "Saya mendengarkan. Mau terbang ke mana?",
-    "not_understood": "Saya belum paham. Contohnya, maju satu meter.",
-    "key": "Tekan nol untuk berhenti, sembilan untuk mendarat, atau lima untuk melihat.",
+    "other_language": "Tekan delapan untuk Bahasa Indonesia.",
+    "language": "Baik, Bahasa Indonesia.",
+    "again": "Saya kembali.",
+    "help": "Tanya siapa yang masih di dalam. Atau kirim drone: cek gang di depan, dua meter.",
+    "chat": "Saya mendengarkan.",
+    "not_understood": "Saya belum paham. Tanya siapa yang masih di dalam, atau bilang maju satu meter.",
+    "key": "Tekan satu untuk daftar orang di dalam. Untuk drone: nol berhenti, sembilan mendarat, lima melihat.",
     "ask_unit": "{number} senti atau {number} meter?",
     "ask_distance": "Berapa jauh {way}?",
     "ask_direction": "{distance}, ke arah mana?",
@@ -50,22 +84,22 @@ TEXT = {
     "bye_silence": "Tidak ada suara, jadi saya tutup teleponnya. Silakan telepon lagi.",
     "still_there": "Masih di sana? Saya mendarat tiga puluh detik lagi.",
     "time_warning": "Sisa waktu panggilan tiga puluh detik.",
-    "full": "Semua drone latihan sedang dipakai. Silakan telepon lagi beberapa menit lagi.",
-    "cap": "Waktu terbang Halo Drone hari ini sudah habis. Silakan telepon lagi besok.",
+    "full": "Semua jalur latihan sedang dipakai. Silakan telepon lagi beberapa menit lagi.",
+    "cap": "Waktu latihan Halo hari ini sudah habis. Silakan telepon lagi besok.",
     "lost": "Sambungan terputus. Drone mendarat sendiri. Silakan telepon lagi.",
-    "thinking_slow": "Asisten saya sedang lambat. Perintah dasar tetap jalan, misalnya maju satu meter.",
+    "thinking_slow": "Asisten saya sedang lambat. Anda tetap bisa tanya siapa yang di dalam, atau bilang maju satu meter.",
     "not_allowed": "Itu di luar batas terbang saya.",
     "vision_down": "Gambar sudah saya ambil, tapi belum bisa saya jelaskan sekarang.",
     "vision_none": "Gambar sudah saya ambil, tapi layanan penglihatan belum dipasang.",
-    "cannot_judge": "Saya tidak bisa menilai apakah jalannya bisa dilewati.",
+    "cannot_judge": "Saya tidak bisa menilai apakah jalannya aman.",
     "training_description": "Deskripsi latihan.",
     "seen": "Saya melihat {things}.",
-    "seen_nothing": "Saya hanya melihat air banjir dan langit senja.",
-    "unclear": "Kedalaman airnya belum jelas.",
+    "seen_nothing": "Saya hanya melihat dinding rumah dan langit malam.",
+    "unclear": "Di balik asap dan di dalam rumah tidak terlihat.",
     "pin_ask": "Ketik PIN Anda, lalu tekan pagar.",
     "pin_wrong": "PIN salah.",
     "pin_locked": "PIN terlalu sering salah. Panggilan ini tetap mode latihan.",
-    "training_only": "Nomor ini hanya bisa menerbangkan drone latihan.",
+    "training_only": "Nomor ini hanya bisa memakai mode latihan.",
     "land_first": "Daratkan dronenya dulu.",
     "real_off": "PIN benar, tapi HP drone belum tersambung.",
     "real_busy": "Drone sungguhan sedang dipakai orang lain.",
@@ -95,15 +129,13 @@ FAILED = {
 FAILED_OTHER = "Langkah itu gagal, jadi rencananya saya hentikan."
 
 THINGS = {
-    "branch": "dahan besar di air",
-    "bridge": "jembatan kayu kecil dengan dua papan hilang",
-    "fence": "pagar bambu",
-    "house": "rumah yang kebanjiran",
-    "boat": "perahu kayu",
-    "pole": "tiang listrik miring",
-    "sandbags": "deretan karung pasir",
-    "banana": "pohon pisang",
-    "tent": "tenda posko",
+    "motorbikes": "motor yang diparkir",
+    "cart": "gerobak makanan",
+    "drums": "drum air",
+    "cables": "kabel yang menggantung rendah",
+    "fire": "rumah yang terbakar dengan asap tebal",
+    "post": "pos ronda",
+    "truck": "mobil damkar di jalan besar",
 }
 SIDES = {"left": "di kiri", "center": "di depan", "right": "di kanan"}
 
@@ -171,3 +203,33 @@ def seen(things) -> str:
         return TEXT["seen_nothing"]
     parts = [f"{THINGS[name]} {SIDES[side]}" for name, side in things]
     return TEXT["seen"].format(things=parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " dan " + parts[-1])
+
+
+# ---- rumah-rumah, untuk petugas ---------------------------------------------------------------------------
+
+NEEDS = {"cannot_walk": "tidak bisa jalan", "cannot_hear": "tidak bisa mendengar telepon"}
+ROOMS = {"upstairs": "di lantai atas"}
+
+
+def people(n: int) -> str:
+    return f"{number(n)} orang"
+
+
+def homes(n: int) -> str:
+    return f"{number(n).capitalize()} rumah"
+
+
+def home_report(e) -> str:
+    h, name = e.home, f"Rumah {number(e.home.n)}"
+    if e.status.value in ("help", "inside"):
+        who = people(e.inside) if e.inside else "ada orang"
+        text = f"{name}: {who} di dalam" + (f", {ROOMS.get(e.room, e.room)}" if e.room else "") + (", tidak bisa keluar sendiri." if e.status.value == "help" else ".")
+        return text + (" Pintunya dibuka ke arah luar." if h.door == "outward" else "")
+    if e.status.value == "no_answer":
+        need = f" dan {NEEDS[h.needs]}" if h.needs else ""
+        return f"{name} tidak menjawab. Penghuninya {people(h.people)}{need}."
+    if e.status.value == "out":
+        return f"{name} bilang semua sudah keluar."
+    if e.status.value == "away":
+        return f"{name} bilang tidak ada orang di rumah."
+    return f"{name}: masih saya telepon." if e.status.value == "calling" else f"{name}: belum ditelepon."

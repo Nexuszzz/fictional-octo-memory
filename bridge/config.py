@@ -29,6 +29,17 @@ class Config:
     drone_token: str = field(default="", repr=False)
     pin: str = field(default="", repr=False)
     callers: frozenset = field(default=frozenset(), repr=False)
+    # A real fire
+    alarm_token: str = field(default="", repr=False)
+    homes_file: str = field(default="", repr=False)
+    responders: frozenset = field(default=frozenset(), repr=False)
+    warden: str = field(default="", repr=False)
+    home_language: str = "id"
+    calls_per_second: float = 1.0
+    warden_wait: float = 20  # seconds for the warden to confirm an unconfirmed alarm
+    ring_seconds: int = 20
+    goodbye_pause: float = 6  # lets the last sentence finish before hanging up
+    patience: float = 1.0
     # AI
     llm_provider: str = ""
     llm_key: str = field(default="", repr=False)
@@ -57,6 +68,11 @@ class Config:
         return bool(self.llm_provider and self.llm_key)
 
     @property
+    def live_calls(self) -> bool:
+        """Real homes may be called: only with a list of homes, an alarm token and a number to call from."""
+        return all((self.homes_file, self.alarm_token, self.twilio_number, self.account_sid, self.api_key_sid, self.api_key_secret, self.public_url))
+
+    @property
     def browser_calls(self) -> bool:
         return all((self.account_sid, self.api_key_sid, self.api_key_secret, self.twiml_app_sid, self.public_url))
 
@@ -67,7 +83,14 @@ def load(env=None) -> Config:
     if provider not in ("", "gemini", "openai"):
         raise SystemExit("LLM_PROVIDER must be gemini or openai")
     key = get("GEMINI_API_KEY", "") if provider == "gemini" else get("OPENAI_API_KEY", "") if provider == "openai" else ""
-    callers = frozenset(re.sub(r"[^\d+]", "", c) for c in get("REAL_CALLERS", "").split(",") if c.strip())
+    def numbers(name: str) -> frozenset:
+        return frozenset(re.sub(r"[^\d+]", "", c) for c in get(name, "").split(",") if c.strip())
+
+    alarm = get("ALARM_TOKEN", "").strip()
+    if alarm and len(alarm) < 16:
+        raise SystemExit("ALARM_TOKEN must have at least 16 characters")
+    if get("HOME_LANGUAGE", "id") not in ("id", "en"):
+        raise SystemExit("HOME_LANGUAGE must be id or en")
     pin = get("REAL_PIN", "").strip()
     if pin and not re.fullmatch(r"\d{4,8}", pin):
         raise SystemExit("REAL_PIN must be 4 to 8 digits")
@@ -86,7 +109,13 @@ def load(env=None) -> Config:
         voice_id=get("VOICE_ID", "").strip(),
         drone_token=get("DRONE_TOKEN", "").strip(),
         pin=pin,
-        callers=callers,
+        callers=numbers("REAL_CALLERS"),
+        alarm_token=alarm,
+        homes_file=get("HOMES_FILE", "").strip(),
+        responders=numbers("RESPONDERS"),
+        warden=re.sub(r"[^\d+]", "", get("WARDEN", "")),
+        home_language=get("HOME_LANGUAGE", "id"),
+        calls_per_second=_number("CALLS_PER_SECOND", 1),
         llm_provider=provider,
         llm_key=key.strip(),
         llm_model=get("LLM_MODEL", "").strip(),

@@ -1,4 +1,4 @@
-"""Everything that outlives a single call: tickets, view codes, the daily budget and the one real drone."""
+"""Everything that outlives a single call: tickets, view codes, the daily budget, the one real drone and a real fire."""
 from __future__ import annotations
 
 import asyncio
@@ -15,14 +15,18 @@ from pathlib import Path
 from .brain import Brain
 from .call import Call
 from .config import Config
+from .dialer import Dialer, load_homes
 from .drone import AppDrone
+from .home_call import HomeCall
+from .incident import Incident
+from .line import Line
 
 
 class Hub:
     def __init__(self, cfg: Config, brain=None, now=time.monotonic):
         self.cfg, self.now = cfg, now
         self.brain = brain or (Brain(cfg) if cfg.ai else None)
-        self.calls: dict[str, Call] = {}
+        self.calls: dict[str, Line] = {}
         self.codes: dict[str, Call] = {}
         self.seats: dict[str, str] = {}  # seat of a browser caller -> call id
         self.app = AppDrone(cfg.app_timeout, now)
@@ -31,6 +35,12 @@ class Hub:
         self._pin_misses: dict[str, deque] = defaultdict(deque)
         self._day, self._used = self._today(), 0.0
         self._load_usage()
+        self.homes = load_homes(cfg.homes_file) if cfg.live_calls else []
+        self.dialer = Dialer(cfg) if self.homes else None
+        self.live: Incident | None = None
+        self._live_task: asyncio.Task | None = None
+        self._checking: asyncio.Task | None = None
+        self.verdict: bool | None = None  # what the warden said about the last unconfirmed alarm
 
     # ---- letting a call in -------------------------------------------------------------------------------
 
@@ -38,10 +48,11 @@ class Hub:
         """(ticket, "") or ("", reason). The ticket opens the WebSocket of this call, once."""
         now = self.now()
         self._tickets = {k: v for k, v in self._tickets.items() if v[2] > now}
-        if self.minutes_used() >= self.cfg.daily_minutes:
-            return "", "cap"
-        if len(self.calls) + len(self._tickets.keys() - self.calls.keys() - {sid}) >= self.cfg.max_calls:
-            return "", "full"
+        if not self._serves_fire(caller):  # training has limits; a real fire has none
+            if self.minutes_used() >= self.cfg.daily_minutes:
+                return "", "cap"
+            if len(self._training()) + len(self._tickets.keys() - self.calls.keys() - {sid}) >= self.cfg.max_calls:
+                return "", "full"
         ticket = secrets.token_urlsafe(24)
         self._tickets[sid] = (ticket, caller, now + self.cfg.ticket_seconds)
         if seat:
@@ -56,19 +67,72 @@ class Hub:
         known = self._tickets.pop(sid, None)
         if not known or known[2] <= self.now() or not hmac.compare_digest(known[0], ticket):
             return None
-        call = Call(self, sid, known[1], self.brain, self.now)
+        call = self._answer(sid, known[1])
         call.ticket = ticket
         self.calls[sid] = call
         return call
 
-    def forget(self, call: Call) -> None:
-        if self.calls.pop(call.sid, None):
+    def _answer(self, sid: str, caller: str) -> Line:
+        """Who is calling decides what the call is. Unknown numbers, and every browser, get training."""
+        if caller.startswith("home:"):  # we called them; the key was checked when Twilio asked for instructions
+            _, n, purpose = caller.split(":")
+            return HomeCall(self, sid, self._home(int(n)), purpose, self.now)
+        if self.homes and caller in self.cfg.responders and self.live:
+            return Call(self, sid, caller, self.brain, self.now, self.live)
+        home = next((h for h in self.homes if caller == h.phones[0]), None)
+        if home:
+            return HomeCall(self, sid, home, "resident" if self.live else "report", self.now)
+        return Call(self, sid, caller, self.brain, self.now)
+
+    def _home(self, n: int):
+        return next(h for h in self.homes if h.n == n)
+
+    def _serves_fire(self, caller: str) -> bool:
+        return bool(self.homes) and (caller.startswith("home:") or caller in self.cfg.responders and self.live is not None or any(caller == h.phones[0] for h in self.homes))
+
+    def _training(self) -> list[Call]:
+        return [c for c in self.calls.values() if isinstance(c, Call) and not c.live]
+
+    def forget(self, call: Line) -> None:
+        if self.calls.pop(call.sid, None) and isinstance(call, Call) and not call.live:
             self.minutes_used()
             self._used += self._minutes(call)
             self._save_usage()
         self.seats = {k: v for k, v in self.seats.items() if v != call.sid}
-        self.drop_code(call)
-        self.release_app(call)
+        if isinstance(call, Call):
+            self.drop_code(call)
+            self.release_app(call)
+
+    # ---- a real fire -------------------------------------------------------------------------------------
+
+    def start_live(self, fire: int, confirmed: bool) -> Incident | None:
+        """Call every home on the list. An alarm nobody has confirmed goes to the warden first, for a few seconds."""
+        if not self.homes or not any(h.n == fire for h in self.homes):
+            return None
+        if self.live and not self.live.closed:
+            return self.live  # one fire, one list: a second alarm changes nothing
+        if not confirmed and self.cfg.warden:
+            if not self._checking or self._checking.done():
+                self._checking = asyncio.create_task(self._ask_warden(fire))
+            return None
+        self.live = Incident(self.homes, fire, self.dialer, self.now, pace=1 / self.cfg.calls_per_second)
+        self._live_task = asyncio.create_task(self.live.run())
+        return self.live
+
+    async def _ask_warden(self, fire: int) -> None:
+        """Only a clear "false alarm" stops the calls. No answer, or no time, means: call everyone."""
+        self.verdict = None
+        ring = asyncio.create_task(self.dialer.ring(self.cfg.warden, fire, "warden"))
+        end = self.now() + self.cfg.warden_wait
+        while self.now() < end and not ring.done() and self.verdict is None:
+            await asyncio.sleep(0.1)
+        if self.verdict is not False:
+            self.start_live(fire, confirmed=True)
+
+    def end_live(self) -> None:
+        if self.live:
+            self.live.close()
+            self.live = None
 
     # ---- view codes --------------------------------------------------------------------------------------
 
@@ -87,7 +151,7 @@ class Hub:
     def watched(self, code: str = "", seat: str = "") -> Call | None:
         """The training call behind a view code. A call on the real drone has no code, so it is never found."""
         call = self.codes.get(code) if code else self.calls.get(self.seats.get(seat, ""))
-        return call if call and call.code and not call.real else None
+        return call if isinstance(call, Call) and call.code and not call.live and not call.real else None
 
     # ---- the real drone ----------------------------------------------------------------------------------
 
@@ -123,7 +187,7 @@ class Hub:
     def minutes_used(self) -> float:
         if self._day != self._today():
             self._day, self._used = self._today(), 0.0
-        return self._used + sum(self._minutes(c) for c in self.calls.values())
+        return self._used + sum(self._minutes(c) for c in self._training())
 
     def _load_usage(self) -> None:
         if self.cfg.usage_file:
@@ -145,7 +209,7 @@ class Hub:
 
     async def run(self) -> None:
         """The clock of every call. A slow call only delays itself."""
-        ticks: dict[Call, asyncio.Task] = {}
+        ticks: dict[Line, asyncio.Task] = {}
         while True:
             ticks = {c: t for c, t in ticks.items() if not t.done()}
             for call in self.calls.values():
@@ -154,7 +218,7 @@ class Hub:
             await asyncio.sleep(0.1)
 
     @staticmethod
-    async def _tick(call: Call) -> None:
+    async def _tick(call: Line) -> None:
         try:
             await call.tick()
         except Exception as error:
@@ -171,12 +235,16 @@ class Hub:
 
     async def close(self) -> None:
         """Server shutdown: put every drone on the ground first."""
-        for call in list(self.calls.values()):
+        self.end_live()
+        flights = [c for c in self.calls.values() if isinstance(c, Call)]
+        for call in flights:
             await call.finish("lost")
-        for call in list(self.calls.values()):
+        for call in flights:
             try:
                 await asyncio.wait_for(call.ended.wait(), 8)
             except asyncio.TimeoutError:
                 pass
+        if self.dialer:
+            await self.dialer.close()
         if self.brain and hasattr(self.brain, "close"):
             await self.brain.close()

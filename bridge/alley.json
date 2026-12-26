@@ -1,0 +1,55 @@
+{
+  "note": "The training alley. Shared by bridge/alley.py and web/src/scene. Centimeters from the drone's takeoff mat at the mouth of the alley: x to the right, y ahead. Every person here is made up.",
+  "name": "Gang Melati",
+  "radius": 500,
+  "fire": 7,
+  "you": 4,
+  "homes": [
+    { "n": 1, "x": -330, "y": 300, "people": 4 },
+    { "n": 2, "x": 330, "y": 300, "people": 3 },
+    { "n": 3, "x": -330, "y": 660, "people": 2 },
+    { "n": 4, "x": 330, "y": 660, "people": 4 },
+    { "n": 5, "x": -330, "y": 1020, "people": 5 },
+    { "n": 6, "x": 330, "y": 1020, "people": 2 },
+    { "n": 7, "x": -330, "y": 1380, "people": 3 },
+    { "n": 8, "x": 330, "y": 1380, "people": 2 },
+    { "n": 9, "x": -330, "y": 1740, "people": 1, "needs": "cannot_walk", "door": "outward" },
+    { "n": 10, "x": 330, "y": 1740, "people": 4 },
+    { "n": 11, "x": -330, "y": 2100, "people": 3 },
+    { "n": 12, "x": 330, "y": 2100, "people": 1, "needs": "cannot_hear" }
+  ],
+  "script": {
+    "7": [{ "after": 2.0, "is": "out" }],
+    "5": [{ "after": 4.0, "is": "out" }],
+    "9": [{ "after": 7.0, "is": "no_answer" }, { "after": 5.0, "is": "help", "inside": 1, "by": "neighbor" }],
+    "8": [{ "after": 3.5, "is": "out" }],
+    "11": [{ "after": 5.0, "is": "inside", "inside": 1, "room": "upstairs" }],
+    "12": [{ "after": 9.0, "is": "no_answer" }, { "after": 9.0, "is": "no_answer" }],
+    "10": [{ "after": 6.0, "is": "out" }],
+    "6": [{ "after": 4.5, "is": "away" }],
+    "3": [{ "after": 6.0, "is": "no_answer" }, { "after": 4.0, "is": "out" }],
+    "1": [{ "after": 5.0, "is": "out" }],
+    "2": [{ "after": 5.5, "is": "out" }]
+  },
+  "things": [
+    { "id": "motorbikes", "x": -92, "y": 170, "turn": 8 },
+    { "id": "cart", "x": 62, "y": 372, "turn": -14 },
+    { "id": "drums", "x": -98, "y": 520, "turn": 0 },
+    { "id": "cables", "x": 0, "y": 600, "turn": 0 },
+    { "id": "fire", "x": -150, "y": 1380, "turn": 0, "range": 1700 },
+    { "id": "post", "x": 330, "y": -150, "turn": -90 },
+    { "id": "truck", "x": -120, "y": -760, "turn": 90, "range": 1200 }
+  ],
+  "views": {
+    "width": 640,
+    "height": 480,
+    "fov": 56,
+    "headings": 8,
+    "eye": 85,
+    "points": [
+      [0, 0], [0, 100], [0, 200], [0, 300], [0, 400], [0, 500],
+      [0, -100], [0, -200], [0, -300], [0, -400],
+      [-200, -100], [200, -100], [-200, -300], [200, -300]
+    ]
+  }
+}

@@ -1,4 +1,5 @@
-"""One phone call: what is said, what is flown, and every way it can end with the drone on the ground.
+"""A training call, or a firefighter's call. It is played in two parts: first the caller is a resident whose
+neighbour's house burns, then the firefighter who asks who is still inside and can send a drone to look.
 
 The voice loop never waits for the drone or for a model. Stop and land are handled before anything else.
 """
@@ -6,42 +7,39 @@ from __future__ import annotations
 
 import asyncio
 import hmac
-import re
 import time
 
+from . import alley, guard
 from . import brain as ai
-from . import guard, lines_en, lines_id, parser, parser_en
 from .drone import Done, SimDrone
+from .incident import Incident, Status, neighbours, training_homes
+from .line import Line
 from .plan import MOVES, TURNS, Action, Kind, Plan, Verb
+from .resident import Resident
 
-LANGUAGES = {"en": (parser_en, lines_en), "id": (parser, lines_id)}
 STAY_AWAKE = 30  # seconds between a silence landing and hanging up
-_NUMBERS = re.compile(r"\+?\d[\d\s().-]{4,}\d")
 
 
-class Call:
-    def __init__(self, hub, sid: str, caller: str, brain=None, now=time.monotonic):
-        self.hub, self.cfg, self.sid, self.now = hub, hub.cfg, sid, now
+class Call(Line):
+    def __init__(self, hub, sid: str, caller: str, brain=None, now=time.monotonic, live: Incident | None = None):
+        super().__init__(hub, sid, now)
         self._caller = caller  # never leaves this object
         self.brain = brain
-        self.lang = "en"
+        self.live = live is not None  # a real fire: no sandbox, no view code, nothing on the website
+        self.incident = live or Incident(training_homes(), alley.ALLEY["fire"], neighbours(you=alley.ALLEY["you"]), now, self.cfg.sim_speed)
+        self.talk = None if live else Resident(self.incident, self.incident.entries[alley.ALLEY["you"]].home)
         self.drone = SimDrone(self.cfg.sim_speed)
-        self.code: str | None = hub.new_code(self)
-        self.started = self.last_input = now()
-        self.events: list[dict] = []
+        self.code: str | None = None if live else hub.new_code(self)
         self.history: list[str] = []
         self.question = None
-        self.ended = asyncio.Event()
-        self.ticket = ""
 
-        self._send = None
-        self._dropped_at: float | None = now()
+        self._calling: asyncio.Task | None = None
+        self._told: list[int] = []  # homes already read out, for "next"
+        self._closing: int | None = None  # the home that is about to be closed, waiting for a yes
         self._flight: asyncio.Task | None = None
         self._queued: tuple[Action, ...] | None = None
         self._cancel = asyncio.Event()
-        self._speech: asyncio.Task | None = None
         self._landing: asyncio.Task | None = None
-        self._ending: asyncio.Task | None = None
         self._sentence = 0
         self._stepping = False  # the drone is executing one move, turn or takeoff right now
         self._last_words = False  # the plan is flown; only the description is still being spoken
@@ -56,12 +54,8 @@ class Call:
     # ---- state -------------------------------------------------------------------------------------------
 
     @property
-    def parser(self):
-        return LANGUAGES[self.lang][0]
-
-    @property
-    def lines(self):
-        return LANGUAGES[self.lang][1]
+    def role(self) -> str:
+        return "resident" if self.talk and not self.talk.done else "firefighter"
 
     @property
     def real(self) -> bool:
@@ -80,78 +74,39 @@ class Call:
     def landing(self) -> bool:
         return self._landing is not None
 
-    def log(self, who: str, text: str) -> None:
-        """What the website shows. Long numbers are removed: nobody's phone number belongs on a screen."""
-        self.events.append({"id": len(self.events) + 1, "who": who, "text": _NUMBERS.sub("[number]", text)[:300]})
-
     def snapshot(self) -> dict:
         pose, moving = self.drone.live()
         return {
-            "mode": "training", "doing": self._doing, "thinking": self._thinking, "airborne": pose.airborne, "moving": moving or self.landing, "landing": self.landing,
+            "mode": "training", "role": self.role, "fire": self.incident.fire, "you": alley.ALLEY["you"], "homes": self.incident.public(),
+            "open": len(self.incident.open()), "doing": self._doing, "thinking": self._thinking, "airborne": pose.airborne, "moving": moving or self.landing, "landing": self.landing,
             "x": round(pose.x, 1), "y": round(pose.y, 1), "height": pose.height, "heading": pose.heading,
             "battery": pose.battery, "distance": round(pose.distance), "left": max(0, round(self._limit() - (self.now() - self.started))),
         }
 
-    # ---- speaking ----------------------------------------------------------------------------------------
+    # ---- the start ---------------------------------------------------------------------------------------
 
-    async def _emit(self, message: dict) -> None:
-        if self._send:
-            try:
-                await asyncio.wait_for(self._send(message), 2)
-            except Exception:  # the socket closed under us; the drop timer is already running
-                pass
-
-    async def say(self, key: str, lang: str = "", hold: bool = False, **values) -> None:
-        await self.speak(self.lines.TEXT[key].format(**values) if not lang else LANGUAGES[lang][1].TEXT[key].format(**values), lang, hold)
-
-    async def speak(self, text: str, lang: str = "", hold: bool = False) -> None:
-        """``hold`` keeps the next sentence from cutting this one off."""
-        self.log("drone", text)
-        message = {"type": "text", "token": text, "last": True, "preemptible": not hold}
-        if lang and lang != self.lang:
-            message["lang"] = LANGUAGES[lang][1].CODE
-        await self._emit(message)
-
-    def _hush(self) -> None:
-        """Cancel the model and what it is saying. The drone is not touched."""
-        if self._speech and self._speech is not asyncio.current_task():
-            self._speech.cancel()
-        self._speech = None
-
-    # ---- the phone line ----------------------------------------------------------------------------------
-
-    async def attach(self, send, again: bool = False) -> None:
-        self._send, self._dropped_at = send, None
-        self.last_input = self.now()
-        if again:
-            await self._emit(self._language_message())
-            await self.say("again")
-            return
+    async def greet(self) -> None:
+        if self.live:
+            return await self.say("b_ready", fire=self.incident.fire)
         await self.say("greeting", hold=True)
         if self.code:
             await self.say("greeting_code", hold=True, code=self.lines.digits(self.code))
-        await self.say("other_language", lang="id")
+        await self.say("other_language", lang="id", hold=True)
+        self._calling = asyncio.create_task(self.incident.run())
+        await self._first()
 
-    def detach(self, send) -> None:
-        """The WebSocket closed. Twilio may come back with a new one, so only the timer starts here."""
-        if self._send == send:
-            self._send, self._dropped_at = None, self.now()
-            self._hush()
-
-    async def receive(self, m: dict) -> None:
-        """One message from Twilio."""
-        kind = m.get("type")
-        if kind == "prompt":
-            await self.heard(str(m.get("voicePrompt", "")), bool(m.get("last", True)))
-        elif kind == "dtmf":
-            await self.key(str(m.get("digit", "")))
-        elif kind == "interrupt":
-            self._hush()  # background noise can cause this, so it never stops or moves the drone
+    async def _first(self) -> None:
+        await self.say("first", fire=self.incident.fire, you=self.talk.home.n)
 
     async def heard(self, text: str, last: bool = True) -> None:
         self.last_input = self.now()
         self._warned.discard("silence")
         if self._ending:
+            return
+        if self.role == "resident":
+            if last and text.strip():
+                self.log("caller", text.strip()[:400])
+                await self._as_resident(text.strip()[:400])
             return
         word = self.parser.urgent(text)
         if not last:  # still talking: only "stop" is worth acting on early
@@ -168,6 +123,8 @@ class Call:
         if word == "stop" and (self.flying or early):
             return None if early else await self.stop()
         self._hush()
+        if await self._about_homes(text):
+            return
         question, self.question = self.question, None
         plan = self.parser.answer(question, text) if question else None
         plan = plan or self.parser.parse(text)
@@ -180,26 +137,89 @@ class Call:
             return
         if self._pin is not None:  # only possible on the ground, so 0 and 9 are safe as PIN digits
             return await self._pin_key(digit)
+        if self.role == "resident":
+            if digit == "8" and self.talk.stage not in ("count", "inside_count"):
+                await self._switch()
+                return await self._first()
+            return await self._resident_says(self.talk.key(digit))
         if digit == "0":
             await self.stop()
         elif digit == "9":
             await self.land()
         elif digit == "5":
             await self.start((Action(Verb.LOOK),))
-        elif digit in "12" and digit:
-            await self._switch("id" if digit == "1" else "en")
+        elif digit == "1":
+            await self._list()
+        elif digit == "8":
+            self.question = None
+            await self._switch()
         elif digit == "*":
             await self._pin_start()
         else:
             await self.say("key")
 
-    def _language_message(self) -> dict:
-        return {"type": "language", "ttsLanguage": self.lines.CODE, "transcriptionLanguage": self.lines.CODE, "hints": self.lines.HINTS}
+    # ---- as a resident -----------------------------------------------------------------------------------
 
-    async def _switch(self, lang: str) -> None:
-        self.lang, self.question = lang, None
-        await self._emit(self._language_message())
-        await self.say("language")
+    async def _as_resident(self, text: str) -> None:
+        self._hush()
+        if self.talk.stage != "room" and self.words.resident(text).kind == "unknown" and self.brain:
+            self._speech = asyncio.create_task(self._understand(text))
+        else:
+            await self._resident_says(self.talk.hear(text, self.lang))
+
+    async def _understand(self, text: str) -> None:
+        inside = await ai.somebody_inside(self.brain, text, self.lines.NAME, self.cfg.llm_timeout)
+        await self._resident_says(self.talk.model_heard(inside))
+
+    async def _resident_says(self, lines) -> None:
+        for key, values in lines:
+            await self.say(key, hold=self.talk.done, **values)
+        if self.talk.done:
+            await self.say("role_change")
+
+    # ---- as a firefighter --------------------------------------------------------------------------------
+
+    async def _about_homes(self, text: str) -> bool:
+        """Questions about homes are answered from the list, word for word. The model never answers them."""
+        if self._closing is not None:
+            n, self._closing = self._closing, None
+            answer = self.words.resident(text).kind
+            if answer in ("yes", "out"):
+                self.incident.report(n, Status.OUT, by="firefighter")
+                self.log("closed", self.lines.home_report(self.incident.entries[n]))
+                await self.speak(f"{self.text('b_cleared', n=n)} {self._count()}")
+                return True
+            if answer in ("no", "inside"):
+                await self.say("b_kept", n=n)
+                return True
+        asked = self.words.firefighter(text)
+        if not asked:
+            return False
+        if asked.kind in ("home", "clear") and asked.home not in self.incident.entries:
+            await self.say("b_no_home", n=asked.home)
+        elif asked.kind == "clear":
+            self._closing = asked.home
+            await self.say("b_clear_ask", n=asked.home)
+        elif asked.kind == "home":
+            await self.speak(self.lines.home_report(self.incident.entries[asked.home]))
+        else:
+            await self._list(again=asked.kind == "next")
+        return True
+
+    def _count(self) -> str:
+        left = len(self.incident.open())
+        return self.text("b_open", homes=left) if left else self.text("b_none")
+
+    async def _list(self, again: bool = False) -> None:
+        """One home at a time, the most urgent first, so it can be written on a glove."""
+        if not again:
+            self._told = []
+        left = [e for e in self.incident.open() if e.home.n not in self._told]
+        if not left:
+            return await self.say("b_last" if self._told else "b_none")
+        self._told.append(left[0].home.n)
+        report = self.lines.home_report(left[0])
+        await self.speak(report if again else f"{self._count()} {report}" + (f" {self.text('b_next')}" if len(left) > 1 else ""))
 
     # ---- understanding -----------------------------------------------------------------------------------
 
@@ -253,28 +273,29 @@ class Call:
         situation = (f"height {pose.height} cm, {pose.distance:.0f} cm from the start, heading {pose.heading} degrees, battery {pose.battery}%"
                      if pose.airborne else f"on the ground, battery {pose.battery}%")
         stream = self.brain.decide(text, self.lines.NAME, situation, self.history[-6:])
-        actions, said = None, ""
+        actions, spoken = None, []
         self._thinking = True
+
+        async def words():
+            async for kind, value in stream:
+                if kind == "say":
+                    yield value
+
         try:
-            limit = self.cfg.llm_timeout
-            while True:
-                try:
-                    kind, value = await asyncio.wait_for(anext(stream), limit)
-                except StopAsyncIteration:
-                    break
-                limit = 6
-                if kind == "actions":
-                    actions = value
-                    if actions:
-                        break  # what will be flown is read back from the checked actions, not from the model's words
-                elif value:
-                    said += value
-                    await self._emit({"type": "text", "token": value, "last": False, "preemptible": True})
-        except (ai.BrainError, asyncio.TimeoutError):
-            if said:
-                await self._emit({"type": "text", "token": "", "last": True})
-                self.log("drone", said)
-            return await self.say("thinking_slow")
+            kind, value = await asyncio.wait_for(anext(stream), self.cfg.llm_timeout)
+            actions = value if kind == "actions" else None
+            if not actions:  # what will be flown is read back from the checked actions, not from the model's words
+                answer = ai.sentences(words())
+                while True:
+                    try:
+                        sentence = await asyncio.wait_for(anext(answer), 6)
+                    except StopAsyncIteration:
+                        break
+                    spoken.append(self._count() if ai.ABOUT_PEOPLE.search(sentence) or ai.JUDGING.search(sentence) else sentence)
+                    await self._emit({"type": "text", "token": spoken[-1] + " ", "last": False, "preemptible": True})
+        except (ai.BrainError, asyncio.TimeoutError, StopAsyncIteration):
+            if not spoken:
+                return await self.say("thinking_slow")
         finally:
             self._thinking = False
             await stream.aclose()
@@ -284,14 +305,14 @@ class Call:
                 return await self.say("not_allowed")
             self._remember(text, self.lines.actions(checked))
             return await self.start(checked, proposed=True)
-        if not said.strip():
+        if not spoken:
             return await self.say("not_understood")
         await self._emit({"type": "text", "token": "", "last": True})
-        self.log("drone", said)
-        self._remember(text, said)
+        self.log("halo", " ".join(spoken))
+        self._remember(text, " ".join(spoken))
 
     def _remember(self, heard: str, answer: str) -> None:
-        self.history += [f"Caller: {heard}", f"Drone: {answer}"]
+        self.history += [f"Firefighter: {heard}", f"Halo: {answer}"]
 
     # ---- flying ------------------------------------------------------------------------------------------
 
@@ -299,6 +320,8 @@ class Call:
         """Check a whole plan, say it, fly it. ``proposed``: it came from the model, so leave time to object."""
         if self.landing:
             return await self.say("landing_already")
+        if self.live and not self.real:
+            return await self.say("drone_locked")
         if self.flying and self._last_words:  # a new wish replaces the rest of a description
             flight = self._flight
             self._hush()
@@ -423,7 +446,7 @@ class Call:
                     spoken.append(self.lines.TEXT["cannot_judge"])
                     await self._emit({"type": "text", "token": spoken[-1], "last": False, "preemptible": True})
                 await self._emit({"type": "text", "token": "", "last": True})
-                self.log("drone", " ".join(spoken))
+                self.log("halo", " ".join(spoken))
                 self._remember("(picture)", " ".join(spoken))
                 return
         if self.real:
@@ -577,11 +600,10 @@ class Call:
             await self.land(landing)
         while self.landing:
             await asyncio.sleep(0.05)
-        self._hush()
-        self.log("drone", self.lines.TEXT[goodbye])
-        await self._emit({"type": "end", "handoffData": f'{{"say":"{goodbye}","lang":"{self.lang}"}}'})
-        self.hub.forget(self)
-        self.ended.set()
+        if self._calling:  # the training fire ends with the call; a real one goes on
+            self.incident.close()
+            self._calling.cancel()
+        await self.hang_up(goodbye)
 
     async def hung_up(self) -> None:
         """Twilio says that the call is over: no need to wait for the grace period."""
