@@ -170,7 +170,7 @@ class Brain:
         self.vision_model = cfg.vision_model or self.model
         self.small = cfg.llm_provider == "local"
         self.eyes = not self.small or bool(cfg.vision_url)  # a small ear may be blind, and then nobody pretends to see
-        self.places: tuple[str, ...] = ()  # of the village, for warming up
+        self.villages: tuple[tuple[str, ...], ...] = ((),)  # the places of each village, for warming up
         self._stream = {"gemini": self._gemini, "openai": self._openai}.get(cfg.llm_provider, self._local)
 
     async def close(self):
@@ -210,10 +210,10 @@ class Brain:
     async def warm(self) -> None:
         """A small model reads its long instructions once, so that the first caller does not wait for that."""
         if self.small:
-            for kind, t in ((kind, t) for kind in ("resident", "crew") for t in (lines_en, lines_id)):
+            for places, kind, t in ((v, kind, t) for v in self.villages for kind in ("resident", "crew") for t in (lines_en, lines_id)):
                 for _ in range(150):  # it may still be loading, or being downloaded
                     try:
-                        await self.listen(kind, "hello", "Hello?", t.NAME, {p: t.place(p) for p in self.places})
+                        await self.listen(kind, "hello", "Hello?", t.NAME, {p: t.place(p) for p in places})
                         break
                     except BrainError:
                         await asyncio.sleep(2)

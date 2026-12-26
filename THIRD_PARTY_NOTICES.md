@@ -45,10 +45,43 @@ The Apache License 2.0 is in `tello/src/main/assets/licenses/Apache-2.0.txt`.
 |---|---|
 | React, React DOM | MIT |
 | three.js | MIT |
-| @react-three/fiber | MIT |
 | Twilio Voice JavaScript SDK | Apache 2.0 |
 | M PLUS Rounded 1c, The M+ FONTS Project Authors, via Fontsource (also in the Android app) | SIL Open Font License 1.1 |
 
-The village, the people, the fire, the drone model and the 96 training pictures in `bridge/views` are original and made by the code in `web/src/scene`. Every person and home in training mode is made up.
+The people, the fire, the drone model and the 96 training pictures in `bridge/views` are made by the code in `web/src/real`. Every person in training mode is made up.
 
 "Tello" and "Ryze" are names of their owners. Halo is not affiliated with Ryze Tech, DJI, Google, OpenAI or Twilio.
+
+## The real places
+
+Buildings, roads, the railway, rivers and canals in `web/public/sites` come from [Overture Maps](https://overturemaps.org) (release 2026-12-16), which contains data from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors. This derived database is available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). `scripts/make-site.py` makes it again from the original.
+
+The colours of the ground, the roofs and the trees come from Sentinel-2 pictures of July 2026. Contains modified Copernicus Sentinel data 2026, processed by ESA and served by Element 84 on AWS.
+
+## Gedung Sate Under Attack
+
+The noise, the roof tiles, the puffs of smoke, the ray-marched clouds, the contact shadows and the film print in `scripts/look/draw.js` and `web/src/real` are adapted from [Gedung Sate Under Attack](https://github.com/novrand/gedung-sate-under-attack) by novrand.
+
+```
+MIT License
+
+Copyright (c) 2026 novrand
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

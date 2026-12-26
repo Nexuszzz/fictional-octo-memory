@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { FieldMap, Height, Tape } from "./instruments";
 import type { Ask, Link } from "./link";
 import { FieldView } from "./scene";
+import { isPlace, placeNow } from "../places";
 import { Sticks } from "./Sticks";
 
 const ASKS: [string, string, string][] = [["turn_left", "\u21b6", "turn left"], ["forward", "\u2191", "go forward"], ["turn_right", "\u21b7", "turn right"], ["left", "\u2190", "go left"], ["hold", "\u25a0", "hold still"], ["right", "\u2192", "go right"], ["up", "\u2912", "go up"], ["back", "\u2193", "go back"], ["down", "\u2913", "go down"]];
@@ -14,7 +15,7 @@ const stamp = () => new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-");
 
 /** One screen for both: the pilot of a training drone, and whoever watches a drone from far away. */
 export function Cockpit({ link }: { link: Link }) {
-  const v = useSyncExternalStore(link.subscribe, link.read), pilot = v.role === "pilot", real = v.kind === "real", s = v.state, up = s.airborne ?? false;
+  const v = useSyncExternalStore(link.subscribe, link.read), pilot = v.role === "pilot", real = v.kind === "real", s = v.state, up = s.airborne ?? false, [mine0] = useState(placeNow), place = isPlace(s.site) ? s.site : mine0;
   const canvas = useRef<HTMLCanvasElement>(null), small = useRef<HTMLDivElement>(null), view = useRef<FieldView | null>(null), recorder = useRef<MediaRecorder | null>(null);
   const [outside, setOutside] = useState(false), [grid, setGrid] = useState(false), [recording, setRecording] = useState(false), [broken, setBroken] = useState(false), [copied, setCopied] = useState(false), [ratio, setRatio] = useState(4 / 3);
   const calm = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
@@ -35,7 +36,8 @@ export function Cockpit({ link }: { link: Link }) {
       return () => { link.onPicture = null; };
     }
     let frame = 0;
-    try { view.current = new FieldView(c, () => small.current, calm); } catch { setBroken(true); return; }
+    const open = new FieldView(c, () => small.current, calm, place); view.current = open;
+    open.ready.catch(() => setBroken(true));
     const draw = () => {
       const now = performance.now(), state = link.view.state;
       if (state.phase === "ground" && link.trail.length > 1) { link.trail = []; view.current?.clear(); }
@@ -44,7 +46,7 @@ export function Cockpit({ link }: { link: Link }) {
     };
     frame = requestAnimationFrame(draw);
     return () => { cancelAnimationFrame(frame); view.current?.dispose(); view.current = null; };
-  }, [link, real, calm]);
+  }, [link, real, calm, place]);
   useEffect(() => { if (view.current) view.current.outside = outside; }, [outside]);
 
   const photo = async () => {
@@ -85,7 +87,7 @@ export function Cockpit({ link }: { link: Link }) {
   };
   const [mine, setMine] = useState<Ask[]>([]);
   const mark = (a: Ask) => { setMine((m) => [...m.slice(-2), a]); setTimeout(() => setMine((m) => m.filter((q) => q !== a)), 3200); };
-  const place = (a: Ask) => ({ left: `${(0.5 + (a.x! - 0.5) / (canvas.current ? wide() : 1)) * 100}%`, top: `${a.y! * 100}%` });
+  const spot = (a: Ask) => ({ left: `${(0.5 + (a.x! - 0.5) / (canvas.current ? wide() : 1)) * 100}%`, top: `${a.y! * 100}%` });
   const newest = v.asks[v.asks.length - 1];
 
   const old = real && (v.picture === null || v.picture > 2 || !v.online), code = `${v.code.slice(0, 3)} ${v.code.slice(3)}`;
@@ -98,7 +100,7 @@ export function Cockpit({ link }: { link: Link }) {
           <canvas ref={canvas} key={real ? "pictures" : "field"} className="eye" onClick={point} aria-label={pilot ? "The drone's camera" : "The drone's camera. Tap to show the pilot a spot."} />
           {grid && <div className="grid3" aria-hidden="true" />}
           {!outside && <div className="cross" aria-hidden="true" />}
-          {(pilot ? (newest?.what === "point" ? [newest] : []) : mine).map((a) => <i key={a.id} className="spot" style={place(a)} />)}
+          {(pilot ? (newest?.what === "point" ? [newest] : []) : mine).map((a) => <i key={a.id} className="spot" style={spot(a)} />)}
         </div>
         {old && <p className="stale" role="status">{!v.online ? "The operator lost the network. Waiting for them." : v.picture === null ? "Waiting for the first picture\u2026" : `The last picture is ${Math.round(v.picture)} seconds old.`}</p>}
         {broken && <p className="stale">This browser cannot draw the 3D field.</p>}
@@ -118,7 +120,7 @@ export function Cockpit({ link }: { link: Link }) {
         </div>
       </header>
 
-      {!real && <FieldMap state={s} trail={link.trail} />}
+      {!real && <FieldMap place={place} state={s} trail={link.trail} />}
       <Height height={s.height ?? 0} limit={s.limit} />
       {!real && <div ref={small} className="small" role="button" tabIndex={0} aria-label="Swap the two pictures" onClick={() => setOutside(!outside)} onKeyDown={(e) => e.key === "Enter" && setOutside(!outside)}><span>{outside ? "Drone's eye" : "From behind"}</span></div>}
       <p className="note" role="status">{(s.limit && LIMIT[s.limit]) || (s.phase && PHASE[s.phase]) || v.note}</p>

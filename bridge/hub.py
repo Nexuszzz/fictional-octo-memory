@@ -18,6 +18,7 @@ from .config import Config
 from .dialer import Dialer, load_village
 from .drone import AppDrone
 from .incident import Incident
+from .land import SITES, site
 from .line import Line
 from .person_call import PersonCall
 
@@ -71,6 +72,7 @@ class Hub:
         self.village = load_village(cfg.village_file) if cfg.live_calls else None
         self.dialer = Dialer(cfg) if self.village else None
         self.live: Incident | None = None
+        self.site = site(cfg.training_site)  # where trainings take place unless the website asks for another place
         self._live_task: asyncio.Task | None = None
 
     # ---- letting a call in -------------------------------------------------------------------------------
@@ -130,11 +132,11 @@ class Hub:
         """Training by phone: this is what costs money."""
         return [c for c in self.calls.values() if isinstance(c, Call) and not c.live and not c.typed]
 
-    def open_typed(self) -> Call | None:
-        """Training on the website without a phone. The same server code, only typed instead of spoken."""
+    def open_typed(self, place: str | None = None) -> Call | None:
+        """Training on the website without a phone. The same server code, only typed instead of spoken. ``place`` is one of land.SITES."""
         if sum(1 for c in self.calls.values() if isinstance(c, Call) and c.typed) >= self.cfg.max_typed:
             return None
-        call = Call(self, "web-" + secrets.token_hex(8), "", WebBrain(self) if self.brain else None, self.now, typed=True)
+        call = Call(self, "web-" + secrets.token_hex(8), "", WebBrain(self) if self.brain else None, self.now, typed=True, site=SITES.get(place or ""))
         self.calls[call.sid] = call
         return call
 

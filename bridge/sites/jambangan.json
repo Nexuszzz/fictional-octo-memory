@@ -1,0 +1,88 @@
+{
+  "note": "A training at a real place. scripts/make-site.py builds the land from open maps and a satellite picture; bridge/land.py and web/src/real read this file. Centimeters from the drone's takeoff mat, one of them stands for 15 on the ground: x is east, y is north. The map is real. The people, the calls and the fire are made up.", "id": "jambangan", "name": "Jambangan, Sidoarjo",
+  "grows": "cane",
+  "first": "first_cane",
+  "radius": 500,
+  "scale": 15,
+  "you": 4,
+  "need": {"people": 4, "pumps": 1},
+  "crew": [
+    {"name": "Joko", "away": 8, "pump": true},
+    {"name": "Sari", "away": 11},
+    {"name": "Agus", "away": 9},
+    {"name": "Budi", "away": 14, "pump": true},
+    {"name": "Rina", "away": 13},
+    {"name": "Dewi", "away": 16},
+    {"name": "Tono", "away": 18, "pump": true}
+  ],
+  "alarm": 2,
+  "views": {
+    "width": 640,
+    "height": 480,
+    "fov": 56,
+    "headings": 8,
+    "eye": 85,
+    "points": [[0, 0], [0, 200], [150, 200], [-150, 200], [150, 350], [0, -150]]
+  },
+  "wind_from": 150,
+  "fire": [223, 388],
+  "homes": [
+    {"n": 1, "x": -2919, "y": 892, "faces": 90},
+    {"n": 2, "x": -841, "y": 91, "faces": 70},
+    {"n": 3, "x": -423, "y": 1891, "faces": 180},
+    {"n": 4, "x": 193, "y": 1845, "faces": 180},
+    {"n": 5, "x": 1346, "y": 2193, "faces": 200},
+    {"n": 6, "x": 4553, "y": 1080, "faces": 270},
+    {"n": 7, "x": 4274, "y": -508, "faces": 280},
+    {"n": 8, "x": 2997, "y": -1125, "faces": 320},
+    {"n": 9, "x": 1821, "y": -1025, "faces": 330}
+  ],
+  "places": [
+    {"id": "estate", "x": -107, "y": 2172},
+    {"id": "crossing", "x": 999, "y": 1726},
+    {"id": "mosque", "x": 1842, "y": 2890},
+    {"id": "river", "x": 262, "y": -756},
+    {"id": "warehouse", "x": -1581, "y": 194},
+    {"id": "post", "x": -70, "y": -40}
+  ],
+  "nodes": [
+    {"id": 1, "x": -900, "y": 900},
+    {"id": 2, "x": 330, "y": 470},
+    {"id": 3, "x": 1500, "y": 400},
+    {"id": 4, "x": 2900, "y": 700}
+  ],
+  "arrive": [
+    [-190, -330], [-14, -160], [0, -30]
+  ],
+  "script": {
+    "homes": {
+      "1": [{"after": 8, "is": "no_answer"}, {"after": 6, "is": "sees", "toward": 90}],
+      "2": [{"after": 5, "is": "sees", "toward": 90}],
+      "3": [{"after": 6, "is": "sees", "toward": "river"}],
+      "4": [{"after": 6, "is": "sees", "toward": 180}],
+      "5": [{"after": 7, "is": "sees", "toward": 225}],
+      "6": [{"after": 6, "is": "clear"}],
+      "7": [{"after": 9, "is": "no_answer"}, {"after": 7, "is": "sees", "toward": 270}],
+      "8": [{"after": 6, "is": "smells"}],
+      "9": [{"after": 7, "is": "sees", "toward": 315}]
+    },
+    "crew": {
+      "Joko": {"after": 6, "is": "coming"},
+      "Sari": {"after": 7, "is": "coming"},
+      "Agus": {"after": 9, "is": "no_answer"},
+      "Budi": {"after": 6, "is": "cannot"},
+      "Rina": {"after": 7, "is": "coming"},
+      "Dewi": {"after": 6, "is": "coming"},
+      "Tono": {"after": 6, "is": "coming"}
+    }
+  },
+  "things": [
+    {"id": "flames", "x": 223, "y": 388},
+    {"id": "burnt", "x": 190, "y": 330},
+    {"id": "cane", "x": -90, "y": 320},
+    {"id": "cane", "x": 420, "y": 80},
+    {"id": "rail", "x": 60, "y": 1716, "range": 1500},
+    {"id": "engine", "x": -23, "y": -95},
+    {"id": "post", "x": -70, "y": -40}
+  ]
+}

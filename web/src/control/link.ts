@@ -3,7 +3,7 @@ import { Track } from "../live";
 /** What the server says about the drone. A real drone sends less: it does not know where it is. */
 export type State = {
   airborne?: boolean; phase?: "ground" | "rising" | "flying" | "home" | "landing"; x?: number; y?: number; height?: number; heading?: number;
-  battery?: number; speed?: number; distance?: number; mode?: string; limit?: string; why?: string; fps?: number;
+  battery?: number; speed?: number; distance?: number; mode?: string; site?: string; limit?: string; why?: string; fps?: number;
   /** Seconds from the operator's phone to this screen, measured with every picture. */
   delay?: number;
 };
@@ -31,7 +31,7 @@ export class Link {
   read = () => this.view;
   private set(change: Partial<View>) { this.view = { ...this.view, ...change }; this.listeners.forEach((f) => f()); }
 
-  fly() { this.open("/fly", { ...EMPTY, status: "joining", role: "pilot" }); }
+  fly(place: string) { this.open(`/fly?site=${place}`, { ...EMPTY, status: "joining", role: "pilot" }); }
   watch(code: string) { this.open("/view", { ...EMPTY, status: "joining", role: "viewer", code }, { code }); }
   leave() { const s = this.socket; this.socket = null; s?.close(); this.view = EMPTY; this.set({}); }
   sticks(side: number, ahead: number, turn: number, lift: number) { this.send({ type: "sticks", side, ahead, turn, lift }); }

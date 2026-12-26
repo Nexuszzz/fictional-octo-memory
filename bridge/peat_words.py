@@ -67,8 +67,12 @@ ID = {
 # How people call the places of the training village. A real village adds its own words in its private file.
 PLACES = {
     "en": {"palms": r"palm(?: ?oil)?s?(?: trees| block| plantation| field)?", "tree": r"(?:old |big )?tree", "mosque": r"mosque", "tower": r"(?:water )?tower", "pump_house": r"pump ?house|pump station",
-           "post": r"(?:fire )?post", "bridge": r"bridge"},
-    "id": {"palms": r"(?:kebun )?sawit", "tree": r"pohon(?: tua| besar)?", "mosque": r"mas?jid|mus?hol+a", "tower": r"menara(?: air)?|tandon", "pump_house": r"rumah pompa", "post": r"pos(?: api)?", "bridge": r"jembatan"},
+           "post": r"(?:fire )?post", "bridge": r"bridge",
+           "estate": r"(?:housing )?estate|housing complex", "crossing": r"(?:railway |rail |train |level )?crossing", "river": r"river(?:side|bank)?", "warehouse": r"warehouse|storehouse",
+           "farm": r"farm ?(?:house|hut)?", "forest": r"forest|woods", "canal": r"canal|ditch"},
+    "id": {"palms": r"(?:kebun )?sawit", "tree": r"pohon(?: tua| besar)?", "mosque": r"mas?jid|mus?hol+a", "tower": r"menara(?: air)?|tandon", "pump_house": r"rumah pompa", "post": r"pos(?: api)?", "bridge": r"jembatan",
+           "estate": r"perumahan|kompleks|perum", "crossing": r"perlintasan(?: kereta)?|palang pintu|palang kereta", "river": r"sungai|kali", "warehouse": r"gudang", "farm": r"rumah kebun|gubuk|pondok",
+           "forest": r"hutan(?: gelam)?", "canal": r"kanal|parit|saluran"},
 }
 COMPASS = {
     "en": ((r"north ?east", 45), (r"south ?east", 135), (r"south ?west", 225), (r"north ?west", 315), (r"north", 0), (r"east", 90), (r"south", 180), (r"west", 270)),

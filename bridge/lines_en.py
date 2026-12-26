@@ -6,13 +6,15 @@ from .plan import Action, Verb, merge
 
 CODE = "en-US"
 NAME = "English"
-HINTS = "smoke,I smell smoke,no smoke,behind the old tree,mosque,water tower,pump house,palm block,bridge,north,south,east,west,where is the fire,who is coming,tell the crew,false alarm,take off,land,stop,forward,back,left,right,turn left,turn right,meters,what do you see,view code,Halo"
+HINTS = "smoke,I smell smoke,no smoke,behind the old tree,mosque,water tower,pump house,palm block,bridge,railway crossing,housing estate,river,warehouse,canal,forest,farm house,north,south,east,west,where is the fire,who is coming,tell the crew,false alarm,take off,land,stop,forward,back,left,right,turn left,turn right,meters,what do you see,view code,Halo"
 
 TEXT = {
     "first": "A sensor in the peat reports heat. You live in house {you}, and there is smoke behind the old tree. Can you see smoke from your home?",
     "drill": "This is only a drill.",
-    "first_live": "This is Halo, your peat fire line. A sensor reports heat in the peat. Can you see smoke from your home? Press one for yes, two for no.",
-    "first_crew": "This is Halo. The peat is burning near the {place}. Can you come and help? Press one for yes, two for no.",
+    "first_cane": "A sensor in the sugarcane reports heat. You live in house {you}, in the housing estate, and there is smoke in the south, behind the railway. Can you see smoke from your home?",
+    "first_peat": "A sensor in the peat reports heat. You live in house {you}, at the edge of the village, and there is smoke in the south. Can you see smoke from your home?",
+    "first_live": "This is Halo, your fire line. A sensor reports heat in the field. Can you see smoke from your home? Press one for yes, two for no.",
+    "first_crew": "This is Halo. The field is burning near the {place}. Can you come and help? Press one for yes, two for no.",
     "first_message": "This is Halo, with a message from your crew leader. {said}",
     "message_again": "Press one if you have understood.",
     "message_thanks": "Thank you.",
@@ -27,12 +29,12 @@ TEXT = {
     "a_where": "I do not know yet, that is why I ask the homes around it.",
     "a_other": "I can only talk about the fire.",
     "a_meet": "Meet at the fire post, your crew leader will tell you the rest.",
-    "a_wait": "Nobody goes onto the peat before the crew leader says so.",
+    "a_wait": "Nobody goes into the field before the crew leader says so.",
     "b_tell_how": "Say it like this: tell the crew to bring masks.",
     "w_smoke_again": "Press one if you see smoke, two if you do not.",
     "w_smell": "Can you smell smoke?",
     "w_smell_again": "Press one if you smell smoke, two if you do not.",
-    "w_way": "Which way is it? Name a place, such as the old tree or the mosque.",
+    "w_way": "Which way is it? Name a place or a direction, such as the bridge or the south.",
     "w_way_again": "Use the keys like a compass: two is north, six is east, eight is south, four is west.",
     "w_close": "Is it close to your house?",
     "w_close_again": "Press one if it is close to your house, two if it is not.",
@@ -169,6 +171,10 @@ THINGS = {
     "tree": "the old tree",
     "pump": "a water pump",
     "post": "the fire post",
+    "engine": "a fire engine",
+    "cane": "sugarcane",
+    "rail": "the railway",
+    "forest": "a forest",
 }
 SIDES = {"left": "on the left", "center": "ahead", "right": "on the right"}
 AND, ALL_OVER = " and ", "all over the picture"
@@ -240,7 +246,8 @@ def seen(things) -> str:
 
 # ---- the fire and the crew -------------------------------------------------------------------------------
 
-PLACES = {"tree": "old tree", "mosque": "mosque", "tower": "water tower", "palms": "palm block", "pump_house": "pump house", "post": "fire post", "bridge": "bridge"}
+PLACES = {"tree": "old tree", "mosque": "mosque", "tower": "water tower", "palms": "palm block", "pump_house": "pump house", "post": "fire post", "bridge": "bridge",
+          "estate": "housing estate", "crossing": "railway crossing", "river": "river", "warehouse": "warehouse", "farm": "farm house", "forest": "gelam forest", "canal": "canal"}
 COMPASS = {"north": "north", "north_east": "north east", "east": "east", "south_east": "south east", "south": "south", "south_west": "south west", "west": "west", "north_west": "north west"}
 
 

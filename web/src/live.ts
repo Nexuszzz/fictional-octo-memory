@@ -3,7 +3,7 @@
 export type Drone = {
   airborne: boolean; moving: boolean; landing: boolean; thinking: boolean; doing: string;
   x: number; y: number; height: number; heading: number; battery: number; distance: number; left: number;
-  role: "resident" | "leader"; you: number; peat: Peat;
+  role: "resident" | "leader"; you: number; site?: string; peat: Peat;
 };
 export type HomeStatus = "waiting" | "calling" | "no_answer" | "sees" | "smells" | "clear";
 export type CrewStatus = "waiting" | "calling" | "no_answer" | "coming" | "cannot";
@@ -60,7 +60,7 @@ export class Live {
   /** Watch a phone call, by its code or by the seat of a call from this browser. */
   join(ask: { code: string } | { seat: string }) { this.open("/watch", JSON.stringify(ask)); }
   /** Train without a phone: the same server, typed instead of spoken. */
-  type() { this.open("/type"); }
+  type(place: string) { this.open(`/type?site=${place}`); }
   say(text: string) { this.send({ type: "say", text }); }
   key(digit: string) { this.send({ type: "key", digit }); }
   land() { this.send({ type: "land" }); }

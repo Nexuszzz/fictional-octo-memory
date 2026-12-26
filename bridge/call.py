@@ -14,7 +14,6 @@ from . import brain as ai
 from .drone import Done, SimDrone
 from .hearing import Interview
 from .incident import Incident
-from .land import LAND
 from .locate import compass
 from .peat_words import WORDS, Asked
 from .plan import MOVES, TURNS, Action, Kind, Plan, Verb
@@ -25,7 +24,7 @@ STAY_AWAKE = 30  # seconds between a silence landing and hanging up
 
 
 class Call(Interview):
-    def __init__(self, hub, sid: str, caller: str, brain=None, now=time.monotonic, live: Incident | None = None, typed: bool = False):
+    def __init__(self, hub, sid: str, caller: str, brain=None, now=time.monotonic, live: Incident | None = None, typed: bool = False, site: dict | None = None):
         super().__init__(hub, sid, now)
         self.typed = typed  # on the website, without a phone
         self.watchers = 0
@@ -33,10 +32,11 @@ class Call(Interview):
         self._caller = caller  # never leaves this object
         self.brain = brain
         self.live = live is not None  # a real fire: no sandbox, no view code, nothing on the website
-        self.incident = live or Incident(village(), neighbours(LAND["you"]), LAND["alarm"], now=now, speed=self.cfg.sim_speed, minute=self.cfg.training_minute)
+        self.site = site or hub.site  # where the training takes place
+        self.incident = live or Incident(village(self.site), neighbours(self.site["you"], land=self.site), self.site["alarm"], now=now, speed=self.cfg.sim_speed, minute=self.cfg.training_minute)
         self.incident.listeners.append(self._news)
-        self.talk = None if live else Witness(self.incident, self.incident.homes[LAND["you"]])
-        self.drone = SimDrone(self.cfg.sim_speed)
+        self.talk = None if live else Witness(self.incident, self.incident.homes[self.site["you"]])
+        self.drone = SimDrone(self.cfg.sim_speed, site=self.site)
         self.code: str | None = None if live or typed else hub.new_code(self)
         self.history: list[str] = []
         self.question = None
@@ -86,7 +86,7 @@ class Call(Interview):
     def snapshot(self) -> dict:
         pose, moving = self.drone.live()
         return {
-            "mode": "training", "role": self.role, "you": LAND["you"], "peat": self.incident.public(), "doing": self._doing, "thinking": self._thinking, "airborne": pose.airborne, "moving": moving or self.landing, "landing": self.landing,
+            "mode": "training", "role": self.role, "you": self.site["you"], "site": self.site.get("id", ""), "peat": self.incident.public(), "doing": self._doing, "thinking": self._thinking, "airborne": pose.airborne, "moving": moving or self.landing, "landing": self.landing,
             "x": round(pose.x, 1), "y": round(pose.y, 1), "height": pose.height, "heading": pose.heading,
             "battery": pose.battery, "distance": round(pose.distance), "left": max(0, round(self._limit() - (self.now() - self.started))),
         }
@@ -107,7 +107,7 @@ class Call(Interview):
         await self._first()
 
     async def _first(self) -> None:
-        await self.say("first", you=LAND["you"])
+        await self.say(self.site.get("first", "first"), you=self.site["you"])
 
     async def heard(self, text: str, last: bool = True) -> None:
         self.last_input = self.now()

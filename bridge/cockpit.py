@@ -19,8 +19,8 @@ MARGIN = 6.0
 
 
 class Pilot:
-    def __init__(self, now=time.monotonic):
-        self.now = now
+    def __init__(self, now=time.monotonic, site: dict = land.LAND):
+        self.now, self.site = now, site
         self.x = self.y = self.height = 0.0
         self.heading = 0.0
         self.battery = 100.0
@@ -110,9 +110,9 @@ class Pilot:
 
     def snapshot(self) -> dict:
         return {
-            "airborne": self.airborne, "phase": self.phase, "x": round(self.x, 1), "y": round(self.y, 1), "height": round(self.height, 1), "heading": round(self.heading, 1),
+            "site": self.site.get("id", ""), "airborne": self.airborne, "phase": self.phase, "x": round(self.x, 1), "y": round(self.y, 1), "height": round(self.height, 1), "heading": round(self.heading, 1),
             "battery": round(self.battery), "speed": round(math.hypot(self._v[0], self._v[1])), "distance": round(math.hypot(self.x, self.y)), "mode": self.speed, "limit": self.limit, "why": self.why,
         }
 
     def sees(self) -> list[tuple[str, str]]:
-        return land.visible(self.x, self.y, self.heading)
+        return land.visible(self.x, self.y, self.heading, self.site)

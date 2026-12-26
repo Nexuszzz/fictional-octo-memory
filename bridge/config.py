@@ -5,6 +5,8 @@ import os
 import re
 from dataclasses import dataclass, field
 
+from .land import SITES
+
 
 def _number(name: str, default: float) -> float:
     try:
@@ -45,6 +47,7 @@ class Config:
     max_typed: int = 20  # training without a phone, on the website: no phone bill
     web_ai_per_day: int = 400  # requests to the model from all of them together
     # AI
+    training_site: str = ""  # one of land.SITES; empty is the small made-up village of the tests
     llm_provider: str = ""
     llm_key: str = field(default="", repr=False)
     llm_url: str = "http://127.0.0.1:8081"  # local: where llama.cpp listens
@@ -103,6 +106,9 @@ def load(env=None) -> Config:
         raise SystemExit("ADMIN_PASSWORD must have at least 12 characters")
     if get("VILLAGE_LANGUAGE", "id") not in ("id", "en"):
         raise SystemExit("VILLAGE_LANGUAGE must be id or en")
+    site = get("TRAINING_SITE", "kalampangan").strip()
+    if site not in SITES:
+        raise SystemExit("TRAINING_SITE must be one of " + ", ".join(SITES))
     pin = get("REAL_PIN", "").strip()
     if pin and not re.fullmatch(r"\d{4,8}", pin):
         raise SystemExit("REAL_PIN must be 4 to 8 digits")
@@ -129,6 +135,7 @@ def load(env=None) -> Config:
         admin_password=password,
         language=get("VILLAGE_LANGUAGE", "id"),
         calls_per_second=_number("CALLS_PER_SECOND", 1),
+        training_site=site,
         llm_provider=provider,
         llm_key=key.strip(),
         llm_url=(get("LLM_URL", "").strip() or "http://127.0.0.1:8081").rstrip("/"),

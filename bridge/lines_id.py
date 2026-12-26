@@ -6,12 +6,14 @@ from .plan import Action, Verb, merge
 
 CODE = "id-ID"
 NAME = "Indonesian"
-HINTS = "asap,bau asap,tidak ada asap,di belakang pohon tua,masjid,menara air,rumah pompa,kebun sawit,jembatan,utara,selatan,timur,barat,di mana apinya,siapa yang datang,bilang ke regu,alarm palsu,lepas landas,mendarat,berhenti,maju,mundur,kiri,kanan,naik,turun,belok kiri,belok kanan,meter,apa yang kamu lihat,kode,Halo"
+HINTS = "asap,bau asap,tidak ada asap,di belakang pohon tua,masjid,menara air,rumah pompa,kebun sawit,jembatan,perlintasan kereta,perumahan,sungai,gudang,kanal,hutan,rumah kebun,utara,selatan,timur,barat,di mana apinya,siapa yang datang,bilang ke regu,alarm palsu,lepas landas,mendarat,berhenti,maju,mundur,kiri,kanan,naik,turun,belok kiri,belok kanan,meter,apa yang kamu lihat,kode,Halo"
 
 TEXT = {
     "first": "Sensor di lahan gambut melaporkan panas. Anda di rumah {you}, dan ada asap di belakang pohon tua. Apa Anda melihat asap dari rumah?",
     "drill": "Ini hanya latihan.",
-    "first_live": "Ini Halo, jalur siaga api gambut. Sensor melaporkan panas di lahan. Apa Anda melihat asap dari rumah? Tekan satu untuk ya, dua untuk tidak.",
+    "first_cane": "Sensor di kebun tebu melaporkan panas. Anda di rumah {you}, di perumahan, dan ada asap di selatan, di seberang rel. Apa Anda melihat asap dari rumah?",
+    "first_peat": "Sensor di lahan gambut melaporkan panas. Anda di rumah {you}, di tepi desa, dan ada asap di selatan. Apa Anda melihat asap dari rumah?",
+    "first_live": "Ini Halo, jalur siaga api. Sensor melaporkan panas di lahan. Apa Anda melihat asap dari rumah? Tekan satu untuk ya, dua untuk tidak.",
     "first_crew": "Ini Halo. Gambut terbakar di dekat {place}. Bisa datang membantu? Tekan satu untuk ya, dua untuk tidak.",
     "first_message": "Ini Halo, ada pesan dari ketua regu. {said}",
     "message_again": "Tekan satu kalau sudah paham.",
@@ -27,12 +29,12 @@ TEXT = {
     "a_where": "Saya belum tahu, karena itu saya bertanya ke rumah di sekitarnya.",
     "a_other": "Saya hanya bisa bicara soal apinya.",
     "a_meet": "Kumpul di pos api, ketua regu akan menjelaskan sisanya.",
-    "a_wait": "Tidak ada yang masuk ke lahan gambut sebelum ketua regu mengizinkan.",
+    "a_wait": "Tidak ada yang masuk ke lahan sebelum ketua regu mengizinkan.",
     "b_tell_how": "Katakan begini: bilang ke regu, bawa masker.",
     "w_smoke_again": "Tekan satu kalau Anda melihat asap, dua kalau tidak.",
     "w_smell": "Apa Anda mencium bau asap?",
     "w_smell_again": "Tekan satu kalau tercium bau asap, dua kalau tidak.",
-    "w_way": "Ke arah mana? Sebut satu tempat, misalnya pohon tua atau masjid.",
+    "w_way": "Ke arah mana? Sebut satu tempat atau arah, misalnya jembatan atau selatan.",
     "w_way_again": "Pakai tombol seperti kompas: dua utara, enam timur, delapan selatan, empat barat.",
     "w_close": "Apa dekat dengan rumah Anda?",
     "w_close_again": "Tekan satu kalau dekat rumah Anda, dua kalau tidak.",
@@ -165,6 +167,10 @@ THINGS = {
     "tree": "pohon tua",
     "pump": "pompa air",
     "post": "pos api",
+    "engine": "mobil damkar",
+    "cane": "tebu",
+    "rail": "rel kereta",
+    "forest": "hutan",
 }
 SIDES = {"left": "di kiri", "center": "di depan", "right": "di kanan"}
 AND, ALL_OVER = " dan ", "di seluruh gambar"
@@ -238,7 +244,8 @@ def seen(things) -> str:
 
 # ---- api dan regu ----------------------------------------------------------------------------------------
 
-PLACES = {"tree": "pohon tua", "mosque": "masjid", "tower": "menara air", "palms": "kebun sawit", "pump_house": "rumah pompa", "post": "pos api", "bridge": "jembatan"}
+PLACES = {"tree": "pohon tua", "mosque": "masjid", "tower": "menara air", "palms": "kebun sawit", "pump_house": "rumah pompa", "post": "pos api", "bridge": "jembatan",
+          "estate": "perumahan", "crossing": "perlintasan kereta", "river": "sungai", "warehouse": "gudang", "farm": "rumah kebun", "forest": "hutan gelam", "canal": "kanal"}
 COMPASS = {"north": "utara", "north_east": "timur laut", "east": "timur", "south_east": "tenggara", "south": "selatan", "south_west": "barat daya", "west": "barat", "north_west": "barat laut"}
 
 

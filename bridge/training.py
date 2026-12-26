@@ -1,4 +1,4 @@
-"""The made-up people of the training village. They answer, or do not, as land.json says."""
+"""The made-up people of a training. They answer, or do not, as the file of the place says."""
 from __future__ import annotations
 
 import asyncio
@@ -9,20 +9,20 @@ from .land import LAND
 METERS = LAND["scale"] / 100  # one centimeter of the drone's world, in meters of the village
 
 
-def village() -> Village:
+def village(land: dict = LAND) -> Village:
     at = lambda p: (p["x"] * METERS, p["y"] * METERS)  # noqa: E731
     return Village(
-        [Home(h["n"], *at(h), h["faces"]) for h in LAND["homes"]],
-        [Helper(c["name"], c["away"], c.get("pump", False)) for c in LAND["crew"]],
-        {p["id"]: at(p) for p in LAND["places"]}, {n["id"]: at(n) for n in LAND["nodes"]}, LAND["wind_from"], LAND["need"]["people"], LAND["need"]["pumps"])
+        [Home(h["n"], *at(h), h["faces"]) for h in land["homes"]],
+        [Helper(c["name"], c["away"], c.get("pump", False)) for c in land["crew"]],
+        {p["id"]: at(p) for p in land["places"]}, {n["id"]: at(n) for n in land["nodes"]}, land["wind_from"], land["need"]["people"], land["need"]["pumps"])
 
 
 def way(toward: str | float | None) -> Way | None:
     return None if toward is None else Way("place" if isinstance(toward, str) else "compass", toward)
 
 
-def neighbours(you: int | None = None, script: dict | None = None):
-    script = script or LAND["script"]
+def neighbours(you: int | None = None, script: dict | None = None, land: dict = LAND):
+    script = script or land["script"]
 
     async def ring(incident: Incident, who: Home | Helper, purpose: str, attempt: int) -> None:
         if purpose == "message":

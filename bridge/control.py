@@ -18,7 +18,7 @@ from collections import Counter, deque
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
-from . import lines_en
+from . import land, lines_en
 from .cockpit import Pilot
 from .config import Config
 from .rooms import ASK_PAUSE, MAX_VIEWERS, Room, Rooms
@@ -70,7 +70,7 @@ def add_control_room(app: FastAPI, cfg: Config, visitor, same_site, limiter) -> 
             return await ws.close()
         flights.add(who)
         in_the_air[who] += 1
-        pilot, until = Pilot(), time.monotonic() + cfg.fly_seconds
+        pilot, until = Pilot(site=land.SITES.get(ws.query_params.get("site") or "") or land.site(cfg.training_site)), time.monotonic() + cfg.fly_seconds
 
         async def move() -> None:
             before = time.monotonic()

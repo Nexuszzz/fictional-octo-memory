@@ -63,3 +63,5 @@ dl { display: grid; gap: 5px; margin-top: auto; border-top: 1px solid var(--line
   .post header { flex-wrap: wrap; gap: 8px; padding: 12px 0 2px; } h1 { font-size: 0; gap: 0; } .which { order: 5; width: 100%; } .which button { flex: 1; } .modes a { padding: 11px 11px 10px; font-size: 14.5px; }
   .field { border-radius: 20px; } .map { bottom: 44px; height: calc(100% - 44px); } .estimate { left: 0; right: 0; bottom: 0; max-width: none; height: 46px; padding: 0 14px; border-radius: 0; background: var(--panel); display: flex; align-items: center; gap: 11px; } .estimate p:first-child { font-size: 0; gap: 0; } .estimate b { font-size: 25px; line-height: 1; white-space: nowrap; } .estimate b::after { content: " ha"; font-size: 15px; letter-spacing: 0; } .near { font-size: 14px; margin: 0; line-height: 1.2; } form .picks { margin: 0 -16px; padding: 0 16px; } h2 { font-size: 23px; }
 }
+.earth { opacity: 0.62; filter: saturate(0.75) brightness(0.8); }
+.map .credit { font-size: calc(var(--u) * 1.5); text-anchor: end; opacity: 0.85; }

@@ -27,8 +27,8 @@ class SimDrone:
 
     real = False
 
-    def __init__(self, speed: float = 1.0, now=time.monotonic):
-        self.now, self.speed = now, speed
+    def __init__(self, speed: float = 1.0, now=time.monotonic, site: dict = land.LAND):
+        self.now, self.speed, self.site = now, speed, site
         self.pose = Pose(battery=100)
         self.received: list[str] = []
         self._from = self._to = self.pose
@@ -83,7 +83,7 @@ class SimDrone:
             return await self._do_land()
         if command == "look":
             pose = self.live()[0]
-            return Done(True, jpeg=land.picture(pose.x, pose.y, pose.heading))
+            return Done(True, jpeg=land.picture(pose.x, pose.y, pose.heading, self.site))
         why = guard.check(command, self.live()[0])
         if why != "ok":
             return Done(False, why)
@@ -120,7 +120,7 @@ class SimDrone:
 
     def describe(self) -> list[tuple[str, str]]:
         pose = self.live()[0]
-        return land.visible(pose.x, pose.y, pose.heading)
+        return land.visible(pose.x, pose.y, pose.heading, self.site)
 
 
 class AppDrone:

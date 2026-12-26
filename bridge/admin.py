@@ -25,7 +25,7 @@ from . import lines_en
 from .brain import BrainError
 from .hub import Hub, WebBrain
 from .incident import Incident
-from .land import LAND
+from .land import SITES
 from .person_call import PersonCall
 from .training import neighbours, village
 
@@ -40,9 +40,10 @@ def masked(phone: str) -> str:
 class Desk:
     """One open desk. ``real`` works on the village that everybody shares, training on a village of its own."""
 
-    def __init__(self, hub: Hub, real: bool, now=time.monotonic):
+    def __init__(self, hub: Hub, real: bool, site: dict | None = None, now=time.monotonic):
         self.hub, self.real, self.now = hub, real, now
-        self.own = None if real else village()
+        self.site = site or hub.site
+        self.own = None if real else village(self.site)
         self.brain = hub.brain if real else WebBrain(hub) if hub.brain else None
         self._incident: Incident | None = None
         self._task: asyncio.Task | None = None
@@ -94,7 +95,7 @@ class Desk:
             return
         self.close()
         cfg = self.hub.cfg
-        self._incident = Incident(self.own, neighbours(), node, confirmed, self.now, cfg.sim_speed, minute=cfg.training_minute)
+        self._incident = Incident(self.own, neighbours(land=self.site), node, confirmed, self.now, cfg.sim_speed, minute=cfg.training_minute)
         self._task = asyncio.create_task(self._incident.run())
 
     def _end(self) -> None:
@@ -122,7 +123,7 @@ class Desk:
         v = self.village
         phones = lambda who: [masked(p) for p in who.phones]
         return {
-            "type": "village", "real": self.real, "name": "Your village" if self.real else LAND["name"], "box": v.box,
+            "type": "village", "real": self.real, "name": "Your village" if self.real else self.site["name"], "site": "" if self.real else self.site.get("id", ""), "box": v.box,
             "homes": [{"n": h.n, "x": h.x, "y": h.y, "faces": h.faces, "phones": phones(h)} for h in v.homes],
             "crew": [{"name": c.name, "away": c.away, "pump": c.pump, "phones": phones(c)} for c in v.crew],
             "places": [{"id": p, "name": lines_en.place(p), "x": x, "y": y} for p, (x, y) in v.places.items()],
@@ -232,7 +233,7 @@ def add_admin(app: FastAPI, hub: Hub, visitor, same_site, limiter) -> Door:
                 return await ws.close()
             if not real:
                 trying.add(visitor(ws))
-            d = Desk(hub, real)
+            d = Desk(hub, real, SITES.get(str(hello.get("site", ""))) if isinstance(hello, dict) else None)
             desks.add(d)
             await ws.send_json(d.place())
 

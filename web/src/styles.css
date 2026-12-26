@@ -15,8 +15,8 @@ button:disabled { cursor: default; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .app { position: relative; height: 100%; overflow: hidden; }
-.stage { position: absolute; inset: 0; background: #262a6b; }
-.stage canvas { display: block; touch-action: none; }
+.stage { position: absolute; inset: 0; background: #07131c; }
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .flat { position: absolute; inset: 84px var(--gap) auto auto; width: min(320px, 44vw); text-align: right; color: #c9d6e4; }
 
 header { position: absolute; z-index: 3; top: max(var(--gap), env(safe-area-inset-top)); left: var(--gap); right: var(--gap); display: flex; align-items: center; gap: 12px; pointer-events: none; }
@@ -33,10 +33,14 @@ h1 img { border-radius: 10px; }
 .modes a { color: var(--muted); font-weight: 700; font-size: 15px; line-height: 1; padding: 13px 16px 12px; border-radius: 10px; text-decoration: none; } .modes a:hover { color: var(--text); } .modes a[aria-current] { background: var(--text); color: var(--ground); }
 .story { position: absolute; inset: 0; z-index: 2; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; outline: 0; } .story::-webkit-scrollbar { display: none; }
 .story section { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 20px; padding: 100px var(--edge) 60px; --edge: clamp(20px, 6vw, 104px); }
-.story :is(h2, h3) { font-weight: 900; line-height: 0.98; letter-spacing: -0.025em; text-wrap: balance; paint-order: stroke fill; -webkit-text-stroke: 0.16em var(--ground); stroke-linejoin: round; }
+.story :is(h2, h3) { font-weight: 900; line-height: 0.98; letter-spacing: -0.025em; text-wrap: balance; text-shadow: 0 0.03em 0.32em rgb(6 10 17 / 0.55); }
+/* the picture is darkened where one reads, so that every word stands out against sky and smoke */
+.app:not(.watching) .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgb(6 10 17 / 0.82), rgb(6 10 17 / 0.56) 30%, transparent 62%), linear-gradient(0deg, rgb(6 10 17 / 0.5), transparent 26%); }
 .story h2 { font-size: clamp(66px, 11.5vw, 178px); margin-left: -0.03em; } .story h2 em { font-style: normal; color: var(--amber); }
 .story h3 { font-size: clamp(42px, 6.2vw, 92px); max-width: 9.5em; }
-.story section > p { font-size: clamp(18px, 1.75vw, 25px); font-weight: 700; line-height: 1.42; max-width: 23em; paint-order: stroke fill; -webkit-text-stroke: 0.34em var(--ground); stroke-linejoin: round; text-wrap: pretty; }
+.story section > p { font-size: clamp(18px, 1.75vw, 25px); font-weight: 700; line-height: 1.42; max-width: 23em; text-shadow: 0 0.05em 0.7em rgb(6 10 17 / 0.8); text-wrap: pretty; }
+.story .where { font-size: 16px; line-height: 1.45; font-weight: 700; color: #d5e0ea; max-width: 34em; } .where a { color: inherit; }
+.building { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(300px, 70vw); height: 6px; border-radius: 3px; background: var(--line); } .building i { display: block; height: 100%; border-radius: 3px; background: var(--cyan); transition: width 0.3s; } .building span { position: absolute; left: 0; right: 0; top: 18px; text-align: center; font-weight: 700; color: #c6d3e0; }
 .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .ways :is(.go, .plain), .roles a.go { flex: none; min-height: 58px; padding: 0 26px; font-size: 19px; }
 .go { background: var(--cyan); color: var(--ground); font-weight: 900; border-radius: 14px; padding: 0 14px; } .go:disabled { background: var(--line); color: var(--muted); }
@@ -79,7 +83,8 @@ h4 { font-size: clamp(23px, 2vw, 30px); font-weight: 900; line-height: 1.1; lett
 .chips { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
 .chips div { position: absolute; top: 0; left: 0; visibility: hidden; display: flex; align-items: center; gap: 4px; min-width: 36px; height: 36px; justify-content: center; padding: 0 9px; background: var(--mark); color: var(--on); border: 3px solid var(--ground); border-radius: 12px; font-size: 18px; line-height: 1; }
 .chips .sees { height: 42px; font-size: 21px; } .chips .waiting { opacity: 0.8; }
-.chips q { quotes: none; position: absolute; left: 50%; bottom: calc(100% + 11px); translate: -50% 0; background: var(--text); color: var(--ground); font-weight: 900; font-size: 16px; line-height: 1; white-space: nowrap; padding: 10px 14px 9px; border-radius: 14px; border: 3px solid var(--ground); animation: voice 4.2s both; } .chips q::after { content: ""; position: absolute; left: 50%; top: 100%; translate: -50% 0; border: 7px solid transparent; border-top-color: var(--text); }
+.chips q { quotes: none; position: absolute; left: 50%; bottom: calc(100% + 11px); translate: -50% 0; background: var(--text); color: var(--ground); font-weight: 900; font-size: 16px; line-height: 1; white-space: nowrap; padding: 10px 14px 9px; border-radius: 14px; border: 3px solid var(--ground); animation: voice 4.2s both; } .chips .edge q { display: none; }
+.chips q::after { content: ""; position: absolute; left: 50%; top: 100%; translate: -50% 0; border: 7px solid transparent; border-top-color: var(--text); }
 .path { position: absolute; z-index: 3; top: max(var(--gap), env(safe-area-inset-top)); left: 50%; translate: -50% 0; list-style: none; padding: 0; display: flex; gap: 6px; } .path li { background: var(--panel); color: var(--muted); font-weight: 700; font-size: 14px; line-height: 1; padding: 10px 13px 9px; border-radius: 9px; white-space: nowrap; } .path .done { background: var(--mint); color: var(--ground); font-weight: 900; }
 .area { position: absolute; z-index: 1; top: 0; left: 0; visibility: hidden; pointer-events: none; font-weight: 900; font-size: 19px; line-height: 1; white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: 6px var(--ground); font-variant-numeric: tabular-nums; }
 .area.sure { font-size: 26px; }
@@ -139,10 +144,12 @@ dd i { font-style: normal; font-size: 13px; font-weight: 700; color: var(--muted
   .desk, .typing .subtitles { left: calc(236px + 2 * var(--gap)); right: var(--gap); }
   .typing .pip { bottom: calc(var(--gap) + 270px); } .typing .actions:has(.land) { bottom: calc(var(--gap) + 124px); } .typing:has(.land) .subtitles { bottom: 560px; }
 }
-@media (max-width: 1240px) { .path { top: calc(max(var(--gap), env(safe-area-inset-top)) + 58px); left: auto; right: var(--gap); translate: none; } }
+@media (max-width: 1420px) { .path { top: calc(max(var(--gap), env(safe-area-inset-top)) + 58px); left: auto; right: var(--gap); translate: none; } }
 @media (max-width: 1000px) { .roles { grid-template-columns: 1fr 1fr; } .roles article:first-child { grid-column: 1 / -1; } }
 @media (max-width: 760px) {
   body { font-size: 15.5px; }
+  .app:not(.watching) .stage::after { background: linear-gradient(0deg, rgb(6 10 17 / 0.9), rgb(6 10 17 / 0.66) 42%, transparent 74%), linear-gradient(180deg, rgb(6 10 17 / 0.5), transparent 16%); }
+  .app header > .places { order: 9; } .story .where { font-size: 14.5px; }
   .modes a { padding: 11px 11px 10px; font-size: 14.5px; } header:has(.modes) h1 { font-size: 0; gap: 0; }
   .story section { justify-content: flex-end; padding: 0 20px 34px; gap: 14px; } .story h2 { font-size: clamp(62px, 20vw, 92px); } .story h3 { font-size: clamp(38px, 11vw, 54px); padding-right: 24px; } .story section > p { font-size: 17.5px; padding-right: 22px; }
   .title .ways :is(.go, .plain) { flex: 1 1 100%; } .title .number { flex: 1 1 100%; font-size: 34px; }

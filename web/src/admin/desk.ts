@@ -2,7 +2,7 @@ import type { Peat } from "../live";
 
 export type Place = { id: string; name: string; x: number; y: number };
 export type Village = {
-  real: boolean; name: string; box: [number, number, number, number]; homes: { n: number; x: number; y: number; faces: number; phones: string[] }[];
+  real: boolean; name: string; site?: string; box: [number, number, number, number]; homes: { n: number; x: number; y: number; faces: number; phones: string[] }[];
   crew: { name: string; away: number; pump: boolean; phones: string[] }[]; places: Place[]; nodes: { id: number; x: number; y: number }[];
 };
 export type Note = { at: number; what: string; who?: string; status?: string; toward?: number | null; place?: string | null; close?: boolean; by?: string; minutes?: number | null; pump?: boolean; people?: number; hectares?: number; text?: string; node?: number | null; confirmed?: boolean; time?: number };
@@ -24,13 +24,13 @@ export class Desk {
   read = () => this.view;
   private set(change: Partial<View>) { this.view = { ...this.view, ...change }; this.listeners.forEach((f) => f()); }
 
-  open(real: boolean) {
+  open(real: boolean, place: string) {
     this.close();
     this.view = EMPTY;
     this.set({});
     const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/desk`);
     this.socket = socket;
-    socket.onopen = () => socket.send(JSON.stringify({ mode: real ? "real" : "training" }));
+    socket.onopen = () => socket.send(JSON.stringify({ mode: real ? "real" : "training", site: place }));
     socket.onmessage = (e) => { if (this.socket === socket) this.hear(JSON.parse(e.data as string)); };
     socket.onclose = () => { if (this.socket === socket && this.view.status !== "locked" && this.view.status !== "wait") this.set({ status: "lost" }); };
   }

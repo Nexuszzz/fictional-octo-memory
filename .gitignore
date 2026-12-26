@@ -38,3 +38,4 @@ usage.json
 village.json
 
 models/
+.site-cache/

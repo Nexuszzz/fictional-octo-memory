@@ -1,4 +1,4 @@
-import data from "../../../bridge/land.json";
+import { LANDS, type PlaceId } from "../places";
 import type { State } from "./link";
 
 const NAMES: Record<number, string> = { 0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW" };
@@ -26,15 +26,15 @@ export function Height({ height, limit }: { height: number; limit?: string }) {
 }
 
 /** Seen from above, north up: the five-meter circle, the way flown, the drone. */
-export function FieldMap({ state, trail }: { state: State; trail: [number, number][] }) {
+export function FieldMap({ place, state, trail }: { place: PlaceId; state: State; trail: [number, number][] }) {
   const p = (x: number, y: number) => `${100 + x * 0.17},${100 - y * 0.17}`, [dx, dy] = p(state.x ?? 0, state.y ?? 0).split(",");
-  const mark = (id: string) => data.things.find((t) => t.id === id)!;
+  const fires = LANDS[place].things.filter((t) => t.id === "flames" || t.id === "holes");
   return (
     <svg className={`map ${state.limit === "edge" ? "held" : ""}`} viewBox="0 0 200 200" role="img" aria-label={`${((state.distance ?? 0) / 100).toFixed(1)} meters from the start`}>
       <circle cx="100" cy="100" r="98" className="ground" />
       <circle cx="100" cy="100" r="42" className="grid" /><circle cx="100" cy="100" r="85" className="edge" />
       <path d="M100 6l5 9h-10z" className="north" />
-      {["holes", "flames"].map((id) => { const t = mark(id), [x, y] = p(t.x, t.y).split(","); return <circle key={id} cx={x} cy={y} r="7" className="fire" />; })}
+      {fires.map((t) => { const [x, y] = p(t.x, t.y).split(","); return <circle key={t.id} cx={x} cy={y} r="7" className="fire" />; })}
       <path d="M94 94h12v12h-12z" className="start" />
       {trail.length > 1 && <polyline points={trail.map(([x, y]) => p(x, y)).join(" ")} />}
       <g transform={`translate(${dx} ${dy}) rotate(${state.heading ?? 0})`}><path d="M0 0L-26-46A53 53 0 0 1 26-46Z" className="sight" /><path d="M0-10L8 8 0 4-8 8Z" className="drone" /></g>

@@ -1,34 +1,32 @@
-// Paints every picture of the training field into bridge/views. Run: npm run views
-// Needs Playwright with Chromium. With arguments "x,y,heading[,eye[,fov[,tilt]]]" it writes single test shots to $OUT instead.
-import { mkdir, rm, writeFile } from "node:fs/promises";
+// Paints every picture that the training drone can take into bridge/views/PLACE. Run: npm run views [-- jambangan]
+// Needs Playwright with Chromium.
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 
-const { chromium } = createRequire(import.meta.url)("playwright");
-const web = join(dirname(fileURLToPath(import.meta.url)), "..");
-const { views } = JSON.parse(await (await import("node:fs/promises")).readFile(join(web, "../bridge/land.json"), "utf8"));
-const singles = process.argv.slice(2).map((s) => s.split(",").map(Number));
-const out = singles.length ? process.env.OUT : join(web, "../bridge/views");
-const shots = singles.length ? singles : views.points.flatMap(([x, y]) => Array.from({ length: views.headings }, (_, i) => [x, y, (i * 360) / views.headings]));
-
-const server = await createServer({ root: web, server: { port: 5199 }, logLevel: "error" });
+const { chromium } = createRequire(import.meta.url)("playwright"), web = join(dirname(fileURLToPath(import.meta.url)), "..");
+const places = process.argv[2] ? [process.argv[2]] : ["kalampangan", "jambangan"], port = 5300 + Math.floor(Math.random() * 400);
+const server = await createServer({ root: web, server: { port, hmr: false }, logLevel: "error" });
 await server.listen();
-const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-const page = await browser.newPage({ viewport: { width: views.width, height: views.height } });
-page.on("console", (m) => m.type() === "error" && console.error(m.text()));
-page.on("pageerror", (e) => console.error(e.message));
-await page.goto("http://localhost:5199/render.html");
-await page.waitForFunction(() => window.shot, null, { timeout: 60000 });
-if (!singles.length) await rm(out, { recursive: true, force: true });
-await mkdir(out, { recursive: true });
-let bytes = 0;
-for (const [x, y, heading, eye, fov, tilt] of shots) {
-  const data = Buffer.from((await page.evaluate((a) => window.shot(...a), [x, y, heading, eye, fov, tilt])).split(",")[1], "base64");
-  bytes += data.length;
-  await writeFile(join(out, `${x}_${y}_${heading}.jpg`), data);
-}
-console.log(`${shots.length} pictures, ${Math.round(bytes / 1024)} KB`);
+const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+await Promise.all(places.map(async (place) => {
+  const { views } = JSON.parse(await readFile(join(web, `../bridge/sites/${place}.json`), "utf8")), out = join(web, "../bridge/views", place);
+  const page = await browser.newPage({ viewport: { width: views.width, height: views.height } });
+  page.on("pageerror", (e) => console.error(e.message));
+  await page.goto(`http://localhost:${port}/render.html`);
+  await page.waitForFunction(() => window.ready, null, { timeout: 60000 });
+  await page.evaluate((p) => window.ready(p), place);
+  await rm(out, { recursive: true, force: true });
+  await mkdir(out, { recursive: true });
+  let bytes = 0, n = 0;
+  for (const [x, y] of views.points) for (let i = 0; i < views.headings; i++, n++) {
+    const heading = (i * 360) / views.headings, data = Buffer.from((await page.evaluate((a) => window.shot(...a), [x, y, heading])).split(",")[1], "base64");
+    bytes += data.length;
+    await writeFile(join(out, `${x}_${y}_${heading}.jpg`), data);
+  }
+  console.log(place, n, "pictures,", Math.round(bytes / 1024), "KB");
+}));
 await browser.close();
 await server.close();

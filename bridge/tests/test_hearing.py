@@ -114,7 +114,7 @@ async def test_a_key_wins_over_a_slow_model():
         await p.say(LONG)
         await p.press("1")
         await p.quiet()
-        assert p.spoken == "Which way is it? Name a place, such as the old tree or the mosque."
+        assert p.spoken == "Which way is it? Name a place or a direction, such as the bridge or the south."
 
 
 @pytest.mark.parametrize("brain", [FakeBrain(), FakeBrain(heard=Heard("sees"), delay=5)])

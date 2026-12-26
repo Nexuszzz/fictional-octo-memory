@@ -1,60 +1,76 @@
 import * as THREE from "three";
 import type { Peat, Pose } from "./live";
-import film from "./story.json";
+import type { PlaceId } from "./places";
+import jambangan from "./story-jambangan.json";
+import kalampangan from "./story-kalampangan.json";
 
 /** The front page is one alarm, told by scrolling. What happens was recorded from the server (scripts/record-story.py); here it only gets its cameras. */
-type Shot = { until: number; wide: [V, V]; tall: [V, V]; chips: boolean };
 type V = [number, number, number];
-export type Moment = { peat: Peat; pose: Pose; up: boolean; eye: THREE.Vector3; look: THREE.Vector3; chips: boolean; area: boolean };
+type View = { eye: V; look: V; fov: number; drift?: V };
+type Shot = { until: number; wide: View; tall: View; chips: boolean; area: boolean };
+export type Moment = { peat: Peat; pose: Pose; up: boolean; eye: THREE.Vector3; look: THREE.Vector3; fov: number; chips: boolean; area: boolean; marks: boolean };
+type Film = { t: number; peat: Peat }[];
+const FILMS = { kalampangan, jambangan } as unknown as Record<PlaceId, Film>, END = 104;
 
-const MOMENTS = film as unknown as { t: number; peat: Peat }[], END = 104, OVER: [V, V] = [[1.5, 27, 29], [0, 0, -16.5]], HIGH: [V, V] = [[0, 108, 21], [0, 0, -16.5]];
-/** One per chapter: until when the film plays, and where the camera stands and looks. */
-const SHOTS: Shot[] = [
-  { until: END, wide: OVER, tall: HIGH, chips: true },
-  { until: 0, wide: [[5.6, 1.5, 0.4], [1.9, 0.9, -5.2]], tall: [[4.4, 2.6, 5.2], [1.7, 0.9, -5.2]], chips: false }, // the sensor, close to the ground
-  { until: 8.2, wide: [[-7.5, 3.0, -33.6], [-1.2, 1.9, -46]], tall: [[-5.5, 4.0, -32], [-3.2, 3.2, -46]], chips: true }, // from the field, the homes in a row
-  { until: 22, wide: [[0, 70, -8], [0, 0, -20.6]], tall: [[0, 116, -5], [0, 0, -20.6]], chips: true }, // from above, where lines are lines
-  { until: END, wide: [[1.5, 1.5, 6.9], [-1.3, 1.0, 2.0]], tall: [[1.2, 2.2, 8.4], [-0.5, 1.15, 2.2]], chips: false }, // the road to the fire post
-  { until: END, wide: [[-0.95, 1.3, 1.3], [0.6, 0.85, -3.2]], tall: [[1.5, 1.9, 3.6], [0.4, 0.8, -3]], chips: false }, // behind the drone
-  { until: END, wide: OVER, tall: HIGH, chips: true },
-];
-export const CHAPTERS = SHOTS.length;
-const smooth = (t: number) => t * t * (3 - 2 * t), v = (a: V) => new THREE.Vector3(...a);
+/** One per chapter: until when the film plays, and where the camera stands and looks. Meters from the takeoff mat; x east, y up, z south. */
+const SHOTS: Record<PlaceId, Shot[]> = {
+  jambangan: [
+    { until: END, chips: false, area: false, wide: { eye: [-118, 46, 62], look: [18, 24, -120], fov: 46, drift: [26, 5, -8] }, tall: { eye: [-60, 66, 150], look: [22, -12, -120], fov: 50, drift: [20, 4, -6] } },
+    { until: 0, chips: false, area: false, wide: { eye: [65, 5.4, -85], look: [48, 6.2, -58], fov: 48, drift: [3, 0.5, 2.4] }, tall: { eye: [58, 7, -88], look: [42, 5.2, -64], fov: 56, drift: [3, 0.4, 2] } },
+    { until: 8.2, chips: true, area: false, wide: { eye: [-168, 96, 118], look: [40, 0, -190], fov: 48, drift: [24, 6, -14] }, tall: { eye: [-60, 210, 210], look: [50, 0, -170], fov: 56, drift: [16, 6, -10] } },
+    { until: 22, chips: true, area: true, wide: { eye: [30, 640, -20], look: [30, 0, -96], fov: 50 }, tall: { eye: [70, 1240, 40], look: [70, 0, -90], fov: 56 } },
+    { until: END, chips: false, area: false, wide: { eye: [-11, 2.5, 10.5], look: [0, 4.2, -26], fov: 46, drift: [2.4, 0.4, -1.6] }, tall: { eye: [-4, 3, 15], look: [5, 6, -30], fov: 56, drift: [2, 0.4, -2] } },
+    { until: END, chips: false, area: false, wide: { eye: [-9, 15, 14], look: [20, 10, -56], fov: 52, drift: [5, 2, -6] }, tall: { eye: [-4, 17, 24], look: [14, 12, -56], fov: 60, drift: [3, 2, -6] } },
+    { until: END, chips: true, area: true, wide: { eye: [-150, 170, 260], look: [30, 0, -110], fov: 46 }, tall: { eye: [40, 520, 420], look: [40, 0, -60], fov: 56 } },
+  ],
+  kalampangan: [
+    { until: END, chips: false, area: false, wide: { eye: [-96, 34, 74], look: [24, 26, -110], fov: 46, drift: [24, 5, -8] }, tall: { eye: [-50, 60, 150], look: [26, -8, -120], fov: 50, drift: [18, 4, -6] } },
+    { until: 0, chips: false, area: false, wide: { eye: [65, 4.0, -86], look: [48, 5.4, -58], fov: 48, drift: [3, 0.5, 2.4] }, tall: { eye: [60, 5, -90], look: [42, 4.6, -64], fov: 56, drift: [3, 0.4, 2] } },
+    { until: 8.2, chips: true, area: false, wide: { eye: [-150, 90, 130], look: [30, 0, -170], fov: 48, drift: [24, 6, -14] }, tall: { eye: [-60, 210, 210], look: [20, 0, -170], fov: 56, drift: [16, 6, -10] } },
+    { until: 22, chips: true, area: true, wide: { eye: [-20, 700, -20], look: [-20, 0, -120], fov: 50 }, tall: { eye: [-60, 1380, 0], look: [-60, 0, -130], fov: 56 } },
+    { until: END, chips: false, area: false, wide: { eye: [-10, 2.5, 12.5], look: [-1, 4.2, -28], fov: 46, drift: [2.4, 0.4, -1.6] }, tall: { eye: [-4, 3, 17], look: [5, 6, -30], fov: 56, drift: [2, 0.4, -2] } },
+    { until: END, chips: false, area: false, wide: { eye: [-9, 15, 14], look: [20, 10, -56], fov: 52, drift: [5, 2, -6] }, tall: { eye: [-4, 17, 24], look: [14, 12, -56], fov: 60, drift: [3, 2, -6] } },
+    { until: END, chips: true, area: true, wide: { eye: [-150, 170, 260], look: [20, 0, -110], fov: 46 }, tall: { eye: [-20, 520, 420], look: [-20, 0, -60], fov: 56 } },
+  ],
+};
+export const CHAPTERS = 7;
+const smooth = (t: number) => t * t * t * (t * (t * 6 - 15) + 10), v = (a: V) => new THREE.Vector3(...a);
 
 export class Story {
   /** How far down the page: 0 is the title, 1 the first chapter, and so on. */
   scroll = 0;
-  peat: Peat = MOMENTS[0].peat;
-  private t = 0; private chapter = -1; private since = 0; private flown = 0;
+  peat: Peat = FILMS.kalampangan[0].peat;
+  private place: PlaceId = "kalampangan"; private t = 0; private chapter = -1; private since = 0; private flown = 0;
   private listeners = new Set<() => void>();
   subscribe = (f: () => void) => { this.listeners.add(f); return () => { this.listeners.delete(f); }; };
   read = () => this.peat;
+  /** The search area before the first call and at the end, in hectares. */
+  static shrinks = (place: PlaceId) => [FILMS[place][0].peat.fix.hectares, FILMS[place][FILMS[place].length - 1].peat.fix.hectares];
 
-  at(now: number, dt: number, roomy: boolean, calm: boolean): Moment {
-    const p = Math.min(CHAPTERS - 1, Math.max(0, this.scroll)), k = Math.round(p), shot = SHOTS[k];
+  at(place: PlaceId, now: number, dt: number, roomy: boolean, calm: boolean): Moment {
+    if (place !== this.place) { this.place = place; this.chapter = -1; this.t = 0; }
+    const film = FILMS[place], shots = SHOTS[place], p = Math.min(CHAPTERS - 1, Math.max(0, this.scroll)), k = Math.round(p), shot = shots[k];
     if (k !== this.chapter) {
-      const from = k ? SHOTS[k - 1].until : 0;
+      const from = k ? shots[k - 1].until : 0;
       if (k === 0) this.t = 0; else if (k !== CHAPTERS - 1 && (this.t > shot.until || this.t < from)) this.t = Math.min(from, shot.until);
       this.chapter = k; this.since = now; this.flown = 0;
     }
     if (calm) this.t = shot.until;
-    else if (k === 0) this.t = (this.t + dt * (this.t > 26 ? 9 : 2.6)) % (END + 30); // the title plays the whole alarm again and again
+    else if (k === 0) this.t = (this.t + dt * 2.6) % (END + 30); // the title plays the alarm again and again
     else this.t = Math.min(shot.until, this.t + dt * (k === 3 ? 3 : k === 4 ? 14 : 2.2));
-    let i = MOMENTS.length - 1;
-    while (i > 0 && MOMENTS[i].t > this.t) i--;
+    let i = film.length - 1;
+    while (i > 0 && film[i].t > this.t) i--;
+    if (this.peat !== film[i].peat) { this.peat = film[i].peat; this.listeners.forEach((f) => f()); }
 
-    if (this.peat !== MOMENTS[i].peat) { this.peat = MOMENTS[i].peat; this.listeners.forEach((f) => f()); }
-
-    // the drone of chapter five: up, then two meters ahead
-    const fly = k === 5 ? Math.max(0, (now - this.since) / 1000 - 0.5) : 0;
-    this.flown = calm && k === 5 ? 9 : fly;
-    const rise = smooth(Math.min(1, this.flown / 1.6)), ahead = smooth(Math.min(1, Math.max(0, this.flown - 1.7) / 3.4));
-    const a = calm ? k : Math.floor(p), f = calm ? 0 : smooth(p - Math.floor(p)), b = Math.min(CHAPTERS - 1, a + 1), side = roomy ? "wide" : "tall";
-    const drift = calm || k !== 0 ? 0 : Math.sin(now / 5200) * 0.9 * (1 - Math.min(1, p * 2));
+    // the drone of chapter five: up, then toward the smoke
+    this.flown = k === 5 ? (calm ? 9 : Math.max(0, (now - this.since) / 1000 - 0.6)) : 0;
+    const rise = smooth(Math.min(1, this.flown / 2.2)), ahead = smooth(Math.min(1, Math.max(0, this.flown - 1.8) / 5));
+    const a = calm ? k : Math.floor(p), f = calm ? 0 : smooth(p - Math.floor(p)), b = Math.min(CHAPTERS - 1, a + 1), side = roomy ? "wide" : "tall", A = shots[a][side], B = shots[b][side];
+    // the camera is never quite still, like one that hangs under a drone
+    const wave = calm ? 0 : Math.sin(now / 9000), float = (x: View) => v(x.eye).addScaledVector(v(x.drift ?? [0, 0, 0]), wave);
     return {
-      peat: this.peat, pose: { x: 22 * ahead, y: 170 * ahead, height: 95 * rise, heading: 8 * ahead }, up: this.flown > 0,
-      eye: v(SHOTS[a][side][0]).lerp(v(SHOTS[b][side][0]), f).add(new THREE.Vector3(drift, 0, 0)), look: v(SHOTS[a][side][1]).lerp(v(SHOTS[b][side][1]), f),
-      chips: shot.chips, area: k === 0 || k === 3 || k === CHAPTERS - 1,
+      peat: this.peat, pose: { x: 40 * ahead, y: 175 * ahead, height: 90 * rise, heading: 26 * ahead }, up: this.flown > 0,
+      eye: float(A).lerp(float(B), f), look: v(A.look).lerp(v(B.look), f), fov: A.fov + (B.fov - A.fov) * f, chips: shot.chips, area: shot.area, marks: k !== 0 && k !== 1 && k !== 4,
     };
   }
 }

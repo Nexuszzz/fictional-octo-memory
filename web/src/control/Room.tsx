@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Nav } from "../Nav";
+import { placeNow, PLACES, usePlace } from "../places";
+import { PlacePicker } from "../Places";
 import { Cockpit } from "./Cockpit";
 import { Link } from "./link";
 
@@ -10,7 +12,7 @@ const WHY: Partial<Record<string, string>> = {
 
 export function Room() {
   const link = useMemo(() => new Link(), []), v = useSyncExternalStore(link.subscribe, link.read);
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(""), here = PLACES[usePlace()];
   useEffect(() => { const given = location.hash.replace(/\D/g, ""); if (given.length === 6) link.watch(given); return () => link.leave(); }, [link]);
   if (v.status === "live") return <Cockpit link={link} />;
   const busy = v.status === "joining", send = (e: FormEvent) => { e.preventDefault(); if (code.length === 6) link.watch(code); };
@@ -29,8 +31,9 @@ export function Room() {
         </section>
         <section>
           <h2>Fly the training drone</h2>
-          <p>Two sticks, a live camera and a peat field to explore. Others can watch you with a code. Nothing real moves.</p>
-          <button className="go big" disabled={busy} onClick={() => link.fly()}>{busy && v.role === "pilot" ? "Getting ready\u2026" : "Fly"}</button>
+          <p>Two sticks and a live camera over a real place: {here.region}. Others can watch you with a code. Nothing real moves.</p>
+          <PlacePicker />
+          <button className="go big" disabled={busy} onClick={() => link.fly(placeNow())}>{busy && v.role === "pilot" ? "Getting ready\u2026" : "Fly"}</button>
           <dl>
             <div><dt>W S</dt><dd>up, down</dd></div><div><dt>A D</dt><dd>turn</dd></div><div><dt>Arrows</dt><dd>move</dd></div><div><dt>T L</dt><dd>take off, land</dd></div><div><dt>Space</dt><dd>stop</dd></div><div><dt>H C P</dt><dd>home, camera, photo</dd></div>
           </dl>

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import type { Story } from "./story";
+import { type PlaceId, PLACES } from "./places";
+import { Story } from "./story";
 
 const STEPS = ["Start", "Sign", "Calls", "Lines", "Crew", "Drone", "Try it"];
 
-type Props = { story: Story; actions: ReactNode; roles: ReactNode };
+type Props = { place: PlaceId; story: Story; actions: ReactNode; roles: ReactNode };
 
-/** The front page: one alarm in five steps. The page scrolls, and the village behind it plays along. */
-export function Landing({ story, actions, roles }: Props) {
+/** The front page: one alarm in five steps. The page scrolls, and the place behind it plays along. */
+export function Landing({ place, story, actions, roles }: Props) {
+  const here = PLACES[place], [wide, small] = Story.shrinks(place);
   const box = useRef<HTMLElement>(null), [at, setAt] = useState(0);
   useEffect(() => {
     const el = box.current!;
@@ -25,10 +27,11 @@ export function Landing({ story, actions, roles }: Props) {
           <p>Every phone call draws a line.<br />Where the lines cross, there is the fire.</p>
           {actions}
           <button className="next" onClick={() => go(1)}>See one alarm in five steps</button>
+          <p className="where">This is {here.region}, built from open maps and a satellite picture. The people and the fire are made up. Map &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Overture Maps. Contains Copernicus Sentinel data 2026.</p>
         </section>
         <section>
           <h3>The ground reports heat</h3>
-          <p>Peat burns under the surface. No flames, little smoke, and satellites pass over it. A sensor in the field wakes Halo.</p>
+          <p>{here.why}</p>
         </section>
         <section>
           <h3>Halo phones the homes around it</h3>
@@ -36,7 +39,7 @@ export function Landing({ story, actions, roles }: Props) {
         </section>
         <section>
           <h3>Every answer draws a line</h3>
-          <p>&ldquo;Behind the old tree.&rdquo; &ldquo;South east.&rdquo; Where the lines cross, it burns. The search shrinks from 53 hectares to 5.</p>
+          <p>&ldquo;{place === "jambangan" ? "Behind the railway." : "Toward the canal."}&rdquo; &ldquo;In the south.&rdquo; Where the lines cross, it burns. In this alarm the search shrinks from {Math.round(wide)} hectares to {Math.max(1, Math.round(small))}.</p>
         </section>
         <section>
           <h3>The crew is already coming</h3>

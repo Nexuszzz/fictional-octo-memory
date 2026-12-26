@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Nav } from "../Nav";
+import { usePlace } from "../places";
+import { PlacePicker } from "../Places";
 import { clock, compass, Desk, report, told, type Alarm, type View } from "./desk";
 import { Map } from "./Map";
 
 const HOME: Record<string, string> = { sees: "sees smoke", smells: "only smells it", clear: "notices nothing", no_answer: "no answer", calling: "calling", waiting: "not called yet" };
 const CREW: Record<string, string> = { calling: "calling", no_answer: "no answer", cannot: "cannot come", waiting: "not needed yet" };
 const QUICK = ["Bring masks and closed boots", "Meet at the fire post", "Wait for me, the ground is hot"];
-const TRY = ["Well, something grey is coming up over the mosque, quite far off", "Nggak kelihatan apa-apa, cuma baunya kayak orang bakar sampah", "Sorry, who is this? Is this a robot?"];
+const TRY = ["Well, something grey is coming up over the canal, quite far off", "Nggak kelihatan apa-apa, cuma baunya kayak orang bakar sampah", "Sorry, who is this? Is this a robot?"];
 
 export function Room() {
   const desk = useMemo(() => new Desk(), []), v = useSyncExternalStore(desk.subscribe, desk.read);
   const [real, setReal] = useState(false), [door, setDoor] = useState({ set: false, in: false }), [tab, setTab] = useState<"alarm" | "crew" | "log" | "ear">("alarm");
+  const place = usePlace();
   const look = () => fetch("/api/admin/me").then((r) => r.json()).then(setDoor).catch(() => {});
   useEffect(() => { void look(); }, []);
-  useEffect(() => { if (!real || door.in) desk.open(real); else desk.close(); return () => desk.close(); }, [desk, real, door.in]);
+  useEffect(() => { if (!real || door.in) desk.open(real, place); else desk.close(); return () => desk.close(); }, [desk, real, door.in, place]);
   useEffect(() => { if (v.status === "locked") void look(); }, [v.status]);
   const outside = real && !door.in;
   return (
@@ -24,11 +27,12 @@ export function Room() {
         <div className="which" role="group" aria-label="Village">
           <button aria-pressed={!real} onClick={() => setReal(false)}>Training</button><button aria-pressed={real} onClick={() => setReal(true)}>Real village</button>
         </div>
+        {!real && <PlacePicker />}
         {real && door.in && <button className="link" onClick={() => fetch("/api/admin/logout", { method: "POST" }).then(look)}>Sign out</button>}
         <Nav here="admin" />
       </header>
       {outside ? <Login set={door.set} onIn={look} /> : v.village && v.system ? <Open desk={desk} v={v} tab={tab} setTab={setTab} /> : (
-        <p className="wait" role="status">{v.status === "joining" ? "Opening the desk\u2026" : v.status === "wait" ? "All training desks are taken right now. Try again in a few minutes." : <>The connection was cut off. <button className="link" onClick={() => desk.open(real)}>Open the desk again</button></>}</p>
+        <p className="wait" role="status">{v.status === "joining" ? "Opening the desk\u2026" : v.status === "wait" ? "All training desks are taken right now. Try again in a few minutes." : <>The connection was cut off. <button className="link" onClick={() => desk.open(real, place)}>Open the desk again</button></>}</p>
       )}
     </div>
   );

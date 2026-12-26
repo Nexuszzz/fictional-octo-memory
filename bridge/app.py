@@ -36,6 +36,7 @@ from .config import Config, load
 from .control import add_control_room
 from .drone import MAX_JPEG
 from .hub import Hub
+from .land import SITES
 from .training import village
 
 WEB = Path(__file__).parent.parent / "web" / "dist"
@@ -72,7 +73,8 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
     async def lifespan(_app):
         tasks = [asyncio.create_task(hub.run()), asyncio.create_task(hub.beats())]
         if isinstance(hub.brain, Brain):
-            hub.brain.places = tuple((hub.village or village()).places)
+            homes = ([hub.village] if hub.village else []) + [village(s) for s in (SITES.values() if cfg.training_site else [hub.site])]
+            hub.brain.villages = tuple(tuple(v.places) for v in homes)
             tasks.append(asyncio.create_task(hub.brain.warm()))
         yield
         await hub.close()
@@ -331,7 +333,7 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
         if not same_site(ws):
             return await ws.close(1008)
         await ws.accept()
-        call = None if typed_calls.full(visitor(ws)) else hub.open_typed()
+        call = None if typed_calls.full(visitor(ws)) else hub.open_typed(ws.query_params.get("site"))
         if not call:
             await ws.send_json({"type": "wait"})
             return await ws.close()
