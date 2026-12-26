@@ -166,11 +166,11 @@ class Brain:
     def __init__(self, cfg: Config, client: httpx.AsyncClient | None = None):
         self.cfg = cfg
         self.http = client or httpx.AsyncClient(timeout=httpx.Timeout(20, connect=3))
-        self.model = cfg.llm_model or {"gemini": "gemini-3.8-flash", "openai": "gpt-6-luna"}.get(cfg.llm_provider, "qwen3.5")
+        self.model = cfg.llm_model or {"gemini": "gemini-3.8-flash", "openai": "gpt-6-luna"}.get(cfg.llm_provider, "Qwen3.5 0.8B")
         self.vision_model = cfg.vision_model or self.model
         self.small = cfg.llm_provider == "local"
         self.eyes = not self.small or bool(cfg.vision_url)  # a small ear may be blind, and then nobody pretends to see
-        self.places: dict[str, str] = {}  # of the village, for warming up
+        self.places: tuple[str, ...] = ()  # of the village, for warming up
         self._stream = {"gemini": self._gemini, "openai": self._openai}.get(cfg.llm_provider, self._local)
 
     async def close(self):
@@ -213,7 +213,7 @@ class Brain:
             for kind in ("resident", "crew"):
                 for t in (lines_en, lines_id):
                     try:
-                        await self.listen(kind, "hello", "Hello?", t.NAME, self.places)
+                        await self.listen(kind, "hello", "Hello?", t.NAME, {p: t.place(p) for p in self.places})
                     except BrainError:
                         await asyncio.sleep(2)  # it may still be loading
 

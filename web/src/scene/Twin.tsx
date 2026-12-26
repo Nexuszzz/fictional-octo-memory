@@ -7,6 +7,7 @@ import { buildDrone } from "./drone";
 import { buildCrew } from "./crew";
 import { buildField, HOMES, RADIUS, VIEWS } from "./field";
 import { buildSights } from "./sights";
+import type { Story } from "../story";
 import { AMBER, boundary, CYAN, measuringLines } from "./aids";
 
 export type View = "orbit" | "chase" | "eye";
@@ -16,7 +17,7 @@ const TWIN = 1;
 /** High in the south, looking north over the field, so that up on the screen is north. A phone needs to stand further back. */
 const START: [number, number, number] = [0.6, 15.6, 18.9], LOOK = new THREE.Vector3(0, 0, -6.2), BACK = new THREE.Vector3(0, 50, 17);
 
-type Props = { live: Live; view: View; watching: boolean; calm: boolean; pip: React.RefObject<HTMLDivElement | null>; tag: React.RefObject<HTMLDivElement | null>; chips: React.RefObject<HTMLDivElement | null>; area: React.RefObject<HTMLDivElement | null> };
+type Props = { live: Live; view: View; watching: boolean; calm: boolean; pip: React.RefObject<HTMLDivElement | null>; tag: React.RefObject<HTMLDivElement | null>; chips: React.RefObject<HTMLDivElement | null>; area: React.RefObject<HTMLDivElement | null>; story?: Story };
 
 export default function Twin(props: Props) {
   return (
@@ -30,7 +31,7 @@ export default function Twin(props: Props) {
 const roomy = (gl: THREE.WebGLRenderer) => gl.domElement.clientWidth > 760;
 const toLayer = <T extends THREE.Object3D>(o: T): T => { o.traverse((c) => c.layers.set(TWIN)); return o; };
 
-function World({ live, view, watching, calm, pip, tag, chips, area }: Props) {
+function World({ live, view, watching, calm, pip, tag, chips, area, story }: Props) {
   const { camera, gl, scene, setDpr } = useThree();
   const field = useMemo(buildField, []);
   const crew = useMemo(() => { const c = buildCrew(7); toLayer(c.root); return c; }, []);
@@ -41,7 +42,7 @@ function World({ live, view, watching, calm, pip, tag, chips, area }: Props) {
   const path = useMemo(() => toLayer(new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.014, 0.075), new THREE.MeshBasicMaterial({ color: CYAN }), 900)), []);
   const eye = useMemo(() => new THREE.PerspectiveCamera(VIEWS.fov, VIEWS.width / VIEWS.height, 0.05, 400), []);
   const controls = useRef<OrbitControls | null>(null);
-  const s = useRef({ last: null as null | THREE.Vector3, power: 0, tilt: new THREE.Vector2(), from: new THREE.Vector3(), track: live.track, time: 0, aside: 1, frames: 0, slow: 0, up: false, back: false });
+  const s = useRef({ last: null as null | THREE.Vector3, power: 0, tilt: new THREE.Vector2(), from: new THREE.Vector3(), track: live.track, time: 0, aside: 1, frames: 0, slow: 0, up: false, back: false, told: false });
 
   useEffect(() => {
     camera.layers.enable(TWIN);
@@ -59,7 +60,8 @@ function World({ live, view, watching, calm, pip, tag, chips, area }: Props) {
     if (!calm) m.time += dt;
     // a slow phone or laptop gets fewer pixels instead of fewer frames
     if (m.frames < 90 && ++m.frames > 20 && step > 0.03 && ++m.slow === 35) setDpr(1);
-    const pose: Pose = live.track.at(now), up = live.view.drone?.airborne ?? false;
+    const tale = watching || !story ? null : story.at(now, dt, roomy(gl), calm);
+    const pose: Pose = tale?.pose ?? live.track.at(now), up = tale ? tale.up : live.view.drone?.airborne ?? false;
     const at = new THREE.Vector3(pose.x / 100, 0.17 + pose.height / 100, -pose.y / 100), yaw = (-pose.heading * Math.PI) / 180;
 
     m.power += ((up ? 1 : 0) - m.power) * Math.min(1, dt * 3.5);
@@ -72,7 +74,7 @@ function World({ live, view, watching, calm, pip, tag, chips, area }: Props) {
     m.tilt.lerp(new THREE.Vector2(THREE.MathUtils.clamp(speed.z * 0.42, -0.34, 0.34), THREE.MathUtils.clamp(-speed.x * 0.42, -0.34, 0.34)), Math.min(1, dt * 5));
     drone.root.rotation.set(m.tilt.x, yaw, m.tilt.y, "YXZ");
     field.tick(m.time, { x: at.x, z: at.z, low: Math.max(0, Math.min(1, m.power * (1.5 - pose.height / 170))) });
-    const peat = watching ? live.view.drone?.peat ?? null : null;
+    const peat = watching ? live.view.drone?.peat ?? null : tale?.peat ?? null;
     crew.update(peat, dt, m.time, calm);
     sights.update(peat, dt, m.time, calm, up);
 
@@ -84,7 +86,7 @@ function World({ live, view, watching, calm, pip, tag, chips, area }: Props) {
       if (m.last) { dash.lookAt(at.clone().multiplyScalar(2).sub(m.last)); path.setMatrixAt(path.count, (dash.updateMatrix(), dash.matrix)); path.count++; path.instanceMatrix.needsUpdate = true; }
       m.last = at.clone();
     }
-    lines.visible = watching && pose.height > 4;
+    lines.visible = (watching || tale !== null) && pose.height > 4;
     lines.position.set(at.x, 0, at.z);
     lines.userData.height(at.y);
     edge.visible = watching && up;
@@ -95,10 +97,14 @@ function World({ live, view, watching, calm, pip, tag, chips, area }: Props) {
     eye.position.copy(at).add(new THREE.Vector3(0, 0.04, 0)); // just above the takeoff mat when it stands on it
     eye.rotation.set(-0.06, yaw, 0, "YXZ");
     const c = controls.current, cam = camera as THREE.PerspectiveCamera;
-    if (c) c.enabled = view === "orbit";
+    if (c) c.enabled = view === "orbit" && !tale;
     const fov = view === "eye" ? 62 : roomy(gl) ? 44 : 56;
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 6); cam.updateProjectionMatrix(); }
-    if (view === "eye") {
+    if (tale) {
+      cam.position.copy(tale.eye); cam.lookAt(tale.look);
+      c?.target.copy(tale.look);
+      m.told = true;
+    } else if (view === "eye") {
       cam.position.copy(eye.position); cam.quaternion.copy(eye.quaternion);
     } else if (view === "chase") {
       const behind = new THREE.Vector3(0, roomy(gl) ? 0.5 : 0.7, roomy(gl) ? 1.9 : 2.7).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(at);
@@ -109,6 +115,10 @@ function World({ live, view, watching, calm, pip, tag, chips, area }: Props) {
     } else if (c) {
       // once the drone is up, come closer; before that, show the whole field
       const home = roomy(gl) ? new THREE.Vector3(...START) : BACK;
+      if (m.told) { // from the story into the game: one swing up to the usual place
+        cam.position.lerp(home, calm ? 1 : Math.min(1, dt * 2.6)); c.target.lerp(LOOK, calm ? 1 : Math.min(1, dt * 2.6));
+        if (cam.position.distanceTo(home) < 0.25) m.told = false;
+      }
       const goal = up ? at.clone().multiplyScalar(0.8).add(new THREE.Vector3(0, 0.4, -1.2)) : LOOK.clone(), near = up ? (roomy(gl) ? 9.5 : 17) : LOOK.distanceTo(home);
       const move = goal.sub(c.target).multiplyScalar(Math.min(1, dt * 1.6));
       c.target.add(move); cam.position.add(move);
@@ -150,14 +160,14 @@ function World({ live, view, watching, calm, pip, tag, chips, area }: Props) {
     }
 
     // a number above every home with an arrow toward the smoke, and the size of the search area beside it
-    const pin = (el: HTMLElement | null | undefined, x: number, y: number, z: number, more = "translate(-50%, -50%)") => {
+    const pin = (el: HTMLElement | null | undefined, on: boolean, x: number, y: number, z: number, more = "translate(-50%, -50%)") => {
       if (!el) return;
-      const p = new THREE.Vector3(x, y, z).project(cam), seen = watching && view !== "eye" && p.z < 1 && Math.abs(p.x) < 1.06 && p.y > -1 && p.y < (wide ? 0.8 : 0.78);
+      const p = new THREE.Vector3(x, y, z).project(cam), seen = (watching ? view !== "eye" : on) && p.z < 1 && Math.abs(p.x) < 1.06 && p.y > -1 && p.y < (wide ? (watching ? 0.86 : 0.7) : 0.8);
       el.style.visibility = seen ? "visible" : "hidden";
       el.style.transform = `translate(${THREE.MathUtils.clamp(((p.x + 1) / 2) * w, 26, w - 26)}px, ${((1 - p.y) / 2) * tall}px) ${more}`;
     };
-    HOMES.forEach((h, i) => pin(chips.current?.children[i] as HTMLElement | undefined, h.x, 3.5, h.z));
-    pin(area.current, sights.area.x, 0.42, sights.area.z, "translate(-50%, 34px)");
+    HOMES.forEach((h, i) => pin(chips.current?.children[i] as HTMLElement | undefined, tale?.chips ?? false, h.x, 3.5, h.z));
+    pin(area.current, tale?.area ?? false, sights.area.x, 0.42, sights.area.z, "translate(-50%, 34px)");
 
     // the note that travels with the drone
     if (tag.current) {

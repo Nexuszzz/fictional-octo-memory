@@ -1,9 +1,12 @@
-import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Desk } from "./Desk";
-import { Board, Chips, Flight, Subtitles } from "./Hud";
+import { Board, Chips, Flight, Path, Subtitles } from "./Hud";
+import { CodeForm, Landing } from "./Landing";
 import { Live } from "./live";
+import { Nav } from "./Nav";
 import { callFromBrowser, type BrowserCall } from "./phone";
 import type { View } from "./scene/Twin";
+import { Story } from "./story";
 
 const Twin = lazy(() => import("./scene/Twin"));
 const VIEWS: [View, string][] = [["orbit", "Field"], ["chase", "Drone"], ["eye", "Drone's eye"]];
@@ -16,7 +19,7 @@ const PROBLEM: Record<string, string> = {
 };
 
 export default function App() {
-  const live = useMemo(() => new Live(), []);
+  const live = useMemo(() => new Live(), []), story = useMemo(() => new Story(), []);
   const { status, drone, said } = useSyncExternalStore(live.subscribe, live.read);
   const [info, setInfo] = useState({ number: "", browserCalls: false });
   const [view, setView] = useState<View>("orbit");
@@ -46,16 +49,25 @@ export default function App() {
     setCalling(false);
   };
 
+  const busy = status === "joining", ringing = calling || (call !== null && busy), wrong = problem || PROBLEM[status === "lost" && typing ? "cut" : status] || "";
+  const ways = (
+    <div className="ways">
+      {info.number && <a className="number" href={`tel:${info.number}`}>{pretty(info.number)}</a>}
+      {info.browserCalls && <button className="go" onClick={startCall} disabled={ringing}>{ringing ? "Calling\u2026" : "Call from this browser"}</button>}
+      <button className={info.browserCalls ? "plain" : "go"} onClick={startTyping} disabled={busy}>{busy && !ringing ? "Connecting\u2026" : "Try it without a phone"}</button>
+    </div>
+  );
+
   return (
     <div className={`app ${watching ? "watching" : ""} ${watching && typing ? "typing" : ""}`}>
       <div className="stage" aria-hidden="true">
-        <Fallback><Suspense fallback={null}><Twin live={live} view={watching ? view : "orbit"} watching={watching} calm={calm} pip={pip} tag={tag} chips={chips} area={area} /></Suspense></Fallback>
+        <Fallback><Suspense fallback={null}><Twin live={live} view={watching ? view : "orbit"} watching={watching} calm={calm} pip={pip} tag={tag} chips={chips} area={area} story={story} /></Suspense></Fallback>
       </div>
 
       <header>
         <h1><img src="/icon.svg" alt="" width="34" height="34" />Halo</h1>
         <p className="mode">TRAINING</p>
-        {!watching && <a className="other" href="/control/">Control room</a>}
+        {!watching && <Nav here="user" />}
         {watching && drone && <p className="role">{drone.role === "resident" ? <><span>You live in </span>house {drone.you}</> : <><span>You lead the </span>crew</>}</p>}
         {watching && drone?.role === "leader" && (
           <div className="views" role="group" aria-label="Camera">
@@ -65,13 +77,23 @@ export default function App() {
       </header>
 
       {!watching && (
-        <Door number={info.number} busy={status === "joining"} problem={problem || PROBLEM[status === "lost" && typing ? "cut" : status] || ""} onCode={(code) => { setProblem(""); setTyping(false); live.join({ code }); }} onType={startTyping}
-          onCall={info.browserCalls ? startCall : undefined} calling={calling || (call !== null && status === "joining")} />
+        <>
+          <Tale story={story} chips={chips} area={area} />
+          <Landing story={story} actions={ways} roles={
+            <div className="roles">
+              <article><h4>Be the village</h4><p>You see smoke, then you lead the crew. Two minutes, by phone or on this page.</p>{ways}<CodeForm busy={busy} onCode={(code) => { setProblem(""); setTyping(false); live.join({ code }); }} /></article>
+              <article><h4>Take the desk</h4><p>Admin mode: start an alarm, see who says what, send the crew a message.</p><a className="go" href="/admin/">Open the desk</a></article>
+              <article><h4>Fly the drone</h4><p>Two sticks and a live camera, or watch somebody else&rsquo;s drone with a code.</p><a className="go" href="/control/">Open the control room</a></article>
+            </div>
+          } />
+          <p className="problem" role="status">{wrong}</p>
+        </>
       )}
 
       {watching && drone && (
         <>
-          <Chips drone={drone} box={chips} />
+          <Chips homes={drone.peat.homes} you={drone.you} box={chips} voices />
+          <Path drone={drone} />
           <div ref={area} className={`area ${drone.peat.fix.sure ? "sure" : ""}`} aria-hidden="true">{drone.peat.fix.hectares.toFixed(1)} ha</div>
           <div ref={tag} className="tag" aria-hidden="true"><b>{drone.height} cm</b>{drone.landing ? "Landing" : drone.doing}</div>
           <Board drone={drone} />
@@ -97,31 +119,11 @@ export default function App() {
   );
 }
 
-function Door({ number, busy, problem, onCode, onType, onCall, calling }: { number: string; busy: boolean; problem: string; onCode: (code: string) => void; onType: () => void; onCall?: () => void; calling: boolean }) {
-  const [code, setCode] = useState("");
-  const send = (e: FormEvent) => { e.preventDefault(); if (code.length === 4) onCode(code); };
-  return (
-    <main className="door">
-      <h2>Where is the fire?</h2>
-      <p className="lead">Peat burns under the ground, and nobody knows where. Halo phones the village: every answer draws a line, and where the lines cross, it burns.</p>
-      {number && <a className="number" href={`tel:${number}`}>{pretty(number)}</a>}
-      <p>{number ? "Call and" : "Pick up and"} say where you see smoke. Then lead the crew and ask: <q>where is the fire?</q></p>
-      <div className="ways">
-        {onCall && <button className="go" onClick={onCall} disabled={calling}>{calling ? "Calling\u2026" : "Call from this browser"}</button>}
-        <button className={onCall ? "plain" : "go"} onClick={onType} disabled={busy}>Try it without a phone</button>
-      </div>
-      <form onSubmit={send}>
-        <label htmlFor="code">On the phone already? Type your view code</label>
-        <div>
-          <input id="code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" autoComplete="off" placeholder="0000" aria-describedby="problem" />
-          <button className="go" disabled={code.length !== 4 || busy}>{busy && !calling ? "Looking…" : "Watch my call"}</button>
-        </div>
-      </form>
-      <p id="problem" className="problem" role="status">{problem}</p>
-    </main>
-  );
+/** What the homes say while the story plays. */
+function Tale({ story, chips, area }: { story: Story; chips: React.RefObject<HTMLDivElement | null>; area: React.RefObject<HTMLDivElement | null> }) {
+  const { homes, fix } = useSyncExternalStore(story.subscribe, story.read);
+  return <><Chips homes={homes} box={chips} voices /><div ref={area} className={`area ${fix.sure ? "sure" : ""}`} aria-hidden="true">{fix.hectares.toFixed(1)} ha</div></>;
 }
-
 const pretty = (n: string) => n.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "+1 $1 $2 $3").replace(/^\+62(\d{3})(\d{4})(\d+)$/, "+62 $1 $2 $3");
 
 function useCalm() {

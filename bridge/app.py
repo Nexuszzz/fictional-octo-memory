@@ -72,7 +72,7 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
     async def lifespan(_app):
         tasks = [asyncio.create_task(hub.run()), asyncio.create_task(hub.beats())]
         if isinstance(hub.brain, Brain):
-            hub.brain.places = {p: lines_en.place(p) for p in (hub.village or village()).places}
+            hub.brain.places = tuple((hub.village or village()).places)
             tasks.append(asyncio.create_task(hub.brain.warm()))
         yield
         await hub.close()

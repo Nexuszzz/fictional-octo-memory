@@ -4,6 +4,7 @@ import "@fontsource/m-plus-rounded-1c/latin-900.css";
 import "./control.css";
 import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
+import { Nav } from "../Nav";
 import { Cockpit } from "./Cockpit";
 import { Link } from "./link";
 
@@ -20,7 +21,7 @@ function Room() {
   const busy = v.status === "joining", send = (e: FormEvent) => { e.preventDefault(); if (code.length === 6) link.watch(code); };
   return (
     <main className="lobby">
-      <header><h1><img src="/icon.svg" alt="" width="34" height="34" />Control room</h1><a href="/">Halo, the voice agent</a></header>
+      <header><h1><img src="/icon.svg" alt="" width="34" height="34" />Control room</h1><Nav here="drone" /></header>
       <div className="doors">
         <section>
           <h2>Watch a drone</h2>

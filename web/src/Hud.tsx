@@ -38,8 +38,22 @@ export function Board({ drone }: { drone: Drone }) {
 }
 
 /** The same homes in the 3D scene. The scene moves these; here they only get their look. */
-export function Chips({ drone, box }: { drone: Drone; box: React.RefObject<HTMLDivElement | null> }) {
-  return <div ref={box} className="chips" aria-hidden="true">{drone.peat.homes.map((h) => <div key={h.n} className={`${h.status}${h.n === drone.you ? " you" : ""}`}><b>{h.n}</b><Sign home={h} /></div>)}</div>;
+export function Chips({ homes, you, box, voices }: { homes: HomeState[]; you?: number; box: React.RefObject<HTMLDivElement | null>; voices?: boolean }) {
+  return <div ref={box} className="chips" aria-hidden="true">{homes.map((h) => <div key={h.n} className={`${h.status}${h.n === you ? " you" : ""}`}><b>{h.n}</b><Sign home={h} />{voices && says(h) && <q key={h.status}>{says(h)}</q>}</div>)}</div>;
+}
+
+const WAYS = ["north", "north east", "east", "south east", "south", "south west", "west", "north west"];
+/** What somebody in this home has just said, in a bubble that goes away by itself. */
+function says(h: HomeState): string {
+  if (h.status === "sees") return h.toward === null ? "I see smoke!" : `Smoke, ${WAYS[Math.round(h.toward / 45) % 8]}!`;
+  return { smells: "I only smell it", clear: "Nothing here", no_answer: "no answer", calling: "", waiting: "" }[h.status];
+}
+
+/** Where we are in the alarm. Five steps, the same as on the front page. */
+export function Path({ drone }: { drone: Drone }) {
+  const { homes, enough, fix } = drone.peat, asked = homes.some((h) => h.status !== "waiting"), lines = homes.filter((h) => h.toward !== null).length;
+  const done = [asked, lines > 0, fix.sure, enough, drone.airborne || drone.distance > 0];
+  return <ol className="path" aria-label="How far the alarm is">{["Calls", "First line", "Lines cross", "Crew coming", "Drone up"].map((name, i) => <li key={name} className={done[i] ? "done" : ""}>{name}<span className="sr">{done[i] ? ", done" : ", not yet"}</span></li>)}</ol>;
 }
 
 export function Flight({ drone }: { drone: Drone }) {
