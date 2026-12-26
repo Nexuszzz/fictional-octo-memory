@@ -17,7 +17,7 @@ function carpet(map: THREE.Texture, o: { key: string; count: number; step: numbe
       const float W = ${W.toFixed(2)}; const mat2 T = mat2(${Math.cos(turn).toFixed(5)}, ${Math.sin(turn).toFixed(5)}, ${(-Math.sin(turn)).toFixed(5)}, ${Math.cos(turn).toFixed(5)});
       vec2 c = uEye * T, p = T * (mod(aSpot.xy - c + W * 0.5, W) - W * 0.5 + c); vec4 m = texture2D(tMask, place(p)); float dist = distance(p, uEye) / (W * 0.5), room = ${o.where};
       vC = burnt(p); vK = reveal(p); vDry = texture2D(tNoise, p * 0.013).g;
-      float size = step(aSpot.z, room) * (0.72 + 0.5 * aSpot.w) * (0.8 + 0.4 * texture2D(tNoise, p * 0.03).r) * smoothstep(1.0, 0.78, dist) * grow(p) * (1.0 - vC * 0.92);
+      float size = step(aSpot.z, room) * (0.72 + 0.5 * aSpot.w) * (0.8 + 0.4 * texture2D(tNoise, p * 0.03).r) * smoothstep(1.0, 0.6, dist + (aSpot.w - 0.5) * 0.3) * grow(p) * (1.0 - vC * 0.92);
       float a = aSpot.w * 6.283; vH = position.y; vec3 q = vec3(position.x * cos(a) - position.z * sin(a), position.y, position.x * sin(a) + position.z * cos(a));
       q *= vec3(${o.wide.toFixed(2)}, ${o.high.toFixed(2)} * ${o.spread ? `mix(1.0, ${o.spread.toFixed(2)}, 1.0 - m.r)` : "1.0"}, ${o.wide.toFixed(2)}) * size;
       float g = gust(p); q.xz += uWind * (vH * vH) * size * ${o.sway.toFixed(3)} * (g * 2.2 - 0.5 + 0.22 * sin(uTime * 2.6 + aSpot.w * 40.0 + p.x * 0.4));
@@ -40,10 +40,10 @@ function canopy(site: Site, mask: ImageData, map: THREE.Texture, bump: THREE.Tex
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals();
   const m = new THREE.Mesh(g, patched(new THREE.MeshStandardMaterial({ roughness: 0.86, side: THREE.DoubleSide }), {
     key: "canopy", soft: true, uniforms: { tMap: { value: map }, tBump: { value: bump } }, vertexHead: "varying float vH; varying float vC;",
-    vertex: "vK = reveal(position.xz); vH = position.y; vC = burnt(position.xz); transformed.y *= 0.88 * mix(0.5, 1.0, smoothstep(26.0, 75.0, distance(position.xz, uEye))) * grow(position.xz) * (1.0 - vC * 0.97);",
+    vertex: "vK = reveal(position.xz); vH = position.y; vC = burnt(position.xz); transformed.y *= 0.88 * mix(0.78, 1.0, smoothstep(14.0, 52.0, distance(position.xz, uEye))) * grow(position.xz) * (1.0 - vC * 0.97);",
     head: "uniform sampler2D tMap, tBump; varying float vH; varying float vC;",
     color: /* glsl */ `if (vK <= 0.0) discard; { const mat2 T = mat2(${Math.cos(turn).toFixed(5)}, ${-Math.sin(turn).toFixed(5)}, ${Math.sin(turn).toFixed(5)}, ${Math.cos(turn).toFixed(5)}); vec2 p = T * vW.xz; vec3 a = texture2D(tMap, p / 15.0).rgb, b = texture2D(tMap, p / 41.0 + 0.3).rgb; float far = smoothstep(90.0, 480.0, length(vViewPosition)), wide = texture2D(tNoise, vW.xz * 0.006).g, g = gust(vW.xz);
-      vec3 c = mix(a * 1.7, mix(b * 1.6, vec3(0.20, 0.195, 0.066), 0.5), far); c *= mix(vec3(0.95, 1.0, 0.8), vec3(1.42, 1.14, 0.74), wide) * (0.78 + 0.6 * g); float stripe = 0.86 + 0.14 * sin(p.x * 6.2832 / 5.4) * (1.0 - far * 0.5); diffuseColor.rgb = mix(c * stripe * (0.45 + 0.55 * smoothstep(0.2, 2.0, vH)), vec3(0.025, 0.02, 0.018), vC); }`,
+      vec3 c = mix(a * 2.3, mix(b * 2.2, vec3(0.27, 0.27, 0.085), 0.5), far); c *= mix(vec3(0.95, 1.0, 0.8), vec3(1.42, 1.14, 0.74), wide) * (0.78 + 0.6 * g); float stripe = 0.86 + 0.14 * sin(p.x * 6.2832 / 5.4) * (1.0 - far * 0.5); diffuseColor.rgb = mix(c * stripe * (0.45 + 0.55 * smoothstep(0.2, 2.0, vH)), vec3(0.025, 0.02, 0.018), vC); }`,
     bump: "{ vec3 t = texture2D(tBump, vW.xz / 15.0).xyz * 2.0 - 1.0; normal = normalize(normal + (viewMatrix * vec4(t.x, 0.0, -t.y, 0.0)).xyz * 0.8 * (1.0 - smoothstep(60.0, 500.0, length(vViewPosition)))); }", glow: THROUGH.replace("0.85", "0.4"),
   }));
   m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
