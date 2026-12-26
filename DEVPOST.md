@@ -2,7 +2,11 @@
 
 **Title**
 
-Halo: Who's Still Inside?
+Halo: Drone-Assisted AI Voice Calls That Find Who Is Trapped by Fire in Dense Alleys
+
+If the field is too short: Halo: Who's Still Inside?
+
+In Indonesian: HALO: Panggilan Suara AI Terintegrasi Drone untuk Mendata Warga Terjebak Kebakaran di Gang Padat Penduduk
 
 **Tagline**
 

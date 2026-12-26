@@ -1,6 +1,6 @@
-# Halo: Who's Still Inside?
+# Halo: Drone-Assisted AI Voice Calls That Find Who Is Trapped by Fire in Dense Alleys
 
-**When a fire starts, Halo phones every home at once and finds out who is still inside.**
+**Who's still inside?** When a fire starts, Halo phones every home at once and finds out.
 
 ![The alley in training mode: four homes are still open](docs/halo-fire.jpg)
 
