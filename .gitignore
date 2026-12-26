@@ -36,3 +36,5 @@ node_modules/
 web/dist/
 usage.json
 village.json
+
+models/

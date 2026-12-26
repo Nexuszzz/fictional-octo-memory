@@ -221,8 +221,7 @@ class Volunteer(Talk):
         if h.come is False or h.minutes is not None or h.pump is not None:
             return self._claimed(replace(h, come=h.come is not False), lines)
         if h.come and self.stage == "come":
-            self.incident.answered(self.entry.who.name, Status.COMING)
-            return self._ask("minutes")
+            return self._ask("minutes")  # their answer to that is the yes
         return self._unsaid(h, lines)
 
     def _right(self, words, text, digit):

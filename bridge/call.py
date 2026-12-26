@@ -95,6 +95,8 @@ class Call(Interview):
 
     async def greet(self) -> None:
         if self.live:
+            if self.incident.drill:
+                await self.say("drill", hold=True)
             return await self.say("b_ready")
         await self.say("greeting", hold=True)
         if self.code:
@@ -482,11 +484,11 @@ class Call(Interview):
 
     async def _describe(self, jpeg: bytes | None) -> None:
         """Speak what the picture shows. This text goes to the caller's ear and nowhere else."""
-        if self.brain and jpeg:
+        if self.brain and jpeg and getattr(self.brain, "eyes", True):
             spoken, judged = [], False
             try:
                 stream = ai.sentences(self.brain.see(jpeg, self.lines.NAME))
-                limit = self.cfg.llm_timeout * 2
+                limit = self.cfg.llm_timeout * (5 if self.cfg.llm_provider == "local" else 2)
                 while True:
                     try:
                         sentence = await asyncio.wait_for(anext(stream), limit)
@@ -508,7 +510,7 @@ class Call(Interview):
                 self._remember("(picture)", " ".join(spoken))
                 return
         if self.real:
-            return await self.say("vision_down" if self.brain else "vision_none")
+            return await self.say("vision_down" if self.brain and getattr(self.brain, "eyes", True) else "vision_none")
         t = self.lines.TEXT
         await self.speak(f"{t['training_description']} {self.lines.seen(self.drone.describe())} {t['unclear']}")
 

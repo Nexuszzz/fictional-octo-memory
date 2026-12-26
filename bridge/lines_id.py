@@ -10,6 +10,7 @@ HINTS = "asap,bau asap,tidak ada asap,di belakang pohon tua,masjid,menara air,ru
 
 TEXT = {
     "first": "Sensor di lahan gambut melaporkan panas. Anda di rumah {you}, dan ada asap di belakang pohon tua. Apa Anda melihat asap dari rumah?",
+    "drill": "Ini hanya latihan.",
     "first_live": "Ini Halo, jalur siaga api gambut. Sensor melaporkan panas di lahan. Apa Anda melihat asap dari rumah? Tekan satu untuk ya, dua untuk tidak.",
     "first_crew": "Ini Halo. Gambut terbakar di dekat {place}. Bisa datang membantu? Tekan satu untuk ya, dua untuk tidak.",
     "first_message": "Ini Halo, ada pesan dari ketua regu. {said}",
@@ -166,6 +167,8 @@ THINGS = {
     "post": "pos api",
 }
 SIDES = {"left": "di kiri", "center": "di depan", "right": "di kanan"}
+AND, ALL_OVER = " dan ", "di seluruh gambar"
+GLIMPSED = {"flames": "api", "smoke": "asap", "person": "seseorang", "burnt ground": "tanah hangus", "house": "rumah", "tree": "pohon", "water": "air", "plants": "tanaman"}
 
 _ONES = "nol satu dua tiga empat lima enam tujuh delapan sembilan".split()
 

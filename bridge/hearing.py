@@ -11,7 +11,9 @@ Short, plain answers ("yes", "behind the mosque", a key) never wait for the mode
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+import json
+import re
+from dataclasses import dataclass, replace
 
 from .incident import Way
 from .line import Line
@@ -47,8 +49,7 @@ def _object(**properties) -> dict:
 
 
 START = """You are the ear of Halo, a phone line that finds peat fires while they are small. A sensor in the peat reports heat, so Halo phones {whom}.
-Halo has just asked: "{question}"
-You get the answer in {language}, as speech recognition wrote it, so expect small mistakes, half sentences and side remarks.
+You get the question and the answer in {language}, as speech recognition wrote it, so expect small mistakes, half sentences and side remarks.
 Write down only what they said. Never guess: if something was not said, use "unknown" or -1.
 """
 RESIDENT = START + """- smoke: "sees" if they see smoke, haze from a fire, flames or a glow now. "smells" if they only smell it. "no" if they say that there is none.
@@ -62,14 +63,58 @@ HELPER = START + """- come: "yes" if they are willing to come and help now, "no"
 - asks: what they want to know from Halo. "who": who is calling, or whether this is a machine. "do": what they should do or bring. "danger": whether it is safe. "where": where the fire is or where to meet. "other": anything else. "nothing" if they ask nothing."""
 
 
-def task(kind: str, question: str, language: str, places: dict[str, str]) -> tuple[str, dict]:
-    """The instruction and the only form in which the model can answer. ``places``: id -> how it is called."""
+# Small open models learn the form from examples. None of these sentences is in exam.py. {a} and {b} are places of this village.
+_R = ("smoke", "place", "side", "close", "asks")
+_C = ("come", "minutes", "pump", "asks")
+EXAMPLES = {
+    ("resident", "English"): [
+        ("Yeah there's black smoke over by the {a}, a good way from here I'd say.", ("sees", "a", "unknown", "no", "nothing")),
+        ("Let me check. Yes! I can see flames near the {b}.", ("sees", "b", "unknown", "unknown", "nothing")),
+        ("I don't see any smoke, but the air smells burnt.", ("smells", "unknown", "unknown", "unknown", "nothing")),
+        ("No, everything looks normal here.", ("no", "unknown", "unknown", "unknown", "nothing")),
+        ("Hello? Who am I talking to?", ("unknown", "unknown", "unknown", "unknown", "who")),
+        ("It's getting smoky at the back of my house and it's really close, do we have to leave?", ("sees", "unknown", "behind", "yes", "danger")),
+        ("Hmm, I am not sure, it could be fog.", ("unknown", "unknown", "unknown", "unknown", "nothing")),
+        ("There's a glow in the north west.", ("sees", "unknown", "north_west", "unknown", "nothing")),
+    ],
+    ("resident", "Indonesian"): [
+        ("Iya Pak, ada asap hitam di dekat {a}, lumayan jauh dari sini.", ("sees", "a", "unknown", "no", "nothing")),
+        ("Sebentar saya lihat. Wah iya, ada api di arah {b}!", ("sees", "b", "unknown", "unknown", "nothing")),
+        ("Asapnya nggak kelihatan, tapi baunya menyengat.", ("smells", "unknown", "unknown", "unknown", "nothing")),
+        ("Nggak ada apa-apa kok, aman saja di sini.", ("no", "unknown", "unknown", "unknown", "nothing")),
+        ("Halo, ini dari mana ya?", ("unknown", "unknown", "unknown", "unknown", "who")),
+        ("Di belakang rumah asapnya tebal, sudah dekat sekali, kami harus mengungsi?", ("sees", "unknown", "behind", "yes", "danger")),
+        ("Kurang tahu ya, mungkin cuma kabut.", ("unknown", "unknown", "unknown", "unknown", "nothing")),
+        ("Kelihatan merah-merah di sebelah barat laut.", ("sees", "unknown", "north_west", "unknown", "nothing")),
+    ],
+    ("crew", "English"): [
+        ("Sure, give me ten minutes, I'll bring the pump.", ("yes", 10, "yes", "nothing")), ("Can't, I'm at work until tonight.", ("no", -1, "unknown", "nothing")),
+        ("Okay, I'm coming. What should I bring?", ("yes", -1, "unknown", "do")), ("I can be there in an hour, but I don't have a pump.", ("yes", 60, "no", "nothing")), ("Who is this?", ("unknown", -1, "unknown", "who")),
+    ],
+    ("crew", "Indonesian"): [
+        ("Siap, sepuluh menit lagi saya sampai, pompa saya bawa.", ("yes", 10, "yes", "nothing")), ("Maaf, saya masih kerja sampai malam.", ("no", -1, "unknown", "nothing")),
+        ("Oke saya berangkat. Kumpul di mana?", ("yes", -1, "unknown", "where")), ("Bisa, satu jam lagi, tapi nggak ada pompa.", ("yes", 60, "no", "nothing")), ("Ini siapa?", ("unknown", -1, "unknown", "who")),
+    ],
+}
+
+
+def examples(kind: str, language: str, places: dict[str, str]) -> str:
+    (a, a_said), (b, b_said) = (list(places.items()) * 2)[:2] if places else (("unknown", "field"), ("unknown", "field"))
+    out = []
+    for text, answer in EXAMPLES[kind, language]:
+        filled = {k: {"a": a, "b": b}.get(v, v) if k == "place" else v for k, v in zip(_R if kind == "resident" else _C, answer, strict=True)}
+        out.append(f"They say: {json.dumps(text.format(a=a_said, b=b_said), ensure_ascii=False)}\n{json.dumps(filled)}")
+    return "\n\nExamples:\n" + "\n".join(out)
+
+
+def task(kind: str, language: str, places: dict[str, str]) -> tuple[str, dict]:
+    """The instruction, always the same for one village so that it can be cached, and the only form in which the model can answer. ``places``: id -> how it is called."""
     asks = _one_of("nothing", *ASKS)
     if kind == "crew":
-        return (HELPER.format(whom="somebody who volunteered to help", question=question, language=language),
+        return (HELPER.format(whom="somebody who volunteered to help", language=language) + examples(kind, language, places),
                 _object(come=_one_of("yes", "no", "unknown"), minutes={"type": "integer"}, pump=_one_of("yes", "no", "unknown"), asks=asks))
     names = "; ".join(f"{k} ({v})" for k, v in places.items())
-    return (RESIDENT.format(whom="the homes around it and asks what they see", question=question, language=language, places=names),
+    return (RESIDENT.format(whom="the homes around it and asks what they see", language=language, places=names) + examples(kind, language, places),
             _object(smoke=_one_of("sees", "smells", "no", "unknown"), place=_one_of("unknown", *places), side=_one_of("unknown", *COMPASS, *SIDES), close=_one_of("yes", "no", "unknown"), asks=asks))
 
 
@@ -87,6 +132,28 @@ def read(raw, places) -> Heard | None:
         minutes=minutes if isinstance(minutes, int) and not isinstance(minutes, bool) and 0 <= minutes <= 240 else None, pump=pick("pump", yes),
         asks=raw["asks"] if raw.get("asks") in ASKS else "",
     )
+
+
+SMELL = re.compile(r"\b(?:smell\w*|stink\w*|stench|reek\w*|odou?r|nose|bau\w*|\w*cium|menyengat|hidung)\b", re.I)
+PUMP = re.compile(r"\b(?:pump\w*|pompa\w*)\b", re.I)
+
+
+def settle(h: Heard, text: str, words, places: dict[str, str]) -> Heard:
+    """The model finds the meaning, but a fact only counts if its words were really said. Small models like to add things."""
+    way, minutes, smoke = h.way, h.minutes, h.smoke
+    if way and way.kind == "place" and not words.says(text, way.value, places.get(way.value, way.value)):
+        way = None
+    said = words.way(text, places)
+    if said and (not way or way.kind == "house" and said.kind != "house"):
+        way = said
+    if minutes is not None and minutes not in (numbers := words.numbers(text)):
+        minutes = max(numbers) if numbers else None
+    if smoke == "smells" and not SMELL.search(text):  # "something grey is coming up there" is seen, not smelled
+        smoke = "sees" if way else ""
+    if h.come is not None:  # a helper
+        way, smoke = None, ""
+        minutes = minutes if minutes is not None or h.come is False else next(iter(words.numbers(text)), None)
+    return replace(h, smoke=smoke, way=way if smoke == "sees" or h.smoke in ("", "sees") else None, minutes=minutes, pump=h.pump if PUMP.search(text) else None)
 
 
 class Interview(Line):

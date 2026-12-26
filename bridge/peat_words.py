@@ -4,6 +4,7 @@ Smoke counts even beside a "no": "no, I see smoke" is smoke. Only "no smoke" and
 """
 from __future__ import annotations
 
+import difflib
 import re
 from dataclasses import dataclass
 
@@ -138,6 +139,19 @@ class PeatWords:
             if re.search(pattern, t):
                 return Way("house", degrees)
         return None
+
+    def says(self, text: str, place: str, name: str) -> bool:
+        """Did they name this place? Also as speech recognition may have misspelt it."""
+        t = self.language.normalize(text)
+        if re.search(rf"\b(?:{PLACES[self.name].get(place, re.escape(name.lower()))})\b", t):
+            return True
+        heard = [w for w in re.findall(r"\w+", t) if len(w) > 3]
+        return all(difflib.get_close_matches(w, heard, 1, 0.6) for w in re.findall(r"\w{4,}", name.lower()) or [name.lower()])
+
+    def numbers(self, text: str) -> set[int]:
+        """Every number of minutes in a sentence."""
+        found = {self.number(part) for part in re.split(r",|\b(?:and|to|or|dan|sampai|atau)\b", self.language.normalize(text))} | {self.number(text)}
+        return found - {None}
 
     def number(self, text: str) -> int | None:
         """Minutes, as people say them."""

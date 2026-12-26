@@ -10,6 +10,7 @@ incident.py, also when the model was the one who understood the question.
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import re
@@ -17,8 +18,10 @@ from collections.abc import AsyncIterator
 
 import httpx
 
+from . import lines_en, lines_id, small
 from .config import Config
-from .hearing import BrainError, Heard, read, task
+from .hearing import BrainError, Heard, read, settle, task
+from .peat_words import WORDS
 from .plan import BIT_CM, MOVES, TURNS, Action, Verb, split_move, split_turn
 
 ALLOWED = (Verb.TAKEOFF, Verb.LAND, Verb.LOOK) + MOVES + TURNS
@@ -163,16 +166,22 @@ class Brain:
     def __init__(self, cfg: Config, client: httpx.AsyncClient | None = None):
         self.cfg = cfg
         self.http = client or httpx.AsyncClient(timeout=httpx.Timeout(20, connect=3))
-        gemini = cfg.llm_provider == "gemini"
-        self.model = cfg.llm_model or ("gemini-3.8-flash" if gemini else "gpt-6-luna")
+        self.model = cfg.llm_model or {"gemini": "gemini-3.8-flash", "openai": "gpt-6-luna"}.get(cfg.llm_provider, "qwen3.5")
         self.vision_model = cfg.vision_model or self.model
-        self._stream = self._gemini if gemini else self._openai
+        self.small = cfg.llm_provider == "local"
+        self.eyes = not self.small or bool(cfg.vision_url)  # a small ear may be blind, and then nobody pretends to see
+        self.places: dict[str, str] = {}  # of the village, for warming up
+        self._stream = {"gemini": self._gemini, "openai": self._openai}.get(cfg.llm_provider, self._local)
 
     async def close(self):
         await self.http.aclose()
 
     async def decide(self, text: str, language: str, situation: str, history: list[str]) -> AsyncIterator[tuple[str, object]]:
         """Yields ("about", (question, words to pass on)) and ends, or ("actions", list as the model wrote it) once, then ("say", text) pieces."""
+        if self.small:
+            about = (await self._form(self.model, small.WISH, json.dumps(text, ensure_ascii=False), None, small.WISH_FORM)).get("about")
+            yield ("about", (about, "")) if about in ABOUT else ("actions", small.steps(text))
+            return
         system = DECIDE.format(language=language, bit=BIT_CM)
         user = f"Drone now: {situation}\n" + ("Earlier in this call:\n" + "\n".join(history) + "\n" if history else "") + f"Caller says: {json.dumps(text, ensure_ascii=False)}"
         reply, told = Reply(), False
@@ -191,22 +200,40 @@ class Brain:
             raise BrainError("no usable answer")
 
     async def see(self, jpeg: bytes, language: str) -> AsyncIterator[str]:
+        if self.small:
+            seen = await self._form(self.vision_model, small.GLANCE, "What do you see?", jpeg, small.GLANCE_FORM)
+            yield small.picture(seen, lines_id if language == "Indonesian" else lines_en)
+            return
         async for piece in self._stream(self.vision_model, SEE.format(language=language), "Describe this picture.", jpeg, None):
             yield piece
 
+    async def warm(self) -> None:
+        """A small model reads its long instructions once, so that the first caller does not wait for that."""
+        if self.small:
+            for kind in ("resident", "crew"):
+                for t in (lines_en, lines_id):
+                    try:
+                        await self.listen(kind, "hello", "Hello?", t.NAME, self.places)
+                    except BrainError:
+                        await asyncio.sleep(2)  # it may still be loading
+
+    async def _form(self, model, system, user, jpeg, schema) -> dict:
+        answer = "".join([piece async for piece in self._stream(model, system, user, jpeg, schema)])
+        try:
+            filled = json.loads(answer)
+        except ValueError:
+            filled = None
+        if not isinstance(filled, dict):
+            raise BrainError("no usable answer")
+        return filled
+
     async def listen(self, kind: str, text: str, question: str, language: str, places: dict[str, str]) -> Heard:
         """What a resident or a helper means. ``question`` is what Halo had just asked them."""
-        system, schema = task(kind, question, language, places)
-        answer = ""
-        async for piece in self._stream(self.model, system, f"They say: {json.dumps(text, ensure_ascii=False)}", None, schema):
-            answer += piece
-        try:
-            heard = read(json.loads(answer), places)
-        except ValueError:
-            heard = None
+        system, schema = task(kind, language, places)
+        heard = read(await self._form(self.model, system, f"Halo asked: {question}\nThey say: {json.dumps(text, ensure_ascii=False)}", None, schema), places)
         if not heard:
             raise BrainError("no usable answer")
-        return heard
+        return settle(heard, text, WORDS["id" if language == "Indonesian" else "en"], places)
 
     async def _gemini(self, model, system, user, jpeg, schema):
         parts: list = [{"text": user}]
@@ -236,6 +263,20 @@ class Brain:
                 yield event.get("delta", "")
             elif event.get("type") in ("response.failed", "error"):
                 raise BrainError("the model reported an error")
+
+    async def _local(self, model, system, user, jpeg, schema):
+        """An open model on our own machine, behind llama.cpp's server. No key, no bill, and nothing leaves the house."""
+        content: list = [{"type": "text", "text": user}]
+        if jpeg:
+            content.insert(0, {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()}})
+        body: dict = {"model": model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}], "stream": True,
+                      "max_tokens": 200, "temperature": 0, "cache_prompt": True, "chat_template_kwargs": {"enable_thinking": False}}
+        if schema:
+            body["response_format"] = {"type": "json_schema", "json_schema": {"name": "halo", "schema": schema, "strict": True}}
+        async for event in self._events((self.cfg.vision_url if jpeg else self.cfg.llm_url) + "/v1/chat/completions", {}, body):
+            for choice in event.get("choices", [])[:1]:
+                if piece := choice.get("delta", {}).get("content"):
+                    yield piece
 
     async def _events(self, url, headers, body):
         try:

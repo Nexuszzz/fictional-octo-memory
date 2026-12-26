@@ -29,6 +29,8 @@ class PersonCall(Interview):
             self.talk = Volunteer(self.incident, self.incident.crew[who.name])
 
     async def greet(self) -> None:
+        if self.incident and self.incident.drill:
+            await self.say("drill", hold=True)
         if self.purpose == "resident":
             await self.say("first_live")
         elif self.purpose == "crew":

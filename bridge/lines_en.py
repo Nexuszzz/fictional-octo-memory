@@ -10,6 +10,7 @@ HINTS = "smoke,I smell smoke,no smoke,behind the old tree,mosque,water tower,pum
 
 TEXT = {
     "first": "A sensor in the peat reports heat. You live in house {you}, and there is smoke behind the old tree. Can you see smoke from your home?",
+    "drill": "This is only a drill.",
     "first_live": "This is Halo, your peat fire line. A sensor reports heat in the peat. Can you see smoke from your home? Press one for yes, two for no.",
     "first_crew": "This is Halo. The peat is burning near the {place}. Can you come and help? Press one for yes, two for no.",
     "first_message": "This is Halo, with a message from your crew leader. {said}",
@@ -170,6 +171,8 @@ THINGS = {
     "post": "the fire post",
 }
 SIDES = {"left": "on the left", "center": "ahead", "right": "on the right"}
+AND, ALL_OVER = " and ", "all over the picture"
+GLIMPSED = {"flames": "flames", "smoke": "smoke", "person": "a person", "burnt ground": "burnt ground", "house": "a house", "tree": "trees", "water": "water", "plants": "plants"}
 
 _ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
 _TENS = "- - twenty thirty forty fifty sixty seventy eighty ninety".split()

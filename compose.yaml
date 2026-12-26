@@ -1,5 +1,12 @@
-# Halo on your own server, with automatic HTTPS. Point the domain to the server first, then:
+# Halo on your own server, with automatic HTTPS and its own open AI model. Point the domain to the server first, then:
 #   HALO_DOMAIN=halo.example.com docker compose up -d --build
+# It needs 4 processor cores and 4 GB of memory. With the eyes (they describe the drone's pictures) 8 GB:
+#   HALO_DOMAIN=halo.example.com docker compose --profile eyes up -d --build
+x-llama: &llama
+  image: ghcr.io/ggml-org/llama.cpp:server@sha256:0bdbfe8a95b3dfb83830697b688eaf14dbd2ca890eab3eb88626d7d42e28d1e9
+  restart: unless-stopped
+  volumes:
+    - models:/models:ro
 services:
   halo:
     build: .
@@ -7,6 +14,7 @@ services:
     env_file: .env
     environment:
       PUBLIC_URL: https://${HALO_DOMAIN:?set HALO_DOMAIN to your domain}
+      LLM_URL: http://ear:8080
     volumes:
       - halo_data:/data
     stop_grace_period: 15s
@@ -18,6 +26,31 @@ services:
     volumes:
       - caddy_data:/data
     depends_on: [halo]
+  model:
+    build: .
+    user: root
+    command: python -m bridge.model /models
+    volumes:
+      - models:/models
+  ear:
+    <<: *llama
+    command: -m /models/ear.gguf --host 0.0.0.0 --port 8080 -c 16384 -np 2 --jinja
+    depends_on:
+      model: { condition: service_completed_successfully }
+  model-eyes:
+    profiles: [eyes]
+    build: .
+    user: root
+    command: python -m bridge.model /models --eyes
+    volumes:
+      - models:/models
+  eyes:
+    <<: *llama
+    profiles: [eyes]
+    command: -m /models/eyes.gguf --mmproj /models/eyes-mmproj.gguf --image-max-tokens 256 --host 0.0.0.0 --port 8080 -c 4096 -np 1 --jinja
+    depends_on:
+      model-eyes: { condition: service_completed_successfully }
 volumes:
   halo_data:
   caddy_data:
+  models:

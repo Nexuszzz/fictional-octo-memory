@@ -46,6 +46,10 @@ class WebBrain:
     def see(self, *args):
         return self._count().see(*args)
 
+    @property
+    def eyes(self) -> bool:
+        return getattr(self._hub.brain, "eyes", True)
+
     def listen(self, *args):
         return self._count().listen(*args)
 
@@ -146,16 +150,19 @@ class Hub:
 
     # ---- a real alarm ------------------------------------------------------------------------------------
 
-    def start_live(self, node: int | None = None, confirmed: bool = False) -> Incident | None:
+    def start_live(self, node: int | None = None, confirmed: bool = False, drill: bool = False) -> Incident | None:
         """Call the homes on the list. Their answers decide whether the crew is called, unless the alarm is confirmed."""
         if not self.village:
             return None
+        if self.live and self.live.drill and not drill:  # a real sign during a drill: start again, for real
+            self.end_live()
         if self.live and not self.live.closed:  # one alarm, one list
             if confirmed and not self.live.confirmed:
                 self.live.confirmed = True
                 self.live.more(0)
             return self.live
         self.live = Incident(self.village, self.dialer, node if node in self.village.nodes else None, confirmed, self.now, pace=1 / self.cfg.calls_per_second)
+        self.live.drill = drill
         self._live_task = asyncio.create_task(self.live.run())
         return self.live
 

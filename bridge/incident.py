@@ -52,7 +52,7 @@ class Helper:
     phones: tuple[str, ...] = field(default=(), repr=False)
 
 
-@dataclass(frozen=True)
+@dataclass  # not frozen: the wind turns
 class Village:
     homes: list[Home]
     crew: list[Helper]
@@ -112,12 +112,18 @@ class Incident:
         self.closed = False
         self.fire: bool | None = None  # what the crew leader has seen
         self.confirmed = confirmed
+        self.drill = False  # everybody who is called hears that this is a drill
+        self.journal: list[dict] = []  # what happened, for the duty officer; seconds since the start
+        self._note("alarm", node=node, confirmed=confirmed)
         self.messages: list[str] = []
         self.listeners: list = []  # crew leaders on the phone: called with (what, values)
         self._go = asyncio.Event()  # the crew is needed
         self._tasks: list[asyncio.Task] = []
         self._fix, self._was_sure, self._was_enough = self.search.fix([]), False, False
         self.widest = self._fix.hectares
+
+    def _note(self, what: str, **more) -> None:
+        self.journal.append({"at": round(self.now() - self.started), "what": what, **more})
 
     # ---- calling -----------------------------------------------------------------------------------------
 
@@ -164,9 +170,12 @@ class Incident:
             if self.stopped or e.status not in (Status.WAITING, Status.CALLING, Status.SILENT):
                 return
             e.tries, e.status = e.tries + 1, Status.CALLING
+            self._note("call", who=self._who(e), time=e.tries)
             await self._ring(e, purpose, attempt)
             if e.status == Status.CALLING:
                 e.status = Status.SILENT
+            if e.status == Status.SILENT:
+                self._note("silent", who=self._who(e))
             if e.status != Status.SILENT:
                 return
             if (attempt + 1) % phones == 0:
@@ -181,9 +190,16 @@ class Incident:
     def call_off(self) -> None:
         """The crew leader has seen for themself that there is no fire."""
         self.fire, self.stopped = False, True
+        self._note("over")
         self._go.set()
 
+    @staticmethod
+    def _who(e: Entry) -> str:
+        return f"House {e.who.n}" if isinstance(e.who, Home) else e.who.name
+
     def close(self) -> None:
+        if not self.stopped:
+            self._note("over")
         self.stopped = self.closed = True
         self._go.set()
         for task in self._tasks:
@@ -214,6 +230,9 @@ class Incident:
             return
         if e.status == Status.SEES and status == Status.SMELLS:
             status = Status.SEES
+        if status != Status.SILENT and (e.status, e.way, e.close) != (status, way or e.way, e.close if close is None else close):
+            w = way or e.way
+            self._note("saw", who=self._who(e), status=status.value, toward=None if not w else round(w.bearing(e.who, self.village.places)), place=w.value if w and w.kind == "place" else None, close=bool(close), by=by)
         e.status, e.way = status, way or e.way
         if close is not None:
             e.close = close
@@ -222,6 +241,7 @@ class Incident:
         self._fix = self.search.fix(self.sights())
         if self._fix.sure and not self._was_sure:
             self._was_sure = True
+            self._note("fix", hectares=round(self._fix.hectares, 1))
             self._tell("fix")
         if close:
             self._tell("close", n=n)
@@ -236,8 +256,11 @@ class Incident:
             e.minutes, e.since = minutes, self.now()
         if pump is not None:
             e.pump = pump
+        if status in (Status.COMING, Status.CANNOT):
+            self._note("crew", who=name, status=status.value, minutes=e.minutes if status == Status.COMING else None, pump=e.pump is True)
         if self.enough and not self._was_enough:
             self._was_enough = True
+            self._note("enough", people=len(self.coming()))
             self._tell("enough")
 
     # ---- the crew ----------------------------------------------------------------------------------------
@@ -255,11 +278,14 @@ class Incident:
 
     def more(self, people: int = 2) -> None:
         self.needed, self._was_enough = self.needed + people, False
+        if people:
+            self._note("more", people=people)
         self._go.set()
 
     async def message(self, text: str) -> int:
         """Call everyone who is on the way and read them the leader's words. Returns how many have heard it."""
         self.messages.append(text)
+        self._note("tell", text=text)
         number, people = len(self.messages), self.coming()
 
         async def tell(e: Entry):
@@ -275,6 +301,7 @@ class Incident:
 
     def heard(self, name: str) -> None:
         self.crew[name].told = len(self.messages)
+        self._note("told", who=name)
 
     # ---- for the crew leader and the website -------------------------------------------------------------
 

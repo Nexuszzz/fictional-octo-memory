@@ -30,10 +30,13 @@ from twilio.request_validator import RequestValidator
 from twilio.twiml.voice_response import Connect, VoiceResponse
 
 from . import lines_en, lines_id
+from .admin import add_admin
+from .brain import Brain
 from .config import Config, load
 from .control import add_control_room
 from .drone import MAX_JPEG
 from .hub import Hub
+from .training import village
 
 WEB = Path(__file__).parent.parent / "web" / "dist"
 SAY_VOICE = {"en": ("en-US", "Google.en-US-Chirp3-HD-Aoede"), "id": ("id-ID", "Google.id-ID-Chirp3-HD-Aoede")}
@@ -68,6 +71,9 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app):
         tasks = [asyncio.create_task(hub.run()), asyncio.create_task(hub.beats())]
+        if isinstance(hub.brain, Brain):
+            hub.brain.places = {p: lines_en.place(p) for p in (hub.village or village()).places}
+            tasks.append(asyncio.create_task(hub.brain.warm()))
         yield
         await hub.close()
         for task in tasks:
@@ -369,6 +375,7 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
     # ---- the control room, on its own ----------------------------------------------------------------------
 
     rooms = add_control_room(app, cfg, visitor, same_site, Limiter)
+    add_admin(app, hub, visitor, same_site, Limiter)
 
     @app.get("/healthz")
     async def healthz():

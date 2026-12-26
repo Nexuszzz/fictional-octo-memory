@@ -33,6 +33,7 @@ class Config:
     alarm_token: str = field(default="", repr=False)
     village_file: str = field(default="", repr=False)
     leaders: frozenset = field(default=frozenset(), repr=False)
+    admin_password: str = field(default="", repr=False)
     language: str = "id"
     calls_per_second: float = 1.0
     ring_seconds: int = 20
@@ -46,9 +47,11 @@ class Config:
     # AI
     llm_provider: str = ""
     llm_key: str = field(default="", repr=False)
+    llm_url: str = "http://127.0.0.1:8081"  # local: where llama.cpp listens
+    vision_url: str = ""  # local: a second model that can look at pictures; empty: nobody describes them
     llm_model: str = ""
     vision_model: str = ""
-    llm_timeout: float = 3.0
+    llm_timeout: float = 3.0  # seconds until the first words; LLM_TIMEOUT
     # Budget
     call_seconds: float = 300
     real_call_seconds: float = 900
@@ -69,7 +72,7 @@ class Config:
 
     @property
     def ai(self) -> bool:
-        return bool(self.llm_provider and self.llm_key)
+        return self.llm_provider == "local" or bool(self.llm_provider and self.llm_key)
 
     @property
     def live_calls(self) -> bool:
@@ -84,8 +87,10 @@ class Config:
 def load(env=None) -> Config:
     get = (env if env is not None else os.environ).get
     provider = get("LLM_PROVIDER", "").strip().lower()
-    if provider not in ("", "gemini", "openai"):
-        raise SystemExit("LLM_PROVIDER must be gemini or openai")
+    if provider not in ("gemini", "openai") and get("LLM_URL"):
+        provider = "local"  # compose.yaml brings its own model
+    if provider not in ("", "local", "gemini", "openai"):
+        raise SystemExit("LLM_PROVIDER must be local, gemini or openai")
     key = get("GEMINI_API_KEY", "") if provider == "gemini" else get("OPENAI_API_KEY", "") if provider == "openai" else ""
     def numbers(name: str) -> frozenset:
         return frozenset(re.sub(r"[^\d+]", "", c) for c in get(name, "").split(",") if c.strip())
@@ -93,6 +98,9 @@ def load(env=None) -> Config:
     alarm = get("ALARM_TOKEN", "").strip()
     if alarm and len(alarm) < 16:
         raise SystemExit("ALARM_TOKEN must have at least 16 characters")
+    password = get("ADMIN_PASSWORD", "").strip()
+    if password and len(password) < 12:
+        raise SystemExit("ADMIN_PASSWORD must have at least 12 characters")
     if get("VILLAGE_LANGUAGE", "id") not in ("id", "en"):
         raise SystemExit("VILLAGE_LANGUAGE must be id or en")
     pin = get("REAL_PIN", "").strip()
@@ -118,12 +126,16 @@ def load(env=None) -> Config:
         alarm_token=alarm,
         village_file=get("VILLAGE_FILE", "").strip(),
         leaders=numbers("LEADERS"),
+        admin_password=password,
         language=get("VILLAGE_LANGUAGE", "id"),
         calls_per_second=_number("CALLS_PER_SECOND", 1),
         llm_provider=provider,
         llm_key=key.strip(),
+        llm_url=(get("LLM_URL", "").strip() or "http://127.0.0.1:8081").rstrip("/"),
+        vision_url=get("VISION_URL", "").strip().rstrip("/"),
         llm_model=get("LLM_MODEL", "").strip(),
         vision_model=get("VISION_MODEL", "").strip(),
+        llm_timeout=_number("LLM_TIMEOUT", 3),
         max_calls=int(_number("MAX_CALLS", 3)),
         daily_minutes=_number("DAILY_MINUTES", 120),
         usage_file=get("USAGE_FILE", "").strip(),
