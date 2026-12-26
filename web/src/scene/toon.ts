@@ -19,10 +19,15 @@ export const inkMaterial = (thickness = 1) =>
     vertexShader: /* glsl */ `
       uniform float thickness; varying float far;
       void main() {
-        vec4 seen = modelViewMatrix * vec4(position, 1.0);
+        #ifdef USE_INSTANCING
+          mat4 one = instanceMatrix;
+        #else
+          mat4 one = mat4(1.0);
+        #endif
+        vec4 seen = modelViewMatrix * one * vec4(position, 1.0);
         far = -seen.z;
         float width = clamp(far * 0.0021, 0.0035, 0.03) * thickness;
-        seen.xyz += normalize(normalMatrix * normal) * width;
+        seen.xyz += normalize(normalMatrix * mat3(one) * normal + 1e-6) * width;
         gl_Position = projectionMatrix * seen;
       }`,
     fragmentShader: /* glsl */ `
