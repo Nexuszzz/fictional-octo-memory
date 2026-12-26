@@ -56,7 +56,9 @@ function Map({ track, ended }: { track: Track; ended: boolean }) {
 export function Subtitles({ said, thinking }: { said: Said[]; thinking: boolean }) {
   const caller = said.findLast((s) => s.who === "caller"), drone = said.findLast((s) => s.who === "drone");
   const flown = said.filter((s) => s.who === "flown" && s.id > (caller?.id ?? 0)).slice(-3);
-  const answer = drone && drone.id > (caller?.id ?? 0) ? drone : undefined;
+  // the greeting is three sentences at once: show the one that asks where to fly
+  const greeting = !caller && drone && drone.id <= 3 ? said.find((s) => s.who === "drone") : undefined;
+  const answer = greeting ?? (drone && drone.id > (caller?.id ?? 0) ? drone : undefined);
   return (
     <div className="subtitles" aria-live="polite">
       {caller && <p key={caller.id} className="caller"><span className="sr">Caller: </span>{caller.text}</p>}

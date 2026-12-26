@@ -81,7 +81,7 @@ function World({ live, view, watching, calm, pip, tag }: Props) {
     ((edge.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setHex(near ? AMBER : CYAN);
 
     // cameras
-    eye.position.copy(at).add(new THREE.Vector3(0, -0.06, 0));
+    eye.position.copy(at).add(new THREE.Vector3(0, 0.04, 0)); // just above the takeoff mat when it stands on it
     eye.rotation.set(-0.06, yaw, 0, "YXZ");
     const c = controls.current, cam = camera as THREE.PerspectiveCamera;
     if (c) c.enabled = view === "orbit";
