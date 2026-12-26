@@ -1,4 +1,4 @@
-# Halo: Drone-Assisted AI Voice Calls That Find Who Is Trapped by Fire in Dense Alleys
+# Halo: A Phone-Based Voice AI Agent and Drone That Help Residents Evacuate During Neighborhood Fires
 
 **Who's still inside?** When a fire starts, Halo phones every home at once and finds out.
 
@@ -49,6 +49,10 @@ If you say nothing, Halo helps you after ten seconds and then goes on by itself.
 | `*` | | the real drone (whitelisted numbers only) |
 
 ## How it works
+
+![Fire is detected, every home is called, each home gets a status, one live list, firefighters ask](docs/halo-flow-en.png)
+
+The picture is drawn by [`docs/flow.html`](docs/flow.html), also [in Indonesian](docs/halo-alur-id.png). The parts of the software:
 
 ```
  Flame sensor, ESP32-CAM ──► sensor/mqtt_alarm.py ──► POST /alarm

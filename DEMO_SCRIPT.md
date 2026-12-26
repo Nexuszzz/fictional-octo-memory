@@ -1,6 +1,6 @@
 # Demo script, 2 min 45 s at most
 
-Title card: **Halo: Drone-Assisted AI Voice Calls That Find Who Is Trapped by Fire in Dense Alleys**, with *Who's still inside?* below it. One take per scene, natural sound, no music under speech. English subtitles for every spoken line.
+Title card: **Halo: A Phone-Based Voice AI Agent and Drone That Help Residents Evacuate During Neighborhood Fires**, with *Who's still inside?* below it. One take per scene, natural sound, no music under speech. English subtitles for every spoken line.
 
 **Before recording:** three phones with their owners' consent, all on the list as homes. Server live, vision model on. A second phone for the firefighter. Tello charged above 60%, 6 m clear all around, PIN typed and *Izinkan* pressed just before the shot at 1:50. **No real fire anywhere.** Use a candle in front of the camera, or press the test button.
 

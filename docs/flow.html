@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<!-- How Halo works, in one picture. Open flow.html for English and flow.html?id for Indonesian. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>How Halo works</title>
+<style>
+  @font-face { font-family: Rounded; font-weight: 500; src: url("../web/node_modules/@fontsource/m-plus-rounded-1c/files/m-plus-rounded-1c-latin-500-normal.woff2"); }
+  @font-face { font-family: Rounded; font-weight: 700; src: url("../web/node_modules/@fontsource/m-plus-rounded-1c/files/m-plus-rounded-1c-latin-700-normal.woff2"); }
+  @font-face { font-family: Rounded; font-weight: 900; src: url("../web/node_modules/@fontsource/m-plus-rounded-1c/files/m-plus-rounded-1c-latin-900-normal.woff2"); }
+  :root { --ground: #0a101a; --panel: #111c2b; --line: #26364d; --text: #eaf1f8; --muted: #a3b5c8; --cyan: #55d9ed; --mint: #79ddbd; --amber: #ffc56f; --red: #ef6a73; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1920px; height: 1080px; position: relative; overflow: hidden; background: var(--ground); color: var(--text); font: 500 23px/1.3 Rounded, system-ui, sans-serif; }
+  h1 { position: absolute; left: 50px; top: 34px; font-size: 50px; font-weight: 900; line-height: 1.1; }
+  h1 + p { position: absolute; left: 52px; top: 96px; color: var(--muted); font-size: 26px; }
+  .col { position: absolute; top: 168px; width: 304px; height: 742px; display: flex; flex-direction: column; }
+  h2 { display: flex; align-items: center; gap: 12px; height: 72px; margin-bottom: 14px; font-size: 27px; font-weight: 900; line-height: 1.1; }
+  h2 i { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--cyan); color: var(--ground); display: grid; place-items: center; font-style: normal; font-size: 28px; }
+  .box { background: var(--panel); border: 2.5px solid var(--line); border-radius: 18px; padding: 15px 17px; }
+  .box b { display: block; font-size: 25px; font-weight: 900; line-height: 1.18; }
+  .box p { color: var(--muted); font-size: 22px; line-height: 1.28; margin-top: 5px; }
+  .say { background: var(--text); color: var(--ground); border: 0; font-size: 23px; font-weight: 700; padding: 13px 17px; }
+  .mint { border-color: var(--mint); } .mint b { color: var(--mint); }
+  .red { border-color: var(--red); } .red b { color: var(--red); }
+  .amber { border-color: var(--amber); } .amber b { color: var(--amber); }
+  .cyan { border-color: var(--cyan); }
+  .dash { border-style: dashed; margin-top: 40px; }
+  .group { display: grid; gap: 12px; padding: 12px; margin: 0 -12px; border: 2.5px solid var(--line); border-radius: 26px; } .group .box { padding: 10px 17px; }
+  .row { display: grid; grid-template-columns: 46px 1fr; gap: 12px; align-items: center; margin-top: 13px; font-size: 21px; line-height: 1.2; }
+  .row em { font-style: normal; font-weight: 900; font-size: 24px; height: 44px; border-radius: 11px; color: var(--ground); display: grid; place-items: center; }
+  .rule { position: absolute; left: 50px; right: 50px; bottom: 36px; border: 2.5px solid var(--line); border-radius: 18px; background: var(--panel); padding: 17px 26px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 34px; }
+  .rule p { font-size: 23px; line-height: 1.28; } .rule b { font-weight: 900; }
+  svg { position: absolute; inset: 0; } path { fill: none; stroke: var(--muted); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+  text { font: 700 20px Rounded, system-ui, sans-serif; fill: var(--text); paint-order: stroke; stroke: var(--ground); stroke-width: 9px; stroke-linejoin: round; }
+</style>
+<body></body>
+<script>
+const T = {
+  en: {
+    title: "How Halo works", sub: "From the first spark to the last person",
+    h: ["Fire is detected", "Every home is called", "Each home gets a status", "One live list", "Firefighters ask"],
+    sources: [["Flame sensor", "ESP32"], ["Camera", "YOLO sees flames"], ["A resident", "calls Halo"]],
+    warden: ["Not sure yet?", "Halo calls the warden first. Silence for 20 seconds means: go on."],
+    call: ["Halo phones all homes", "One call per second. The burning home first, then those who cannot leave alone."],
+    q1: "“Is everyone in your home out?”", q2: "“How many people are with you now?”", keys: ["No need to talk", "Key 1: all out. Key 2: someone inside."],
+    ok: ["Everyone out", "Two clear answers, and the head count is right."],
+    in: ["Someone inside", "Halo asks: which room? Can they get out alone?"],
+    no: ["No answer", "Counts as “may be inside”. Halo calls the family or a neighbour."],
+    list: ["Who is still inside?", "Most urgent first"], rows: [["9", "red", "Needs help, door opens outward"], ["4", "red", "One person, back bedroom"], ["12", "amber", "No answer"], ["1", "mint", "Everyone out"]], eg: "Example from training",
+    ask: ["Same phone number", "“Who is still inside?” Halo reads out one home at a time."],
+    drone: ["Drone checks the alley", "Only when asked. It says what blocks the way."],
+    help: ["Help goes in", "Firefighters confirm: this home is clear."],
+    sure: "sure", again: "call again, up to 3 rounds", close: "status updated", onlyfalse: "“false alarm”: stop",
+    rules: ["<b>No answer never means safe.</b> A voicemail does not count as a person.", "<b>AI may raise an alarm,</b> but it can never mark a home as empty.", "<b>The drone looks at the alley,</b> not for people inside the homes."],
+  },
+  id: {
+    title: "Alur kerja Halo", sub: "Dari api pertama sampai orang terakhir",
+    h: ["Api terdeteksi", "Semua rumah ditelepon", "Tiap rumah dapat status", "Satu daftar langsung", "Petugas bertanya"],
+    sources: [["Sensor api", "ESP32"], ["Kamera", "YOLO melihat api"], ["Warga", "menelepon Halo"]],
+    warden: ["Belum pasti?", "Halo menelepon penjaga dulu. Diam 20 detik berarti lanjut."],
+    call: ["Halo menelepon semua", "1 panggilan per detik. Rumah terbakar dulu, lalu yang sulit keluar sendiri."],
+    q1: "“Apa semua orang di rumah sudah keluar?”", q2: "“Ada berapa orang bersama Anda?”", keys: ["Tidak perlu bicara", "Tombol 1: semua keluar. Tombol 2: ada yang di dalam."],
+    ok: ["Sudah keluar", "Dua jawaban jelas, dan jumlah orangnya cocok."],
+    in: ["Masih di dalam", "Halo bertanya: di ruangan mana? Bisa keluar sendiri?"],
+    no: ["Tidak menjawab", "Dianggap mungkin di dalam. Halo menelepon keluarga atau tetangga."],
+    list: ["Siapa yang masih di dalam?", "Paling darurat di atas"], rows: [["9", "red", "Butuh bantuan, pintu buka ke luar"], ["4", "red", "Satu orang, kamar belakang"], ["12", "amber", "Tidak menjawab"], ["1", "mint", "Sudah keluar"]], eg: "Contoh dari mode latihan",
+    ask: ["Nomor telepon yang sama", "“Siapa yang masih di dalam?” Halo membacakan satu per satu."],
+    drone: ["Drone mengecek gang", "Hanya kalau diminta. Halo menyebut apa yang menghalangi jalan."],
+    help: ["Warga ditolong", "Petugas konfirmasi: rumah ini sudah kosong."],
+    sure: "pasti", again: "telepon lagi, sampai 3 putaran", close: "status diperbarui", onlyfalse: "“alarm palsu”: berhenti",
+    rules: ["<b>Tidak menjawab bukan berarti aman.</b> Kotak suara tidak dihitung sebagai orang.", "<b>AI boleh menaikkan status bahaya,</b> tapi tidak boleh menandai rumah kosong.", "<b>Drone melihat kondisi gang,</b> bukan mencari orang di dalam rumah."],
+  },
+};
+const lang = location.search.includes("id") ? "id" : "en", t = T[lang];
+document.documentElement.lang = lang;
+const box = (id, [head, text], cls = "", extra = "") => `<div class="box ${cls}" id="${id}"><b>${head}</b><p>${text}</p>${extra}</div>`;
+const X = [50, 428, 806, 1184, 1562];
+const col = (n, html, gap) => `<section class="col" style="left:${X[n]}px"><h2><i>${n + 1}</i>${t.h[n]}</h2><div style="display:flex;flex-direction:column;flex:1;${gap}">${html}</div></section>`;
+document.body.innerHTML = `<h1>${t.title}</h1><p>${t.sub}</p>`
+  + col(0, `<div class="group" id="sources">${t.sources.map((s, i) => box("s" + i, s)).join("")}</div>` + box("warden", t.warden, "amber dash"), "gap:18px")
+  + col(1, box("call", t.call, "cyan") + `<div class="box say" id="q1">${t.q1}</div><div class="box say" id="q2">${t.q2}</div>` + box("keys", t.keys), "gap:18px")
+  + col(2, box("ok", t.ok, "mint") + box("in", t.in, "red") + box("no", t.no, "amber"), "gap:44px")
+  + col(3, box("list", t.list, "cyan", t.rows.map(([n, c, s]) => `<div class="row"><em style="background:var(--${c})">${n}</em>${s}</div>`).join("") + `<p style="font-size:19px;margin-top:18px">${t.eg}</p>`), "")
+  + col(4, box("ask", t.ask, "cyan") + box("drone", t.drone) + box("help", t.help, "mint"), "gap:50px")
+  + `<div class="rule">${t.rules.map((r) => `<p>${r}</p>`).join("")}</div>`;
+
+const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 }; };
+let art = "";
+/** A line with rounded corners through the points, with an arrowhead at the end. */
+function line(points, color = "muted", head = true) {
+  let d = `M${points[0]}`;
+  for (let i = 1; i < points.length; i++) {
+    const [px, py] = points[i - 1], [x, y] = points[i], next = points[i + 1];
+    if (!next) { d += `L${x},${y}`; break; }
+    const cut = (ax, ay) => { const len = Math.hypot(ax - x, ay - y), k = Math.min(16, len / 2) / len; return `${x + (ax - x) * k},${y + (ay - y) * k}`; };
+    d += `L${cut(px, py)}Q${x},${y} ${cut(...next)}`;
+  }
+  art += `<path d="${d}" style="stroke:var(--${color})"${head ? ` marker-end="url(#${color})"` : ""}/>`;
+}
+const label = (x, y, s, anchor = "middle", color = "text") => { art += `<text x="${x}" y="${y}" text-anchor="${anchor}" style="fill:var(--${color})">${s}</text>`; };
+document.fonts.ready.then(() => {
+  const g = 9, call = r("call"), warden = r("warden"), list = r("list"), ok = r("ok"), inn = r("in"), no = r("no"), ask = r("ask"), drone = r("drone"), help = r("help");
+  const bus = (X[0] + 304 + X[1]) / 2;
+  const sources = r("sources"), sure = call.y - 34;
+  line([[sources.r, sure], [call.l - g, sure]]);
+  label((sources.r + call.l) / 2 - 4, sure - 16, t.sure);
+  line([[sources.x, sources.b], [sources.x, warden.t - g]], "amber");
+  line([[warden.r, warden.y], [bus + 6, warden.y], [bus + 6, call.y + 44], [call.l - g, call.y + 44]], "amber");
+  line([[warden.x, warden.b], [warden.x, warden.b + 34]], "amber");
+  label(warden.x, warden.b + 66, t.onlyfalse, "middle", "amber");
+  const out = (r("call").r + ok.l) / 2, from = r("q1");
+  line([[from.r, from.y], [out, from.y]], "muted", false);
+  for (const [b, c] of [[ok, "mint"], [inn, "red"], [no, "amber"]]) line([[out, from.y], [out, b.y], [b.l - g, b.y]], c);
+  const keys = r("keys"), back = Math.max(no.b, keys.b) + 40;
+  line([[no.x, no.b], [no.x, back], [keys.x, back], [keys.x, keys.b + g]], "amber");
+  label((no.x + keys.x) / 2, back + 30, t.again, "middle", "amber");
+  const into = (ok.r + list.l) / 2;
+  for (const [b, c, y] of [[ok, "mint", ok.y], [inn, "red", inn.y], [no, "amber", list.b - 40]]) line(b === no ? [[no.r, no.y], [into, no.y], [into, y], [list.l - g, y]] : [[b.r, b.y], [list.l - g, y]], c);
+  line([[list.r, ask.y], [ask.l - g, ask.y]], "cyan");
+  line([[ask.x, ask.b], [ask.x, drone.t - g]], "cyan");
+  line([[drone.x, drone.b], [drone.x, help.t - g]], "cyan");
+  line([[help.l, help.y], [list.x, help.y], [list.x, list.b + g]], "mint");
+  label((list.x + help.l) / 2 - 10, help.y + 32, t.close, "middle", "mint");
+  const heads = ["muted", "amber", "mint", "red", "cyan"].map((c) => `<marker id="${c}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--${c});stroke:none"/></marker>`).join("");
+  document.body.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-label="${t.title}"><defs>${heads}</defs>${art}</svg>`);
+  const low = Math.max(...[...document.querySelectorAll(".box")].map((b) => b.getBoundingClientRect().bottom));
+  document.body.dataset.ready = `lowest box ${Math.round(low)}, rules start ${Math.round(document.querySelector(".rule").getBoundingClientRect().top)}`;
+});
+</script>
+</html>

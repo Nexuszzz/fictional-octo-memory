@@ -2,11 +2,11 @@
 
 **Title**
 
-Halo: Drone-Assisted AI Voice Calls That Find Who Is Trapped by Fire in Dense Alleys
+Halo: A Phone-Based Voice AI Agent and Drone That Help Residents Evacuate During Neighborhood Fires
 
 If the field is too short: Halo: Who's Still Inside?
 
-In Indonesian: HALO: Panggilan Suara AI Terintegrasi Drone untuk Mendata Warga Terjebak Kebakaran di Gang Padat Penduduk
+In Indonesian: HALO: Agen Suara AI Berbasis Telepon dan Drone untuk Membantu Evakuasi Warga saat Kebakaran Permukiman
 
 **Tagline**
 
