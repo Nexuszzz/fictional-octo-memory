@@ -103,6 +103,7 @@ THINGS = {
     "pole": "tiang listrik miring",
     "sandbags": "deretan karung pasir",
     "banana": "pohon pisang",
+    "tent": "tenda posko",
 }
 SIDES = {"left": "di kiri", "center": "di depan", "right": "di kanan"}
 

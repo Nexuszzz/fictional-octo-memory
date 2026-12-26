@@ -47,6 +47,8 @@ class Call:
         self._stepping = False  # the drone is executing one move, turn or takeoff right now
         self._last_words = False  # the plan is flown; only the description is still being spoken
         self._asked_again = False
+        self._doing = ""  # the step in words, for the website
+        self._thinking = False
         self._stopped_early = False
         self._warned: set[str] = set()
         self._pin: str | None = None
@@ -86,7 +88,7 @@ class Call:
     def snapshot(self) -> dict:
         pose, moving = self.drone.live()
         return {
-            "mode": "training", "airborne": pose.airborne, "moving": moving or self.landing, "landing": self.landing,
+            "mode": "training", "doing": self._doing, "thinking": self._thinking, "airborne": pose.airborne, "moving": moving or self.landing, "landing": self.landing,
             "x": round(pose.x, 1), "y": round(pose.y, 1), "height": pose.height, "heading": pose.heading,
             "battery": pose.battery, "distance": round(pose.distance), "left": max(0, round(self._limit() - (self.now() - self.started))),
         }
@@ -253,6 +255,7 @@ class Call:
                      if pose.airborne else f"on the ground, battery {pose.battery}%")
         stream = self.brain.decide(text, self.lines.NAME, situation, self.history[-6:])
         actions, said = None, ""
+        self._thinking = True
         try:
             limit = self.cfg.llm_timeout
             while True:
@@ -274,6 +277,7 @@ class Call:
                 self.log("drone", said)
             return await self.say("thinking_slow")
         finally:
+            self._thinking = False
             await stream.aclose()
         if actions:
             checked = ai.to_actions(actions)
@@ -369,14 +373,14 @@ class Call:
         if why != "ok":
             await self.speak(self.lines.REFUSED.get(why, self.lines.TEXT["not_allowed"]))
             return False
-        self._stepping = True
+        self._stepping, self._doing = True, self.lines.actions([a])
         try:
             done = await self.drone.do(a.command, sentence)
         except Exception as error:  # whatever broke, the plan ends here and the caller hears about it
             print(f"step failed: {type(error).__name__}", flush=True)
             done = Done(False, "failed")
         finally:
-            self._stepping = False
+            self._stepping, self._doing = False, ""
         if done.ok:
             self.log("flown", self.lines.actions([a]))
             return True
@@ -385,7 +389,9 @@ class Call:
         return False
 
     async def _look(self, sentence: int) -> bool:
+        self._doing = self.lines.actions([Action(Verb.LOOK)])
         done = await self.drone.do("look", sentence)
+        self._doing = ""
         if not done.ok:
             await self.speak(self.lines.FAILED.get(done.why, self.lines.FAILED_OTHER))
             return False
@@ -448,7 +454,7 @@ class Call:
             return await self.say("landing_already")
         if not self.airborne and not self.flying:
             return await self.say("on_ground")
-        self._landing = asyncio.create_task(self._land())
+        self._landing, self._doing = asyncio.create_task(self._land()), ""
         await self.say(because)
 
     async def _land(self) -> None:

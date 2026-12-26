@@ -107,6 +107,7 @@ THINGS = {
     "pole": "a leaning power pole",
     "sandbags": "a row of sandbags",
     "banana": "banana trees",
+    "tent": "the relief tent",
 }
 SIDES = {"left": "on the left", "center": "ahead", "right": "on the right"}
 

@@ -9,8 +9,8 @@ from pathlib import Path
 HERE = Path(__file__).parent
 VILLAGE = json.loads((HERE / "village.json").read_text(encoding="utf-8"))
 VIEWS = HERE / "views"
-STEP, HEADINGS = VILLAGE["views"]["step"], VILLAGE["views"]["headings"]
-RANGE, HALF_VIEW = 700, 38  # cm and degrees
+HEADINGS = VILLAGE["views"]["headings"]
+RANGE, HALF_VIEW = 750, 33  # cm and degrees; the camera sees 35 degrees to each side
 
 
 def view_name(x: float, y: float, heading: float) -> str:
