@@ -117,7 +117,7 @@ def load(env=None) -> Config:
         api_key_sid=get("TWILIO_API_KEY_SID", "").strip(),
         api_key_secret=get("TWILIO_API_KEY_SECRET", "").strip(),
         twiml_app_sid=get("TWILIO_TWIML_APP_SID", "").strip(),
-        web_ai_per_day=int(get("WEB_AI_PER_DAY") or 400),
+        web_ai_per_day=int(get("WEB_AI_PER_DAY") or (4000 if provider == "local" else 400)),  # our own model costs nothing but time
         voice_en=get("VOICE_EN", "").strip(),
         voice_id=get("VOICE_ID", "").strip(),
         drone_token=get("DRONE_TOKEN", "").strip(),

@@ -32,6 +32,13 @@ The Apache License 2.0 is in `tello/src/main/assets/licenses/Apache-2.0.txt`.
 | python-multipart | Apache 2.0 |
 | paho-mqtt (only for `sensor/lora_alarm.py`) | EPL 2.0 or BSD 3-Clause |
 
+## The AI model (fetched by `bridge/model.py` or `compose.yaml`, not part of this repository)
+
+| Component | License |
+|---|---|
+| Qwen3.5 0.8B and 2B by the Qwen team, packed as GGUF by Unsloth | Apache 2.0 |
+| llama.cpp | MIT |
+
 ## Used by the website (bundled by the build)
 
 | Component | License |
@@ -40,7 +47,7 @@ The Apache License 2.0 is in `tello/src/main/assets/licenses/Apache-2.0.txt`.
 | three.js | MIT |
 | @react-three/fiber | MIT |
 | Twilio Voice JavaScript SDK | Apache 2.0 |
-| M PLUS Rounded 1c, The M+ FONTS Project Authors, via Fontsource | SIL Open Font License 1.1 |
+| M PLUS Rounded 1c, The M+ FONTS Project Authors, via Fontsource (also in the Android app) | SIL Open Font License 1.1 |
 
 The village, the people, the fire, the drone model and the 96 training pictures in `bridge/views` are original and made by the code in `web/src/scene`. Every person and home in training mode is made up.
 

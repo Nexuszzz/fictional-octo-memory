@@ -60,7 +60,7 @@ public final class FlightView extends View {
     }
     private void line(Canvas c, float x, float y, float xx, float yy, int color, float width) { p.setColor(color); p.setStrokeWidth(dp(width)); c.drawLine(x, y, xx, yy, p); }
     private void text(Canvas c, String t, float x, float y, float size, int color, boolean mono) {
-        p.setShader(null); p.setColor(color); p.setStyle(Paint.Style.FILL); p.setTextSize(dp(size)); p.setTypeface(mono ? Theme.MONO : android.graphics.Typeface.DEFAULT); p.setTextAlign(Paint.Align.LEFT); c.drawText(t, x, y, p);
+        p.setShader(null); p.setColor(color); p.setStyle(Paint.Style.FILL); p.setTextSize(dp(size)); p.setTypeface(mono ? Theme.MONO : id.skom.drone.share.HaloType.bold(getContext())); p.setTextAlign(Paint.Align.LEFT); c.drawText(t, x, y, p);
     }
     @Override protected void onDraw(Canvas c) {
         float w = getWidth(), h = getHeight(); if (w == 0 || h == 0) return;
@@ -124,13 +124,13 @@ public final class FlightView extends View {
                 valid ? String.format(Locale.US, "Waktu %02d:%02d", t.flightSeconds() / 60, t.flightSeconds() % 60) : "Waktu —:—"};
         int[] colors = {session.policy.phase() == id.naufal.tellotouch.core.FlightPolicy.Phase.EMERGENCY ? Theme.RED : Theme.ACCENT,
                 !valid ? Theme.MUTED : t.battery() <= 25 ? Theme.AMBER : Theme.GREEN, Theme.TEXT, Theme.TEXT};
-        p.setTextSize(dp(11)); p.setTypeface(android.graphics.Typeface.DEFAULT); float gap = dp(14), total = 0; float[] widths = new float[labels.length];
+        p.setTextSize(dp(11)); p.setTypeface(id.skom.drone.share.HaloType.bold(getContext())); float gap = dp(14), total = 0; float[] widths = new float[labels.length];
         for (int i = 0; i < labels.length; i++) { widths[i] = p.measureText(labels[i]); total += widths[i]; }
         total += gap * 2 * labels.length; float pillBottom = phaseBottom(bottom), pillTop = pillBottom - dp(28), x = (viewWidth - total) / 2;
         p.setStyle(Paint.Style.FILL); p.setColor(0xd90d1624); rect.set(x, pillTop, x + total, pillBottom); c.drawRoundRect(rect, dp(14), dp(14), p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1)); p.setColor(Theme.LINE); c.drawRoundRect(rect, dp(14), dp(14), p); p.setStyle(Paint.Style.FILL);
         for (int i = 0; i < labels.length; i++) {
-            x += gap; p.setColor(colors[i]); p.setTextSize(dp(11)); p.setTypeface(i == 0 ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT); p.setTextAlign(Paint.Align.LEFT);
+            x += gap; p.setColor(colors[i]); p.setTextSize(dp(11)); p.setTypeface(i == 0 ? id.skom.drone.share.HaloType.black(getContext()) : id.skom.drone.share.HaloType.bold(getContext())); p.setTextAlign(Paint.Align.LEFT);
             c.drawText(labels[i], x, pillBottom - dp(10), p); x += widths[i] + gap;
             if (i < labels.length - 1) { p.setColor(Theme.LINE); c.drawRect(x - dp(.5f), pillTop + dp(7), x + dp(.5f), pillBottom - dp(7), p); }
         }

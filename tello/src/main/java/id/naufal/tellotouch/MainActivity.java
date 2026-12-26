@@ -610,7 +610,7 @@ public final class MainActivity extends Activity {
         mediaPanel.addView(mediaStatus, new LinearLayout.LayoutParams(-1, dp(42)));
         Button closeMedia = button("Tutup media", Theme.KEY, Theme.TEXT, v -> closePanels());
         mediaPanel.addView(closeMedia, new LinearLayout.LayoutParams(-1, dp(36))); overlay(mediaPanel);
-        buildShell();
+        buildShell(); id.skom.drone.share.HaloType.apply(stage);
 
         if (android.os.Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams window = getWindow().getAttributes();

@@ -149,7 +149,7 @@ public final class MissionActivity extends Activity {
         start=findViewById(R.id.mission_start);start.setOnClickListener(v->startMission());
         pause=findViewById(R.id.mission_pause);pause.setOnClickListener(v->{if(service!=null){if(service.paused)service.resume();else service.pause();}});
         land=findViewById(R.id.mission_land);land.setOnClickListener(v->{if(service!=null)service.landNow("Landing diminta pengguna");});
-        building=false;selectTab(tab);updateSatelliteUi();render();
+        id.skom.drone.share.HaloType.apply(root);building=false;selectTab(tab);updateSatelliteUi();render();
     }
     /** Two columns: a fixed left column (map / camera) and a scrolling right column (controls). */
     private LinearLayout[] split(float leftWeight){

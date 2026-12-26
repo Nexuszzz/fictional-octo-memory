@@ -53,7 +53,7 @@ public final class HoldKey extends View {
         float cx = getWidth() / 2f, cy = getHeight() / 2f - dp(7), s = Math.min(getWidth(), getHeight()) / 64f;
         paint.setColor(ink); paint.setStrokeWidth(dp(2.2f)); paint.setStrokeCap(Paint.Cap.ROUND); paint.setStrokeJoin(Paint.Join.ROUND);
         icon(c, cx, cy, s);
-        paint.setStyle(Paint.Style.FILL); paint.setTextAlign(Paint.Align.CENTER); paint.setTypeface(android.graphics.Typeface.DEFAULT);
+        paint.setStyle(Paint.Style.FILL); paint.setTextAlign(Paint.Align.CENTER); paint.setTypeface(id.skom.drone.share.HaloType.bold(getContext()));
         paint.setTextSize(dp(10)); c.drawText(label, cx, getHeight() / 2f + dp(17), paint);
         // Keyboard letter, small in the corner (USB/Bluetooth keyboard users).
         paint.setTypeface(Theme.MONO); paint.setTextSize(dp(8)); paint.setColor(down ? Theme.BG : Theme.MUTED); paint.setTextAlign(Paint.Align.LEFT);

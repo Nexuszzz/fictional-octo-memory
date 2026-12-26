@@ -47,6 +47,7 @@
     "homes": {
       "2": [{"after": 5, "is": "sees", "toward": "tree"}],
       "8": [{"after": 6, "is": "sees", "toward": 225}],
+      "4": [{"after": 6, "is": "sees", "toward": "tree"}],
       "5": [{"after": 7, "is": "sees", "toward": 180}],
       "7": [{"after": 7, "is": "smells"}],
       "6": [{"after": 6, "is": "smells"}],

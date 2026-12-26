@@ -84,7 +84,7 @@ public final class FpvButton extends Button {
             }
         }
         canvas.restore(); paint.setStyle(Paint.Style.FILL); paint.setColor(getCurrentTextColor());
-        paint.setTypeface(android.graphics.Typeface.DEFAULT); paint.setTextSize(dp(9)); paint.setTextAlign(Paint.Align.CENTER);
+        paint.setTypeface(id.skom.drone.share.HaloType.bold(getContext())); paint.setTextSize(dp(9)); paint.setTextAlign(Paint.Align.CENTER);
         paint.setShadowLayer(dp(2), 0, dp(1), 0xff000000);
         String label = getText().toString().replace("● ", "").replace("■ ", "");
         canvas.drawText(label, cx, getHeight() - dp(2), paint); paint.clearShadowLayer();

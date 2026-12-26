@@ -210,12 +210,13 @@ class Brain:
     async def warm(self) -> None:
         """A small model reads its long instructions once, so that the first caller does not wait for that."""
         if self.small:
-            for kind in ("resident", "crew"):
-                for t in (lines_en, lines_id):
+            for kind, t in ((kind, t) for kind in ("resident", "crew") for t in (lines_en, lines_id)):
+                for _ in range(150):  # it may still be loading, or being downloaded
                     try:
                         await self.listen(kind, "hello", "Hello?", t.NAME, {p: t.place(p) for p in self.places})
+                        break
                     except BrainError:
-                        await asyncio.sleep(2)  # it may still be loading
+                        await asyncio.sleep(2)
 
     async def _form(self, model, system, user, jpeg, schema) -> dict:
         answer = "".join([piece async for piece in self._stream(model, system, user, jpeg, schema)])

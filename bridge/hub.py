@@ -30,7 +30,7 @@ class WebBrain:
     PER_CALL = 12
 
     def __init__(self, hub: Hub):
-        self._hub, self._left = hub, self.PER_CALL
+        self._hub, self._left = hub, self.PER_CALL * (5 if hub.cfg.llm_provider == "local" else 1)
 
     def __bool__(self) -> bool:
         return self._left > 0 and self._hub.web_ai_left() > 0

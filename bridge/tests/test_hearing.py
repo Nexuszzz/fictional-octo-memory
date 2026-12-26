@@ -356,3 +356,34 @@ async def test_without_eyes_nobody_pretends_to_see():
         await p.say("take off and look")
         await p.quiet()
         assert "Training description" in p.spoken and brain.pictures == []
+
+
+async def test_a_model_that_is_still_loading_is_waited_for(monkeypatch):
+    from bridge import brain as module
+    naps, tries = [], []
+
+    async def nap(seconds):
+        naps.append(seconds)
+
+    async def listen(*_):
+        tries.append(1)
+        if len(tries) <= 3:
+            raise BrainError("loading")
+    monkeypatch.setattr(module.asyncio, "sleep", nap)
+    brain, _ = local({})
+    brain.listen = listen
+    await brain.warm()
+    assert len(naps) == 3 and len(tries) == 3 + 4  # both talks in both languages
+
+
+async def test_the_check_does_not_blame_a_blind_model(capsys):
+    from bridge import check
+    brain, _ = local({"about": "drone", "smoke": "sees", "place": "mosque", "side": "unknown", "close": "unknown", "asks": "nothing"})
+    report = check.Report()
+    original, check.Brain = check.Brain, lambda _cfg: brain
+    try:
+        await check.helper(Config(llm_provider="local"), report)
+    finally:
+        check.Brain = original
+    said = capsys.readouterr().out
+    assert "cannot see" in said and "It describes a picture" not in said

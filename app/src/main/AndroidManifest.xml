@@ -62,5 +62,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- Halaman Halo (latihan, tonton drone, posko) di proses sendiri -->
+        <activity
+            android:name="id.skom.drone.HaloWebActivity"
+            android:process=":web"
+            android:exported="false"
+            android:theme="@style/AppTheme"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

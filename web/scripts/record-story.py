@@ -20,8 +20,7 @@ SPEED = 10
 
 
 async def main() -> None:
-    script = {**LAND["script"], "homes": {**LAND["script"]["homes"], "4": [{"after": 6, "is": "sees", "toward": "tree"}]}}
-    i = Incident(village(), neighbours(None, script), LAND["alarm"], speed=SPEED, minute=6 / SPEED)
+    i = Incident(village(), neighbours(), LAND["alarm"], speed=SPEED, minute=6 / SPEED)
     began, task, out = time.monotonic(), asyncio.create_task(i.run()), []
     while (t := (time.monotonic() - began) * SPEED) < 108:
         now = i.public()

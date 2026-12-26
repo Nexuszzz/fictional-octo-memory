@@ -126,7 +126,7 @@ async def account(cfg: Config, http: httpx.AsyncClient, say: Report) -> None:
 async def helper(cfg: Config, say: Report) -> None:
     print("The AI model")
     if not cfg.ai:
-        say(None, "No model is set", "The hackathon asks for an AI model behind the voice, and without it Halo only knows plain answers. Set LLM_PROVIDER and its key.")
+        say(None, "No model is set", "The hackathon asks for an AI model behind the voice, and without it Halo only knows plain answers. Set LLM_PROVIDER=local; compose.yaml brings the model.")
         return
     brain = Brain(cfg)
     try:
@@ -136,13 +136,15 @@ async def helper(cfg: Config, say: Report) -> None:
             say(good >= count - 1 and median <= cfg.llm_timeout, f"It understands how people talk ({good} of {count} sentences, {median:.1f} s each)", "Run python -m bridge.exam to see them all, then try another LLM_MODEL.")
         except (BrainError, TimeoutError) as error:
             say(False, "It understands how people talk", f"{error or type(error).__name__}. Check the key, its quota and LLM_MODEL ({brain.model}).")
-        for name, ask in (("It turns a wish into a flight", _decide), ("It describes a picture", _see)):
+        if not brain.eyes:
+            say(None, "This model cannot see", "People watch the drone's camera in the control room instead. A second model with eyes is optional: see VISION_URL.")
+        for name, ask in (("It turns a wish into a flight", _decide), *((("It describes a picture", _see),) if brain.eyes else ())):
             began = time.perf_counter()
             try:
                 async with asyncio.timeout(20):
                     await ask(brain)
                 took = time.perf_counter() - began
-                say(True if took <= cfg.llm_timeout else None, f"{name} ({took:.1f} s until the first words)", f"Slower than {cfg.llm_timeout:.0f} s: callers hear that the helper is slow. Try a faster LLM_MODEL.")
+                say(True if took <= cfg.llm_timeout * (4 if ask is _see else 1) else None, f"{name} ({took:.1f} s until the first words)", f"Slower than {cfg.llm_timeout:.0f} s: callers hear that the helper is slow. Try a faster LLM_MODEL.")
             except (BrainError, TimeoutError) as error:
                 say(False, name, f"{error or type(error).__name__}. Check the key, its quota and LLM_MODEL ({brain.model}).")
     finally:

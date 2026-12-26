@@ -12,6 +12,7 @@ import java.io.FileReader;
  * Kelas Application yang sadar proses untuk Hub SKOM DRONE (tanpa beban silang antar-modul):
  * - Proses :tello : menyiapkan ControlSession DJI Tello + SimTransport seperti versi mandiri.
  * - Proses :neo   : memisahkan folder data Chromium WebView ("neo") tanpa memuat thread Tello.
+ * - Proses :web   : folder data WebView sendiri untuk halaman Halo.
  * - Proses utama  : sangat ringan, tidak menginisialisasi Tello/Neo/WebView/AI sama sekali.
  */
 public class TelloApplication extends Application {
@@ -55,6 +56,10 @@ public class TelloApplication extends Application {
         } else if (isNeoProcess(proc) && Build.VERSION.SDK_INT >= 28) {
             try {
                 android.webkit.WebView.setDataDirectorySuffix("neo");
+            } catch (Throwable ignored) {}
+        } else if (proc != null && proc.endsWith(":web") && Build.VERSION.SDK_INT >= 28) {
+            try {
+                android.webkit.WebView.setDataDirectorySuffix("web"); // dua proses tidak boleh memakai satu folder WebView
             } catch (Throwable ignored) {}
         }
     }

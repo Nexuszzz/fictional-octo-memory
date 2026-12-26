@@ -2,7 +2,7 @@
 
 **Every phone call draws a line. Where the lines cross, there is the fire.**
 
-![Nine homes were phoned. Their lines of sight cross over the fire, and the search area has shrunk](docs/halo-peat.jpg)
+![A wide peat field at dusk with three far hamlets. Their lines of sight cross over the fire](docs/halo-peat.jpg)
 
 Built for the Twilio Voice AI Hackathon, Track 1: The Voice AI Agent.
 
@@ -20,7 +20,7 @@ The people who live around the field can see the smoke. Nobody asks them, and no
 2. **Halo phones the homes around the field** and asks two questions: "Can you see smoke?" and "Which way is it?"
 3. **Every answer becomes a line on the map.** "Behind the mosque", "south east", "on the left of my house", or a phone key used as a compass. Where the lines cross, there is the fire. Each time Halo calls the home whose view helps most.
 4. **As soon as somebody sees smoke, it calls the volunteers**, the nearest first, until enough people and a pump are on the way. Nobody else is woken up.
-5. **The crew leader calls the same number** and asks *where is the fire?* "My estimate is about seventy meters south of the old tree. Six homes see smoke."
+5. **The crew leader calls the same number** and asks *where is the fire?* "My estimate is about fifty meters south east of the old tree. Six homes see smoke."
 6. **"Tell the crew to bring masks"**: Halo calls everyone on the way and reads it out.
 7. **A small drone looks ahead** over the last meters, so that nobody has to step on burning ground first.
 
@@ -28,20 +28,22 @@ The people who live around the field can see the smoke. Nobody asks them, and no
 
 ## Try it in 60 seconds
 
-Everyone gets their own training village with made-up people. No real person is called. Pick one way in:
+Halo has two modes, and both can be tried by everyone in a training village with made-up people. No real person is called.
+
+**User mode**, on the front page. Scroll through one alarm in five steps, or pick a way in:
 
 - **By phone:** call the number on the website, then type the 4-digit code you hear to watch your village live in 3D.
 - **From the browser:** press *Call from this browser* and allow the microphone.
 - **Without a phone:** press *Try it without a phone* and tap or type your answers. It is the same server and the same conversation, only without Twilio's speech recognition and voice.
 
-Then:
-
 1. You live in house four and see smoke behind the old tree. **Say it in your own words**, as you would to a neighbour: *"well, there is something smoky rising behind the old tree, quite far from us"*. Halo tells you what it understood. Say **"yes"**, your line appears, and the search area shrinks.
 2. Now you lead the crew. Ask **"where is the fire?"**, then **"who is coming?"**
 3. Say **"tell the crew to bring masks"**. Everyone on the way gets a call.
-4. Say **"go forward two meters and look"**. The drone flies there and describes what it sees. Key **0** stops it, **9** lands it.
+4. Say **"go forward two meters and look"**. Key **0** stops the drone, **9** lands it.
 
-If you say nothing, Halo helps you after ten seconds and then goes on by itself. In training, the minutes of the crew pass ten times faster.
+**Admin mode**, at `/admin`: the desk of the duty officer. Start an alarm, watch the lines cross on the map, see who is coming, send the crew a message and save the report. The real village is behind a password; the training desk is open.
+
+**Drone**, at `/control`: fly a training drone, or watch somebody else's camera with a code.
 
 | Key | As a resident | As the crew leader |
 |---|---|---|
@@ -51,20 +53,36 @@ If you say nothing, Halo helps you after ten seconds and then goes on by itself.
 | `0` `9` `5` | | drone: stop, land, look |
 | `*` | | the real drone (whitelisted numbers only) |
 
+If you say nothing, Halo helps you after ten seconds and then goes on by itself. In training, the minutes of the crew pass ten times faster.
+
+![The desk: who sees smoke, where the lines cross, who is on the way](docs/halo-desk.jpg)
+
 ## How the AI listens
 
 People on the phone do not speak in commands. They say *"hold on, let me look, oh my, it's all orange behind the big palms"*. This is what happens in the second after that:
 
 1. **ConversationRelay** turns the speech into text and tells Halo when somebody interrupts.
-2. **A language model** (Gemini or OpenAI) turns the sentence into facts: smoke yes, toward the palm block, distance not said. It can only fill in a form with fixed choices, so it cannot invent a place.
-3. **Halo reads the facts back**: "You see smoke toward the palm block, is that right?"
-4. **The person's yes** puts the line on the map. The model does the listening, and the person stays the witness.
+2. **An open language model on the village's own server** turns the sentence into facts: smoke yes, toward the palm block, distance not said. It can only fill in a form with fixed choices.
+3. **Code checks every fact.** It only counts if its words were really said. Small models like to add things; this is where that ends.
+4. **Halo reads the facts back**: "You see smoke toward the palm block, is that right?"
+5. **The person's yes** puts the line on the map. The model does the listening, and the person stays the witness.
 
-It hears more than one thing at once ("twenty minutes, and my cousin has a pump"), answers questions in between ("who is this?", "am I in danger?") and then returns to its own, joins a sentence that was broken by a pause, and does this in English and Indonesian. The crew leader can ask freely too: "which spot should I send the second truck to?" The model understands the question, and the map answers it.
+It hears several things at once ("twenty minutes, and my cousin has a pump"), answers questions in between ("who is this?", "am I in danger?"), joins a sentence that was broken by a pause, and does all this in English and Indonesian. The crew leader can ask freely too: "which spot should I send the second truck to?" The model names the question, and the map answers it. Where the drone flies always comes from the leader's own words, never from the model.
 
-Plain answers such as "yes" or "behind the mosque" never wait for the model, and neither do *stop* and *land*. When the model is slow or down, fixed words and keys take over, and the call goes on. On the website you can watch what the AI heard.
+Plain answers such as "yes" or "behind the mosque" never wait for the model, and neither do *stop* and *land*. When it is slow or down, fixed words and keys take over, and the call goes on.
 
-`python -m bridge.exam` gives your model 18 real-life sentences and prints how many it understood, and how fast.
+### No API key, no bill, nothing leaves the server
+
+The model is [Qwen3.5 0.8B](https://hub.docker.com/r/ai/qwen3.5) (Apache 2.0, a 533 MB file), run by [llama.cpp](https://github.com/ggml-org/llama.cpp) on an ordinary processor. `docker compose up` fetches it and checks its fingerprint. A larger hosted model (Gemini or OpenAI) can be used instead by setting a key.
+
+| `python -m bridge.exam`, 40 sentences in English and Indonesian | |
+|---|---|
+| Understood completely | **38 of 40** |
+| Median time for one sentence, 4 processor cores at 2.6 GHz | **1.3 s** |
+
+The sentences were written after the tuning, by us, and typed, not spoken. A phone line will be harder.
+
+The small model is blind. Pictures from the drone are therefore shown to people, live in the control room. A second open model with eyes (Qwen3.5 2B) can be switched on; it takes about eight seconds per picture on the same processor.
 
 ## The control room
 
@@ -99,9 +117,10 @@ A web page can never fly a real drone. The app's camera link carries pictures an
 
 - **`bridge/locate.py`** cuts the field into cells and asks of every cell: how well does it fit what the homes said? A place that people name gives a sharp line, "south east" a wider one, and smoke that somebody only smells a wide one against the wind. One wrong answer never rules out the truth. This part is geometry on purpose: the same answers always give the same place, and it can explain itself.
 - **`bridge/incident.py`** keeps the list: whom to call next, what each home sees, who is coming.
-- **`bridge/hearing.py`** is the ear: free speech becomes checked facts. **`bridge/talks.py`** holds the two short talks and reads the facts back.
+- **`bridge/hearing.py`** is the ear: free speech becomes checked facts. `small.py` holds the short questions for a small model, `model.py` fetches it. **`bridge/talks.py`** holds the two short talks and reads the facts back.
 - **`web/`** shows a training call as a live digital twin, drawn like an anime. The browser shows what it receives and simulates nothing.
 - **`bridge/control.py`** runs the control room, `cockpit.py` is its training drone and `rooms.py` its codes. Every picture is confirmed on both ways and at most two are under way, so a weak network skips pictures instead of falling behind.
+- **`bridge/admin.py`** is the duty officer's desk, **`web/src/admin/`** its page.
 - **`share/`** is the Android module that sends the camera. The drone uses the phone's Wi-Fi, so the pictures go over mobile data.
 - **`sensor/lora_alarm.py`** connects LoRaWAN sensors through ChirpStack or The Things Stack.
 
@@ -130,29 +149,29 @@ Pictures are described by a vision model. Its words are only spoken, never follo
 
 ### Privacy
 
-The village list holds names, phone numbers and positions of homes, so ask everyone first. It stays in one local file that Git ignores. It is never printed and never sent to the website. The language model gets the sentences people say and what the places around the field are called, but no names, numbers or positions. Only training calls can be watched. Whoever asks who is calling is told that this is a computer.
+The village list holds names, phone numbers and positions of homes, so ask everyone first. It stays in one local file that Git ignores. It is never printed and never sent to the website. The language model runs on the same server. With a hosted model instead, that company gets the sentences people say and what the places around the field are called, but no names, numbers or positions. Only training calls can be watched by code. A real alarm is shown on the admin desk alone, behind the password, and even there phone numbers are cut to their last three digits. Whoever asks who is calling is told that this is a computer.
 
 A shared drone camera is seen by everyone who has its code, and they can save what they see. Ask the people in the picture. The server keeps only the newest picture, in memory, and the code ends when sharing stops or the camera has been off for two minutes.
 
 ## Measured
 
-**How close is the estimate?** `python -m bridge.benchmark` lights 200 made-up fires in the training village (582 by 505 meters, 23 hectares to search). Every witness points in the right direction, but 15 degrees off on average (standard deviation).
+**How close is the estimate?** `python -m bridge.benchmark` lights 200 made-up fires in the training village (53 hectares to search). Every witness points in the right direction, but 15 degrees off on average (standard deviation).
 
 | Witnesses | Median distance to the fire | Search area | Fire really inside it |
 |---|---|---|---|
-| 2 | 90 m | 9.1 ha | 88% |
-| 4 | 67 m | 4.6 ha | 88% |
-| 6 | 54 m | 2.9 ha | 88% |
-| 9 | 41 m | 1.8 ha | 88% |
-| 9, one points anywhere | 43 m | 1.9 ha | 86% |
+| 2 | 145 m | 19.4 ha | 84% |
+| 4 | 102 m | 10.3 ha | 86% |
+| 6 | 76 m | 6.5 ha | 86% |
+| 9 | 64 m | 4.1 ha | 82% |
+| 9, one points anywhere | 66 m | 4.4 ha | 86% |
 
-This is a simulation. How well real people point at smoke on the phone has not been measured yet.
+The village is 938 by 730 meters. This is a simulation. How well real people point at smoke on the phone has not been measured yet.
 
 **How fast does it answer?**
 
 | From | To | Question about the fire | Needs the language model |
 |---|---|---|---|
-| Final transcript arrives at the server | First word leaves the server | 1 ms (median of 20) | not measured yet |
+| Final transcript arrives at the server | First word leaves the server | 1 ms (median of 20) | 1.3 s (median of 40, typed) |
 | Caller stops talking | Caller hears the first word | not measured yet | not measured yet |
 
 The first row was measured on 26 December 2026 with `python -m bridge.textphone --measure` against a server on the same machine. It leaves out speech recognition, speech synthesis and the phone network, which need a real Twilio call.
@@ -169,6 +188,8 @@ cp .env.example .env        # then fill it in
 uvicorn bridge.app:create_app --factory --env-file .env --port 8000
 ```
 
+**The AI model without Docker.** `python -m bridge.model models`, then run `llama-server -m models/ear.gguf --port 8081 --jinja` from [llama.cpp](https://github.com/ggml-org/llama.cpp). Without it Halo still knows plain answers and keys.
+
 **Without Twilio.** Open `http://localhost:8000` and press *Try it without a phone*. For tests, `python -m bridge.textphone` is a phone made of text. It signs its requests like Twilio, so give it the same `PUBLIC_URL` and `TWILIO_AUTH_TOKEN` as the server.
 
 **With Twilio.** ConversationRelay needs an upgraded account and the *Predictive and Generative AI/ML Features Addendum* switched on in the Console under Voice settings.
@@ -177,16 +198,16 @@ uvicorn bridge.app:create_app --factory --env-file .env --port 8000
 2. Set the number's voice webhook to `POST https://YOUR-HOST/voice`.
 3. For browser calls, create a TwiML App with the same Voice URL and an API key.
 
-**A real village.** Copy `village.example.json` to `village.json` and fill it in with everyone's consent: where the homes stand, which way they face, who can help, and what people call the places around the field. Set `VILLAGE_FILE`, `ALARM_TOKEN`, `LEADERS` and the API key. Then connect the sensors:
+**A real village.** Copy `village.example.json` to `village.json` and fill it in with everyone's consent: where the homes stand, which way they face, who can help, and what people call the places around the field. Set `VILLAGE_FILE`, `ALARM_TOKEN`, `LEADERS`, `ADMIN_PASSWORD` and the API key. Then connect the sensors:
 
 ```bash
 pip install paho-mqtt httpx
 MQTT_HOST=... MQTT_USER=... MQTT_PASSWORD=... HALO_URL=https://YOUR-HOST ALARM_TOKEN=... NODES='{"a84041ffff1a2b3c": 2}' python sensor/lora_alarm.py
 ```
 
-Heat or smoke alone makes Halo ask the homes. Both together, in dry peat, call the crew at once. `POST /alarm/over` ends an alarm. Tell everyone before the first drill, and tell the fire service as well.
+Heat or smoke alone makes Halo ask the homes. Both together, in dry peat, call the crew at once. `POST /alarm/over` ends an alarm. Drills are started on the admin desk, and every call then begins with "This is only a drill". Tell everyone before the first one anyway, and the fire service as well.
 
-**The real drone.** Set `REAL_CALLERS`, `REAL_PIN` and `DRONE_TOKEN`. In the app open *Misi > Terbang*, choose *Langsung*, connect to the Tello, enter the server and the token under *Telepon*, and press *Izinkan* when the area is clear. Build the app with `.\build.ps1` on Windows.
+**The real drone.** Set `REAL_CALLERS`, `REAL_PIN` and `DRONE_TOKEN`. In the app open *Misi > Terbang*, choose *Langsung*, connect to the Tello, enter the server and the token under *Telepon*, and press *Izinkan* when the area is clear. Build the app with `.\build.ps1` on Windows. Its start screen has two modes: *Warga* (call Halo, watch a drone, train) and *Operator* (fly, the desk, settings), which asks for a PIN.
 
 **The live camera.** Only `DRONE_TOKEN` is needed. In the app press *Bagikan kamera* (Tello: *Kamera*, or *Misi > Terbang*; Neo: *Menu*), enter the server and the token once, and give the code to the people who should watch.
 
@@ -196,7 +217,7 @@ Heat or smoke alone makes Halo ask the homes. Both together, in dry peat, call t
 HALO_DOMAIN=halo.example.com docker compose up -d --build
 ```
 
-This also gets the HTTPS certificate. On another host, use the `Dockerfile`: exactly one container that never sleeps, WebSockets allowed, `/data` on a persistent disk.
+This also gets the HTTPS certificate and the AI model. It needs 4 processor cores and 4 GB of memory. On another host, use the `Dockerfile`: exactly one container that never sleeps, WebSockets allowed, `/data` on a persistent disk.
 
 Training by phone is limited to 5 minutes per call, `MAX_CALLS` at once and `DAILY_MINUTES` per day. Training without a phone is limited to 20 visitors at once and `WEB_AI_PER_DAY` requests to the model. A real alarm has no such limits.
 
@@ -226,8 +247,8 @@ npm --prefix web run build              # type check and build
 
 **New for Halo:**
 
-- everything in `bridge/`, `web/` and `sensor/`: the voice agent, the search, the outbound calls, the 3D village, the simulator and all their tests
-- in the Android app: the `share/` module for the live camera, `PhoneGuard.java`, `PhoneLink.java`, the phone part of `FlightService.java`, the *Telepon* card in `MissionActivity.java`, and their tests
+- everything in `bridge/`, `web/` and `sensor/`: the voice agent, the search, the outbound calls, the admin desk, the 3D village, the simulator and all their tests
+- in the Android app: the start screen with its user and operator modes, the `share/` module for the live camera, `PhoneGuard.java`, `PhoneLink.java`, the phone part of `FlightService.java`, the *Telepon* card in `MissionActivity.java`, and their tests
 - the Docker image and this documentation
 
 `git diff v2.0.1` shows all of it.
@@ -236,7 +257,7 @@ npm --prefix web run build              # type check and build
 
 ## Limits
 
-- How well the AI understands depends on the model you choose. Run `python -m bridge.exam` with yours.
+- The small AI model was tested with typed sentences. Real voices, dialects and a bad line will make it harder; that is why everything is read back.
 - Nobody has used Halo at a real fire. It was tested with simulated calls and simulated fires.
 - Homes must stand on more than one side of the field. If everyone looks the same way, Halo only knows a direction, and says so.
 - Thick haze hides the smoke of a new fire.

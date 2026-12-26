@@ -3,6 +3,7 @@
   --ground: #0a101a; --panel: #111c2b; --line: #26364d; --text: #eaf1f8; --muted: #8fa3b8; --cyan: #55d9ed; --mint: #79ddbd; --amber: #ffc56f; --red: #e5555f; --gap: clamp(12px, 1.5vw, 22px);
 }
 * { box-sizing: border-box; min-width: 0; margin: 0; }
+.in-app :is(.modes, .file) { display: none; }
 html, body, #root { height: 100%; }
 body { background: var(--ground); color: var(--text); font: 500 16px/1.45 "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", system-ui, sans-serif; }
 button, input, textarea { font: inherit; color: inherit; } button { cursor: pointer; border: 0; background: none; } button:disabled { cursor: default; }

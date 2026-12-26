@@ -143,8 +143,8 @@ export function Cockpit({ link }: { link: Link }) {
         )}
         <div className="tools">
           {pilot && <button className="plain" aria-pressed={s.mode === "slow"} onClick={() => link.do(s.mode === "slow" ? "normal" : "slow")}>Slow</button>}
-          <button className="plain" onClick={photo}>Photo</button>
-          <button className="plain" aria-pressed={recording} onClick={record}>{recording ? "Stop video" : "Video"}</button>
+          <button className="plain file" onClick={photo}>Photo</button>
+          <button className="plain file" aria-pressed={recording} onClick={record}>{recording ? "Stop video" : "Video"}</button>
           <button className="plain" aria-pressed={grid} onClick={() => setGrid(!grid)}>Grid</button>
           {pilot && <button className="plain" disabled={!up} onClick={() => link.look()}>Describe</button>}
           {!pilot && <button className="plain" onClick={() => { link.ask("land"); link.note("Asked the pilot: land."); }}>Ask to land</button>}

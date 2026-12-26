@@ -46,6 +46,7 @@ class Desk:
         self.brain = hub.brain if real else WebBrain(hub) if hub.brain else None
         self._incident: Incident | None = None
         self._task: asyncio.Task | None = None
+        self._sending: set[asyncio.Task] = set()
 
     @property
     def village(self):
@@ -75,7 +76,9 @@ class Desk:
         elif what == "more" and not i.stopped:
             i.more(1)
         elif what == "tell" and str(m.get("text", "")).strip():
-            asyncio.create_task(i.message(" ".join(str(m["text"]).split())[:200]))
+            task = asyncio.create_task(i.message(" ".join(str(m["text"]).split())[:200]))
+            self._sending.add(task)
+            task.add_done_callback(self._sending.discard)
         elif what == "over" and m.get("sure") is True:
             self._end()
         return None

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ukuran layar awal: layar pendek memakai values, layar setinggi 380 dp ke atas memakai values-h380dp -->
+<resources>
+    <dimen name="hub_edge">20dp</dimen>
+    <dimen name="hub_title">42sp</dimen>
+    <dimen name="hub_subtitle">15sp</dimen>
+    <dimen name="hub_row">116dp</dimen>
+    <dimen name="hub_card_title">19sp</dimen>
+    <dimen name="hub_card_text">13sp</dimen>
+    <dimen name="hub_icon">24dp</dimen>
+    <dimen name="hub_card_pad">13dp</dimen>
+</resources>
