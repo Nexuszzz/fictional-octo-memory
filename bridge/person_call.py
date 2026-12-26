@@ -3,9 +3,8 @@ from __future__ import annotations
 
 import asyncio
 
-from . import brain as ai
+from .hearing import Interview
 from .incident import Helper, Home
-from .line import Line
 from .peat_words import WORDS
 from .talks import Talk, Volunteer, Witness
 
@@ -13,7 +12,7 @@ SILENCE = 8  # seconds without a word before asking again
 PATIENCE = 3  # how often
 
 
-class PersonCall(Line):
+class PersonCall(Interview):
     """``purpose``: resident (what do you see?), crew (can you come?), message (from the crew leader)
     or report (a resident calls us while there is no alarm)."""
 
@@ -21,7 +20,7 @@ class PersonCall(Line):
         super().__init__(hub, sid, now)
         self.who, self.purpose = who, purpose
         self.lang = self.cfg.language
-        self.incident = hub.live
+        self.incident, self.brain = hub.live, hub.brain
         self.talk: Talk | None = None
         self._asked, self._nudged = 0, now()
         if purpose == "resident":
@@ -49,11 +48,8 @@ class PersonCall(Line):
         if self.purpose == "message":
             return None if words.machine(text) else await self._understood()  # a mailbox has not understood anything
         if self.purpose == "report" and not self.talk:
-            return await self._report(words.smoke(text))
-        if isinstance(self.talk, Witness) and self.talk.stage == "smoke" and words.smoke(text) is None and not words.machine(text) and self.hub.brain:
-            self._speech = asyncio.create_task(self._understand(text))
-            return
-        await self._say_all(self.talk.hear(text, self.lang))
+            return await self._report(words.smoke(text), text)
+        await self._hear(text)
 
     async def key(self, digit: str) -> None:
         self.last_input, self._asked = self.now(), 0
@@ -65,18 +61,14 @@ class PersonCall(Line):
             return await self._understood()
         if self.purpose == "report" and not self.talk:
             return await self._report({"1": "yes", "2": "no"}.get(digit))
-        await self._say_all(self.talk.key(digit))
-
-    async def _understand(self, text: str) -> None:
-        """The model may only tell that somebody sees smoke. Everything else is asked again, plainly."""
-        await self._say_all(self.talk.model_heard(await ai.sees_smoke(self.hub.brain, text, self.lines.NAME, self.cfg.llm_timeout)))
+        await self._hear_key(digit)
 
     async def _understood(self) -> None:
         self.incident.heard(self.who.name)
         await self.say("message_thanks")
         self._finish_soon()
 
-    async def _report(self, kind: str | None) -> None:
+    async def _report(self, kind: str | None, text: str = "") -> None:
         """Somebody reports smoke by themselves. That starts an alarm, and they are its first witness."""
         if kind == "no":
             await self.say("no_alarm")
@@ -87,7 +79,7 @@ class PersonCall(Line):
         entry = self.incident.homes[self.who.n]
         entry.tries += 1
         self.talk = Witness(self.incident, entry)
-        await self._say_all(self.talk.key("1") if kind != "smells" else self.talk.hear("smell", "en"))
+        await (self._hear(text) if text else self._hear_key("1"))
 
     async def _say_all(self, lines) -> None:
         for key, values in lines:
@@ -117,7 +109,7 @@ class PersonCall(Line):
             if not self.talk or self.talk.stage in ("smoke", "come"):
                 await self.greet()
             else:
-                await self.say(self.talk.PREFIX + self.talk.stage + "_again")
+                await self._say_all(self.talk.plainly())
 
     async def hung_up(self, tell: bool = False) -> None:
         if self.talk:

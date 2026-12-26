@@ -197,7 +197,7 @@ def test_a_code_shows_its_own_call_and_no_phone_number(site):
             assert m["type"] == "live" and m["drone"]["mode"] == "training"
             everything += json.dumps(m)
         assert "go up a bit" in everything and "my number" not in everything
-        assert "555" not in everything and "CA2" not in everything
+        assert "2223333" not in everything and "0001111" not in everything and "CA2" not in everything
         ws = watch(site, code=one.call.code)
         assert "[number]" in json.dumps(ws.receive_json()) and "0001111" not in json.dumps(ws.receive_json())
 

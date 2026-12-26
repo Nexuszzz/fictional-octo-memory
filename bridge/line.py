@@ -112,7 +112,11 @@ class Line:
             await self.key(str(m.get("digit", "")))
         elif kind == "interrupt":
             self._talking_until = self.now()
-            self._hush()  # background noise can cause this, so it changes nothing else
+            self._interrupted()
+
+    def _interrupted(self) -> None:
+        """Somebody talks over Halo. Background noise can cause this too, so it changes nothing else."""
+        self._hush()
 
     async def hang_up(self, goodbye: str) -> None:
         """Hand the goodbye to Twilio, which speaks it and ends the call."""

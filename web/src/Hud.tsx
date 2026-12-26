@@ -57,9 +57,11 @@ export function Subtitles({ said, thinking }: { said: Said[]; thinking: boolean 
   const caller = said.findLast((s) => s.who === "caller"), halo = said.findLast((s) => s.who === "halo");
   const flown = said.filter((s) => s.who === "flown" && s.id > (caller?.id ?? 0)).slice(-3);
   const answer = halo && halo.id > (caller?.id ?? 0) ? halo : undefined;
+  const heard = said.findLast((s) => s.who === "understood" && s.id > (caller?.id ?? 0)); // the facts the AI took out of a free sentence
   return (
     <div className="subtitles" aria-live="polite">
       {caller && <p key={caller.id} className="caller"><span className="sr">Caller: </span>{caller.text}</p>}
+      {heard && <ul key={heard.id} className="heard" aria-label="The AI understood"><li>AI heard</li>{heard.text.split(" \u00b7 ").map((f) => <li key={f}>{f}</li>)}</ul>}
       {thinking ? <p className="halo thinking"><span className="sr">Halo is thinking</span><i /><i /><i /></p> : answer && <p key={answer.id} className={answer.text.length > 70 ? "halo long" : "halo"}><span className="sr">Halo: </span>{answer.text}</p>}
       {flown.length > 0 && <ul>{flown.map((f) => <li key={f.id}>{f.text}</li>)}</ul>}
     </div>

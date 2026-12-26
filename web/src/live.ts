@@ -12,7 +12,7 @@ export type HomeState = { n: number; status: HomeStatus; toward: number | null; 
 export type CrewState = { name: string; status: CrewStatus; minutes: number | null; said: number | null; pump: boolean; told: boolean };
 /** ``fix`` is in meters, east and north of the drone's takeoff mat. ``widest`` is the area before the first call, in hectares. */
 export type Peat = { homes: HomeState[]; crew: CrewState[]; needed: number; enough: boolean; fire: boolean | null; widest: number; fix: { x: number; y: number; radius: number; hectares: number; sure: boolean } };
-export type Said = { id: number; who: "caller" | "halo" | "flown" | "viewer"; text: string };
+export type Said = { id: number; who: "caller" | "halo" | "flown" | "viewer" | "understood"; text: string };
 export type Pose = { x: number; y: number; height: number; heading: number };
 export type Status = "idle" | "joining" | "live" | "ended" | "unknown" | "wait" | "lost";
 type Message = { type: "live"; at: number; drone: Drone; events: Said[] } | { type: "ended"; events: Said[] } | { type: "unknown" } | { type: "wait" };

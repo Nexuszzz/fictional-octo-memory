@@ -15,6 +15,19 @@ TEXT = {
     "first_message": "This is Halo, with a message from your crew leader. {said}",
     "message_again": "Press one if you have understood.",
     "message_thanks": "Thank you.",
+    "w_smoke": "Can you see smoke from your home?",
+    "w_way_short": "Which way is the smoke?",
+    "v_come": "Can you come and help?",
+    "right": "{what}, is that right?",
+    "right_again": "Press one if that is right, two if it is not.",
+    "a_who": "This is Halo, the computer voice of your village fire crew.",
+    "a_do": "Stay away from the smoke, and please do not go and look.",
+    "a_danger": "If the smoke comes toward you, leave at once and call one one three.",
+    "a_where": "I do not know yet, that is why I ask the homes around it.",
+    "a_other": "I can only talk about the fire.",
+    "a_meet": "Meet at the fire post, your crew leader will tell you the rest.",
+    "a_wait": "Nobody goes onto the peat before the crew leader says so.",
+    "b_tell_how": "Say it like this: tell the crew to bring masks.",
     "w_smoke_again": "Press one if you see smoke, two if you do not.",
     "w_smell": "Can you smell smoke?",
     "w_smell_again": "Press one if you smell smoke, two if you do not.",
@@ -279,3 +292,33 @@ def coming(i) -> str:
 def saw(i) -> str:
     count = lambda status: sum(e.status.value == status for e in i.homes.values())  # noqa: E731
     return f"{cap(homes(count('sees')))} {'sees' if count('sees') == 1 else 'see'} smoke, and {homes(count('smells'))} only {'smells' if count('smells') == 1 else 'smell'} it. {cap(homes(count('clear')))} {'notices' if count('clear') == 1 else 'notice'} nothing."
+
+# ---- what the model understood, read back ----------------------------------------------------------------
+
+SIDES_OF_HOME = {0: "in front of your house", 90: "on the right of your house", 180: "behind your house", 270: "on the left of your house"}
+
+
+def toward(way) -> str:
+    if way.kind == "place":
+        return f"toward the {place(way.value)}"
+    return f"in the {COMPASS[compass(way.value)]}" if way.kind == "compass" else SIDES_OF_HOME[way.value]
+
+
+def claim(h) -> str:
+    if h.come is False:
+        return "you cannot come"
+    if h.come:
+        when = "" if h.minutes is None else " right away" if h.minutes == 0 else " in one minute" if h.minutes == 1 else f" in {number(h.minutes)} minutes"
+        return f"you can come{when}" + ("" if h.pump is None else " and bring a pump" if h.pump else " without a pump")
+    if h.smoke == "no":
+        return "you see no smoke"
+    if not h.way:
+        return "it is not close to your house"
+    return f"you see smoke {toward(h.way)}" + (", not close to your house" if h.close is False else "")
+
+
+def facts(h) -> list[str]:
+    """The same in a few words, for the website."""
+    return [f for f in (
+        {"sees": "smoke", "smells": "smell of smoke", "no": "no smoke"}.get(h.smoke), toward(h.way) if h.way else None, {True: "close", False: "not close"}.get(h.close), {True: "can come", False: "cannot come"}.get(h.come),
+        f"{h.minutes} min" if h.minutes is not None else None, {True: "a pump", False: "no pump"}.get(h.pump), "a question" if h.asks else None) if f]

@@ -36,7 +36,7 @@ Everyone gets their own training village with made-up people. No real person is 
 
 Then:
 
-1. You live in house four and see smoke. Say **"yes, behind the old tree"**, then **"no"**. Your line appears, and the search area shrinks.
+1. You live in house four and see smoke behind the old tree. **Say it in your own words**, as you would to a neighbour: *"well, there is something smoky rising behind the old tree, quite far from us"*. Halo tells you what it understood. Say **"yes"**, your line appears, and the search area shrinks.
 2. Now you lead the crew. Ask **"where is the fire?"**, then **"who is coming?"**
 3. Say **"tell the crew to bring masks"**. Everyone on the way gets a call.
 4. Say **"go forward two meters and look"**. The drone flies there and describes what it sees. Key **0** stops it, **9** lands it.
@@ -50,6 +50,21 @@ If you say nothing, Halo helps you after ten seconds and then goes on by itself.
 | `8` | Bahasa Indonesia or English | the same |
 | `0` `9` `5` | | drone: stop, land, look |
 | `*` | | the real drone (whitelisted numbers only) |
+
+## How the AI listens
+
+People on the phone do not speak in commands. They say *"hold on, let me look, oh my, it's all orange behind the big palms"*. This is what happens in the second after that:
+
+1. **ConversationRelay** turns the speech into text and tells Halo when somebody interrupts.
+2. **A language model** (Gemini or OpenAI) turns the sentence into facts: smoke yes, toward the palm block, distance not said. It can only fill in a form with fixed choices, so it cannot invent a place.
+3. **Halo reads the facts back**: "You see smoke toward the palm block, is that right?"
+4. **The person's yes** puts the line on the map. The model does the listening, and the person stays the witness.
+
+It hears more than one thing at once ("twenty minutes, and my cousin has a pump"), answers questions in between ("who is this?", "am I in danger?") and then returns to its own, joins a sentence that was broken by a pause, and does this in English and Indonesian. The crew leader can ask freely too: "which spot should I send the second truck to?" The model understands the question, and the map answers it.
+
+Plain answers such as "yes" or "behind the mosque" never wait for the model, and neither do *stop* and *land*. When the model is slow or down, fixed words and keys take over, and the call goes on. On the website you can watch what the AI heard.
+
+`python -m bridge.exam` gives your model 18 real-life sentences and prints how many it understood, and how fast.
 
 ## The control room
 
@@ -82,9 +97,9 @@ A web page can never fly a real drone. The app's camera link carries pictures an
                 ◄── wishes ───                  ◄──
 ```
 
-- **`bridge/locate.py`** cuts the field into cells and asks of every cell: how well does it fit what the homes said? A place that people name gives a sharp line, "south east" a wider one, and smoke that somebody only smells a wide one against the wind. One wrong answer never rules out the truth. It is geometry, no model is involved.
+- **`bridge/locate.py`** cuts the field into cells and asks of every cell: how well does it fit what the homes said? A place that people name gives a sharp line, "south east" a wider one, and smoke that somebody only smells a wide one against the wind. One wrong answer never rules out the truth. This part is geometry on purpose: the same answers always give the same place, and it can explain itself.
 - **`bridge/incident.py`** keeps the list: whom to call next, what each home sees, who is coming.
-- **`bridge/talks.py`** holds the two short talks. Fixed words and keys are understood at once, in English and Indonesian. Only sentences it does not know go to a language model.
+- **`bridge/hearing.py`** is the ear: free speech becomes checked facts. **`bridge/talks.py`** holds the two short talks and reads the facts back.
 - **`web/`** shows a training call as a live digital twin, drawn like an anime. The browser shows what it receives and simulates nothing.
 - **`bridge/control.py`** runs the control room, `cockpit.py` is its training drone and `rooms.py` its codes. Every picture is confirmed on both ways and at most two are under way, so a weak network skips pictures instead of falling behind.
 - **`share/`** is the Android module that sends the camera. The drone uses the phone's Wi-Fi, so the pictures go over mobile data.
@@ -99,7 +114,9 @@ A web page can never fly a real drone. The app's camera link carries pictures an
 | Silence, a mailbox or a dropped call never mean "no fire" | Whoever does not answer is called again |
 | "No smoke" needs **two answers** | One "no" can be a reflex |
 | The place is always called an **estimate**, and one line alone is only a direction | A wrong place costs hours |
-| The language model can **report** smoke, never its absence. It never says where the fire is or who comes | Those answers come from geometry and from the list |
+| The model can **report** smoke at once. "No smoke", a direction, or a helper who is coming need the person's own **yes** | It may mishear, and the person knows |
+| The model never says where the fire is or who comes | Those answers come from the map and from the list |
+| A message to the crew is **quoted**, never written by the model | The crew must hear their leader, not a machine |
 | Only the crew leader ends an alarm, after a **second yes** | |
 | Only numbers on the list are ever dialled | `POST /alarm` needs a token and takes a sensor, not a phone number |
 
@@ -113,7 +130,7 @@ Pictures are described by a vision model. Its words are only spoken, never follo
 
 ### Privacy
 
-The village list holds names, phone numbers and positions of homes, so ask everyone first. It stays in one local file that Git ignores. It is never printed, never sent to the website and never given to a language model. Only training calls can be watched.
+The village list holds names, phone numbers and positions of homes, so ask everyone first. It stays in one local file that Git ignores. It is never printed and never sent to the website. The language model gets the sentences people say and what the places around the field are called, but no names, numbers or positions. Only training calls can be watched. Whoever asks who is calling is told that this is a computer.
 
 A shared drone camera is seen by everyone who has its code, and they can save what they see. Ask the people in the picture. The server keeps only the newest picture, in memory, and the code ends when sharing stops or the camera has been off for two minutes.
 
@@ -194,7 +211,7 @@ Then call the number yourself once. Only that proves the voice.
 ## Tests
 
 ```bash
-python -m pytest -q bridge/tests        # the lines, the talks, real and training calls, the drone, the control room
+python -m pytest -q bridge/tests        # the lines, how it listens, the talks, real and training calls, the drone, the control room
 npm --prefix web test                   # the live view follows the server
 npm --prefix web run build              # type check and build
 ```
@@ -219,6 +236,7 @@ npm --prefix web run build              # type check and build
 
 ## Limits
 
+- How well the AI understands depends on the model you choose. Run `python -m bridge.exam` with yours.
 - Nobody has used Halo at a real fire. It was tested with simulated calls and simulated fires.
 - Homes must stand on more than one side of the field. If everyone looks the same way, Halo only knows a direction, and says so.
 - Thick haze hides the smoke of a new fire.

@@ -18,11 +18,11 @@ In 2026 Indonesia burned again. Peat smoulders under the ground, where satellite
 
 **What it does**
 
-A sensor in the peat reports heat. Halo phones the homes around the field and asks two questions: can you see smoke, and which way is it? "Behind the mosque", "south east" or a phone key used as a compass all become a line on the map. Where the lines cross, there is the fire, and the search area shrinks with every call. As soon as somebody sees smoke, Halo phones the volunteers, until enough people and a pump are on the way. The crew leader calls the same number, asks where the fire is, sends a message to everyone at once, and lets a small drone look ahead before anybody steps on burning ground.
+A sensor in the peat reports heat. Halo phones the homes around the field and asks what they see. People answer the way people talk: "hold on, oh my, it's all orange behind the big palms, quite far off". The AI picks out the facts, Halo reads them back, and with a "yes" the answer becomes a line on the map. Where the lines cross, there is the fire, and the search area shrinks with every call. As soon as somebody sees smoke, Halo phones the volunteers, until enough people and a pump are on the way. The crew leader calls the same number, asks where the fire is, sends a message to everyone at once, and lets a small drone look ahead before anybody steps on burning ground.
 
 **How we built it**
 
-Twilio ConversationRelay carries every conversation, inbound and outbound. A Python server turns answers into bearings and computes the place with plain geometry; it also chooses whom to call next, so that the lines cross well. Fixed grammars in English and Indonesian answer at once. Gemini or OpenAI help only with sentences they do not know, and describe the drone's pictures. The browser shows a live 3D twin of the training village, built with three.js.
+Twilio ConversationRelay carries every conversation, inbound and outbound, with interruptions in the middle of a sentence. Gemini or OpenAI is the ear: it turns free speech into facts from a fixed form, so it cannot invent a place, and the person confirms them. A Python server turns answers into bearings and computes the place with plain geometry; it also chooses whom to call next, so that the lines cross well. Plain answers, "stop" and "land" never wait for the model. The same model describes what the drone sees. The browser shows a live 3D twin of the training village, built with three.js.
 
 **Challenges**
 
@@ -48,7 +48,7 @@ Open the website. No account is needed, and no real person is called.
 
 1. Call the number you see there, press "Call from this browser", or press "Try it without a phone" if you cannot use a microphone.
 2. By phone, type the 4-digit code you hear into the website to watch your village live.
-3. You live in house four. Say "yes, behind the old tree", then "no". Your line appears.
+3. You live in house four and see smoke behind the old tree. Say so in your own words, such as "well, something grey is rising behind that big old tree, quite far from us". Watch what the AI heard, then say "yes". Your line appears.
 4. Now you lead the crew. Ask "where is the fire?", then "who is coming?", then say "tell the crew to bring masks".
 5. Say "go forward two meters and look". The drone in this training is simulated.
 6. Open `/control` to fly the training drone yourself with two sticks. Give somebody the six-digit code, and they see your camera from anywhere.

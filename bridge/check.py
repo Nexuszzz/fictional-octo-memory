@@ -18,7 +18,7 @@ import httpx
 import websockets
 from twilio.request_validator import RequestValidator
 
-from . import land
+from . import exam, land
 from .brain import Brain, BrainError
 from .config import Config, load
 
@@ -126,11 +126,17 @@ async def account(cfg: Config, http: httpx.AsyncClient, say: Report) -> None:
 async def helper(cfg: Config, say: Report) -> None:
     print("The AI model")
     if not cfg.ai:
-        say(None, "No model is set", "Everything works except free sentences and real descriptions of pictures. Set LLM_PROVIDER and its key.")
+        say(None, "No model is set", "The hackathon asks for an AI model behind the voice, and without it Halo only knows plain answers. Set LLM_PROVIDER and its key.")
         return
     brain = Brain(cfg)
     try:
-        for name, ask in (("It understands a free sentence", _decide), ("It describes a picture", _see)):
+        try:
+            async with asyncio.timeout(40):
+                good, count, median = await exam.run(brain, few=True)
+            say(good >= count - 1 and median <= cfg.llm_timeout, f"It understands how people talk ({good} of {count} sentences, {median:.1f} s each)", "Run python -m bridge.exam to see them all, then try another LLM_MODEL.")
+        except (BrainError, TimeoutError) as error:
+            say(False, "It understands how people talk", f"{error or type(error).__name__}. Check the key, its quota and LLM_MODEL ({brain.model}).")
+        for name, ask in (("It turns a wish into a flight", _decide), ("It describes a picture", _see)):
             began = time.perf_counter()
             try:
                 async with asyncio.timeout(20):

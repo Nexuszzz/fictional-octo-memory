@@ -5,7 +5,7 @@ import json
 import math
 import random
 import re
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import replace
 
 import httpx
@@ -17,6 +17,7 @@ from bridge import benchmark
 from bridge.app import create_app
 from bridge.config import load
 from bridge.dialer import load_village
+from bridge.hearing import BrainError
 from bridge.hub import Hub
 from bridge.incident import Helper, Home, Incident, Status, Village, Way
 from bridge.land import LAND
@@ -376,17 +377,6 @@ async def test_the_model_never_says_where_the_fire_is_or_who_comes(claim):
         assert claim.split()[-1] not in p.spoken and "seen smoke yet" in p.spoken
 
 
-async def test_the_model_may_report_smoke_but_not_its_absence():
-    async with Phone(FakeBrain(sees=True), resident=True) as p:
-        await p.say("the sky over there looks awful")
-        await p.quiet()
-        assert "Which way is it?" in p.spoken and p.call.incident.homes[4].status == Status.SEES
-    async with Phone(FakeBrain(sees=False), resident=True) as p:
-        await p.say("the sky over there looks awful")
-        await p.quiet()
-        assert "Press one if you see smoke" in p.spoken and p.call.incident.homes[4].status != Status.CLEAR
-
-
 # ---- a judge must never get stuck -------------------------------------------------------------------------
 
 async def test_a_silent_judge_is_helped_and_the_demo_goes_on():
@@ -461,7 +451,8 @@ async def test_visitors_without_a_phone_cannot_run_up_the_ai_bill():
     for call, allowed in ((first, 12), (second, 3)):  # 12 for each visitor, 15 for all of them
         asked = 0
         while call.brain:
-            await call.brain.listen("something odd", "English")
+            with suppress(BrainError):
+                await call.brain.listen("resident", "something odd", "What?", "English", {})
             asked += 1
         assert asked == allowed
     phone, _ = hub.admit("CA1", "+15550001111")

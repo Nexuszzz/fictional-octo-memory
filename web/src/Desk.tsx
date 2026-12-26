@@ -3,9 +3,10 @@ import type { Drone, Said } from "./live";
 
 /** Things one could say next, chosen by what Halo has just asked. Nobody should have to guess. */
 const REPLIES: [RegExp, string[]][] = [
-  [/see smoke from your home|Press one if you see/, ["yes, behind the old tree", "yes", "no, but I smell it"]], [/Which way|keys like a compass/, ["behind the old tree", "to the south east"]],
+  [/is that right\?$|if that is right/, ["yes, that's right", "no"]], [/betul\?$|kalau betul/, ["ya, betul", "bukan"]],
+  [/see smoke from your home|Press one if you see/, ["yes, behind the old tree", "well, there is something smoky rising behind the old tree, quite far from us", "no, but I smell it"]], [/Which way|keys like a compass/, ["behind the old tree", "to the south east"]],
   [/close to your house/, ["no", "yes"]], [/smell smoke/, ["yes", "no"]], [/send everyone home/, ["no, keep looking", "yes"]],
-  [/melihat asap dari rumah|Tekan satu kalau Anda melihat/, ["ya, di belakang pohon tua", "ya", "tidak, tapi tercium bau"]], [/Ke arah mana|seperti kompas/, ["di belakang pohon tua", "ke tenggara"]],
+  [/melihat asap dari rumah|Tekan satu kalau Anda melihat/, ["ya, di belakang pohon tua", "itu lho, ada asap mengepul di belakang pohon tua, agak jauh dari rumah", "tidak, tapi tercium bau"]], [/Ke arah mana|seperti kompas/, ["di belakang pohon tua", "ke tenggara"]],
   [/dekat (?:dengan )?rumah Anda/, ["tidak", "ya"]], [/bau asap/, ["ya", "tidak"]], [/suruh pulang/, ["tidak, cari terus", "ya"]],
 ];
 const ASK = {

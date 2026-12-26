@@ -7,6 +7,7 @@ from dataclasses import replace
 
 from bridge.call import Call
 from bridge.config import Config
+from bridge.hearing import BrainError
 from bridge.hub import Hub
 
 OWNER = "+6281234567890"
@@ -19,8 +20,8 @@ FAST = Config(
 class FakeBrain:
     """Answers with whatever the test puts in: a list of ("actions", ...)/("say", ...) and picture sentences."""
 
-    def __init__(self, reply=(), picture="Smoke rises on the left. The ground behind it is unclear.", delay=0.0, sees=False):
-        self.reply, self.picture, self.delay, self.sees = list(reply), picture, delay, sees
+    def __init__(self, reply=(), picture="Smoke rises on the left. The ground behind it is unclear.", delay=0.0, heard=None):
+        self.reply, self.picture, self.delay, self.answer = list(reply), picture, delay, heard
         self.asked, self.pictures, self.listened = [], [], []
 
     async def decide(self, text, language, situation, history):
@@ -29,10 +30,12 @@ class FakeBrain:
         for item in self.reply:
             yield item
 
-    async def listen(self, text, language):
+    async def listen(self, kind, text, question, language, places):
         self.listened.append(text)
         await asyncio.sleep(self.delay)
-        return self.sees
+        if self.answer is None:
+            raise BrainError("down")
+        return self.answer.pop(0) if isinstance(self.answer, list) else self.answer
 
     async def see(self, jpeg, language):
         self.pictures.append(jpeg)

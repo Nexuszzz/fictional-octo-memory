@@ -15,6 +15,19 @@ TEXT = {
     "first_message": "Ini Halo, ada pesan dari ketua regu. {said}",
     "message_again": "Tekan satu kalau sudah paham.",
     "message_thanks": "Terima kasih.",
+    "w_smoke": "Apa Anda melihat asap dari rumah?",
+    "w_way_short": "Asapnya ke arah mana?",
+    "v_come": "Bisa datang membantu?",
+    "right": "{what}, betul?",
+    "right_again": "Tekan satu kalau betul, dua kalau bukan.",
+    "a_who": "Ini Halo, suara komputer dari regu api desa Anda.",
+    "a_do": "Jauhi asapnya, dan tolong jangan pergi memeriksa.",
+    "a_danger": "Kalau asapnya mendekat, segera pergi dan telepon satu satu tiga.",
+    "a_where": "Saya belum tahu, karena itu saya bertanya ke rumah di sekitarnya.",
+    "a_other": "Saya hanya bisa bicara soal apinya.",
+    "a_meet": "Kumpul di pos api, ketua regu akan menjelaskan sisanya.",
+    "a_wait": "Tidak ada yang masuk ke lahan gambut sebelum ketua regu mengizinkan.",
+    "b_tell_how": "Katakan begini: bilang ke regu, bawa masker.",
     "w_smoke_again": "Tekan satu kalau Anda melihat asap, dua kalau tidak.",
     "w_smell": "Apa Anda mencium bau asap?",
     "w_smell_again": "Tekan satu kalau tercium bau asap, dua kalau tidak.",
@@ -276,3 +289,33 @@ def coming(i) -> str:
 def saw(i) -> str:
     count = lambda status: sum(e.status.value == status for e in i.homes.values())  # noqa: E731
     return f"{cap(homes(count('sees')))} melihat asap, dan {homes(count('smells'))} hanya mencium baunya. {cap(homes(count('clear')))} tidak merasakan apa-apa."
+
+# ---- what the model understood, read back ----------------------------------------------------------------
+
+SIDES_OF_HOME = {0: "di depan rumah", 90: "di kanan rumah", 180: "di belakang rumah", 270: "di kiri rumah"}
+
+
+def toward(way) -> str:
+    if way.kind == "place":
+        return f"ke arah {place(way.value)}"
+    return f"di arah {COMPASS[compass(way.value)]}" if way.kind == "compass" else SIDES_OF_HOME[way.value]
+
+
+def claim(h) -> str:
+    if h.come is False:
+        return "Anda tidak bisa datang"
+    if h.come:
+        when = "" if h.minutes is None else " sekarang juga" if h.minutes == 0 else f" dalam {number(h.minutes)} menit"
+        return f"Anda bisa datang{when}" + ("" if h.pump is None else " dan membawa pompa" if h.pump else " tanpa pompa")
+    if h.smoke == "no":
+        return "Anda tidak melihat asap"
+    if not h.way:
+        return "asapnya tidak dekat rumah Anda"
+    return f"Anda melihat asap {toward(h.way)}" + (", tidak dekat rumah" if h.close is False else "")
+
+
+def facts(h) -> list[str]:
+    """The same in a few words, for the website."""
+    return [f for f in (
+        {"sees": "asap", "smells": "bau asap", "no": "tidak ada asap"}.get(h.smoke), toward(h.way) if h.way else None, {True: "dekat", False: "tidak dekat"}.get(h.close), {True: "bisa datang", False: "tidak bisa datang"}.get(h.come),
+        f"{h.minutes} menit" if h.minutes is not None else None, {True: "pompa", False: "tanpa pompa"}.get(h.pump), "bertanya" if h.asks else None) if f]

@@ -114,6 +114,14 @@ class PeatWords:
             return None if self.re["yes"].search(re.sub(self.re["no"].pattern + r" \w+", "", t)) else False
         return True if self.re["yes"].search(t) or self.re["near"].search(t) or self.number(text) is not None else None
 
+    def agrees(self, text: str) -> bool | None:
+        """The answer to "is that right?". Both a yes and a no in one sentence is no answer."""
+        t = self.language.normalize(text)
+        if re.search(r"\b(?:not|bukan|tidak|nggak|gak|kurang) (?:right|correct|quite|betul|benar|tepat)\b|\b(?:wrong|salah|keliru)\b", t):
+            return False
+        yes, no = bool(self.re["yes"].search(t)), bool(self.re["no"].search(t))
+        return yes if yes != no else None
+
     def way(self, text: str, places) -> Way | None:
         """A place wins over a compass word, and both over "left" and "behind": "behind the mosque" is the mosque."""
         t = self.language.normalize(text)

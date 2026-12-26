@@ -12,11 +12,11 @@ import time
 from . import guard
 from . import brain as ai
 from .drone import Done, SimDrone
+from .hearing import Interview
 from .incident import Incident
 from .land import LAND
-from .line import Line
 from .locate import compass
-from .peat_words import WORDS
+from .peat_words import WORDS, Asked
 from .plan import MOVES, TURNS, Action, Kind, Plan, Verb
 from .talks import Witness
 from .training import neighbours, village
@@ -24,7 +24,7 @@ from .training import neighbours, village
 STAY_AWAKE = 30  # seconds between a silence landing and hanging up
 
 
-class Call(Line):
+class Call(Interview):
     def __init__(self, hub, sid: str, caller: str, brain=None, now=time.monotonic, live: Incident | None = None, typed: bool = False):
         super().__init__(hub, sid, now)
         self.typed = typed  # on the website, without a phone
@@ -119,7 +119,7 @@ class Call(Line):
                 if self.code and self.parser.parse(text).kind == Kind.CODE:
                     await self.say("code", hold=True, code=self.lines.digits(self.code))
                     return await self._first()
-                await self._as_resident(text.strip()[:400])
+                await self._hear(text.strip()[:400])
             return
         self._nudges = 0
         word = self.parser.urgent(text)
@@ -155,7 +155,7 @@ class Call(Line):
             if digit == "8" and self.talk.stage != "way":  # there, eight means south
                 await self._switch()
                 return await self._first()
-            return await self._resident_says(self.talk.key(digit))
+            return await self._hear_key(digit)
         if digit == "0":
             await self.stop()
         elif digit == "9":
@@ -176,18 +176,7 @@ class Call(Line):
 
     # ---- as a resident -----------------------------------------------------------------------------------
 
-    async def _as_resident(self, text: str) -> None:
-        self._hush()
-        words = WORDS[self.lang]
-        if self.talk.stage == "smoke" and words.smoke(text) is None and not words.machine(text) and self.brain:
-            self._speech = asyncio.create_task(self._understand(text))
-        else:
-            await self._resident_says(self.talk.hear(text, self.lang))
-
-    async def _understand(self, text: str) -> None:
-        await self._resident_says(self.talk.model_heard(await ai.sees_smoke(self.brain, text, self.lines.NAME, self.cfg.llm_timeout)))
-
-    async def _resident_says(self, lines) -> None:
+    async def _say_all(self, lines) -> None:
         for key, values in lines:
             await self.say(key, hold=self.talk.done, **values)
         if self.talk.done:
@@ -206,7 +195,7 @@ class Call(Line):
                 await self.say("b_hint")
         elif self._nudges <= 2:
             await self.say("silence", hold=True)
-            await (self._first() if self.talk.stage == "smoke" else self.say(self.talk.PREFIX + self.talk.stage + "_again"))
+            await (self._first() if self.talk.stage == "smoke" else self._say_all(self.talk.plainly()))
         else:  # go on with the second part instead of ending the demonstration
             self.talk.silent()
             self.talk.done, self._nudges = True, 0
@@ -227,8 +216,8 @@ class Call(Line):
         return self.lines.where(self.incident) if what == "fix" else self.lines.coming(self.incident)
 
     async def _about_fire(self, text: str) -> bool:
-        """Questions about the fire and the crew are answered from the list and from geometry. The model never answers them."""
-        words, i, t = WORDS[self.lang], self.incident, self.lines
+        """Questions about the fire and the crew."""
+        words, i = WORDS[self.lang], self.incident
         if self._ending_alarm:
             self._ending_alarm = False
             if words.yes(text) and words.smoke(text) not in ("sees", "smells"):
@@ -239,8 +228,13 @@ class Call(Line):
                 await self.say("b_kept")
             return True
         asked = words.leader(text)
-        if not asked:
-            return False
+        if asked:
+            await self._answer(asked)
+        return bool(asked)
+
+    async def _answer(self, asked: Asked) -> None:
+        """The answer comes from the list and from geometry, also when the model understood the question."""
+        i, t = self.incident, self.lines
         if asked.kind == "where":
             await self.speak(t.where(i))
         elif asked.kind == "who":
@@ -267,7 +261,6 @@ class Call(Line):
         else:
             self._ending_alarm = True
             await self.say("b_out_ask")
-        return True
 
     async def _tell_crew(self, said: str) -> None:
         """Every helper on the way gets a call with the leader's own words."""
@@ -342,6 +335,12 @@ class Call(Line):
 
         try:
             kind, value = await asyncio.wait_for(anext(stream), self.cfg.llm_timeout)
+            if kind == "about":  # the model understood a question about the fire; it does not answer it
+                about, words_to_tell = value
+                if about == "tell" and not ai.quoted(words_to_tell, text):
+                    return await self.say("b_tell_how")
+                self._remember(text, f"(answered: {about})")
+                return await self._answer(Asked(about, words_to_tell))
             actions = value if kind == "actions" else None
             if not actions:  # what will be flown is read back from the checked actions, not from the model's words
                 answer = ai.sentences(words())
