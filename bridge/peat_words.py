@@ -37,8 +37,8 @@ EN = {
     "more": r"\b(?:more (?:people|help|helpers|hands|crew|pumps?)|call (?:more|everyone))\b",
     "saw": r"\b(?:who (?:saw|sees|has seen|reported)|witness(?:es)?|how many (?:saw|homes|houses)|what do (?:they|people) see)\b",
     "wind": r"\bwind\b",
-    "who": r"\b(?:who (?:is|are) (?:coming|on)|who comes|how many (?:people|are|helpers)|the crew|the team|on the way|when (?:do|will|are) they|helpers)\b",
-    "where": r"\b(?:where|position|location|search area|how big)\b",
+    "who": r"\b(?:who (?:is|are) (?:coming|on)|who comes|how many (?:people|are|helpers)|the crew|the team|on the way|when (?:do|will|are) they|helpers|alone|by myself|on my own)\b",
+    "where": r"\b(?:where|which (?:spot|way|direction)|position|location|search area|how big)\b",
     "drone": r"\b(?:drone|are you|the camera)\b",
 }
 ID = {
@@ -60,7 +60,7 @@ ID = {
     "more": r"\b(?:tambah (?:orang|bantuan|regu|pompa)|(?:orang|bantuan) lagi|panggil (?:lagi|semua))\b",
     "saw": r"\b(?:siapa (?:saja )?yang (?:lihat|melihat|melapor)|saksi|berapa rumah)\b",
     "wind": r"\bangin(?:nya)?\b",
-    "who": r"\b(?:siapa (?:saja )?(?:yang )?(?:datang|berangkat|ikut|bisa)|berapa orang|regu(?:nya)?|timnya|kapan (?:sampai|datang|mereka))\b",
+    "who": r"\b(?:siapa (?:saja )?(?:yang )?(?:datang|berangkat|ikut|bisa)|berapa orang|regu(?:nya)?|timnya|kapan (?:sampai|datang|mereka)|sendirian)\b",
     "where": r"\b(?:di mana|dimana|lokasi(?:nya)?|posisi(?:nya)?|sebelah mana|titik api(?:nya)?|seberapa (?:luas|besar))\b",
     "drone": r"\b(?:drone(?:nya)?|kamu di mana|kameranya)\b",
 }

@@ -212,8 +212,8 @@ async def test_nonsense_from_the_model_is_an_error():
 # ---- the crew leader asks in their own words ------------------------------------------------------------------
 
 @pytest.mark.parametrize("about, said, spoken", [
-    ("where", "which spot should I send the second truck to", "seen smoke yet"),
-    ("who", "am I going to be alone out here tonight or what", "Nobody"),
+    ("where", "send the second truck to what part of the field", "seen smoke yet"),
+    ("who", "do we get any company tonight or what", "Nobody"),
     ("out", "honestly I think somebody is just grilling fish", "no fire at all"),
 ])
 async def test_the_model_understands_the_question_and_halo_answers_it(about, said, spoken):
@@ -387,3 +387,8 @@ async def test_the_check_does_not_blame_a_blind_model(capsys):
         check.Brain = original
     said = capsys.readouterr().out
     assert "cannot see" in said and "It describes a picture" not in said
+
+
+@pytest.mark.parametrize("lang, text, kind", [("en", "am I going to be alone out here", "who"), ("en", "which way do we walk", "where"), ("id", "masa saya sendirian di sini", "who")])
+def test_common_ways_to_ask_need_no_model(lang, text, kind):
+    assert WORDS[lang].leader(text).kind == kind

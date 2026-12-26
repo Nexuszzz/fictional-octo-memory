@@ -217,6 +217,10 @@ class Brain:
                         break
                     except BrainError:
                         await asyncio.sleep(2)
+            try:
+                await self._form(self.model, small.WISH, '"hello"', None, small.WISH_FORM)
+            except BrainError:
+                pass
 
     async def _form(self, model, system, user, jpeg, schema) -> dict:
         answer = "".join([piece async for piece in self._stream(model, system, user, jpeg, schema)])
