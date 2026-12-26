@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Live, mixAngle, Track, type Drone } from "./live";
 
 const pose = (y: number, heading = 0) => ({ x: 0, y, height: 80, heading });
-const drone = (y: number): Drone => ({ ...pose(y), airborne: true, moving: true, landing: false, thinking: false, doing: "", battery: 90, distance: y, left: 200, role: "firefighter", fire: 7, you: 4, open: 0, homes: [] });
+const drone = (y: number): Drone => ({ ...pose(y), airborne: true, moving: true, landing: false, thinking: false, doing: "", battery: 90, distance: y, left: 200, role: "leader", you: 4, peat: { homes: [], crew: [], needed: 4, enough: false, fire: null, widest: 9, fix: { x: 0, y: 0, radius: 1, hectares: 1, sure: false } } });
 
 describe("the browser only follows the server", () => {
   it("moves smoothly between two samples and never past the last one", () => {

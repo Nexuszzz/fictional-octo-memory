@@ -33,7 +33,7 @@ class Call(Line):
         self._caller = caller  # never leaves this object
         self.brain = brain
         self.live = live is not None  # a real fire: no sandbox, no view code, nothing on the website
-        self.incident = live or Incident(village(), neighbours(LAND["you"]), LAND["alarm"], now=now, speed=self.cfg.sim_speed)
+        self.incident = live or Incident(village(), neighbours(LAND["you"]), LAND["alarm"], now=now, speed=self.cfg.sim_speed, minute=self.cfg.training_minute)
         self.incident.listeners.append(self._news)
         self.talk = None if live else Witness(self.incident, self.incident.homes[LAND["you"]])
         self.drone = SimDrone(self.cfg.sim_speed)

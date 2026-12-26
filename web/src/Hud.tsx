@@ -1,54 +1,45 @@
-import type { Drone, HomeState, HomeStatus, Said } from "./live";
+import type { CrewState, Drone, HomeState, HomeStatus, Said } from "./live";
 
-/** What is known about a home, in one word and one sign: never by colour alone. */
-export const STATUS: Record<HomeStatus, { sign: string; word: string }> = {
-  help: { sign: "!", word: "Needs help" },
-  inside: { sign: "!", word: "Someone inside" },
-  no_answer: { sign: "?", word: "No answer" },
-  calling: { sign: "", word: "Calling" },
-  waiting: { sign: "", word: "Not called yet" },
-  out: { sign: "\u2713", word: "Everyone out" },
-  away: { sign: "\u2713", word: "Nobody home" },
-};
+/** What a home has said, in words: never by colour alone. */
+const HOME: Record<HomeStatus, string> = { sees: "sees smoke", smells: "only smells it", clear: "notices nothing", no_answer: "no answer", calling: "calling", waiting: "not called yet" };
 
-function detail(h: HomeState): string {
-  const notes = [];
-  if ((h.status === "help" || h.status === "inside") && h.inside) notes.push(`${h.inside} inside`);
-  if (h.status === "help") notes.push("cannot get out alone");
-  if (h.room && (h.status === "help" || h.status === "inside")) notes.push(h.room);
-  if (h.status === "no_answer") notes.push(`${h.people} ${h.people === 1 ? "lives" : "live"} there`, ...(h.needs === "cannot_hear" ? ["cannot hear the phone"] : h.needs === "cannot_walk" ? ["cannot walk"] : []));
-  if (h.door === "outward" && (h.status === "help" || h.status === "inside" || h.status === "no_answer")) notes.push("door opens outward");
-  return notes.join(", ");
+/** An arrow for a line of sight (north is up, as in the scene), or a sign for everything else. */
+function Sign({ home }: { home: HomeState }) {
+  if (home.status === "sees" && home.toward !== null) return <i style={{ rotate: `${home.toward}deg` }}>{"\u2191"}</i>;
+  const sign = { sees: "!", smells: "~", clear: "\u2013", no_answer: "?", calling: "", waiting: "" }[home.status];
+  return sign ? <i>{sign}</i> : null;
 }
 
-/** The list a firefighter would want on a glove: who is not accounted for, the most urgent first. */
-export function Homes({ drone }: { drone: Drone }) {
-  const order = drone.homes; // the server sends them in the order in which it would read them out
-  const out = drone.homes.length - drone.open;
+function helper(c: CrewState): string {
+  if (c.status === "coming") return c.minutes === 0 ? "at the post" : c.said === null ? "coming" : `${c.minutes} min`;
+  return { calling: "calling", no_answer: "no answer", cannot: "cannot come", waiting: "not needed yet" }[c.status];
+}
+
+/** What the crew leader needs: how small the search area is, who saw what, and who is on the way. */
+export function Board({ drone }: { drone: Drone }) {
+  const { fix, widest, homes, crew, needed } = drone.peat, coming = crew.filter((c) => c.status === "coming");
+  const order = ["coming", "calling", "no_answer", "cannot", "waiting"];
   return (
-    <section className="homes" aria-label="Homes">
-      <h2><b>{drone.open}</b><span>{drone.open === 1 ? "home is" : "homes are"} still open</span></h2>
-      <div className="bar" role="img" aria-label={`${out} of ${drone.homes.length} homes closed`}>{order.map((h) => <i key={h.n} className={h.status} />)}</div>
+    <section className="board" aria-label="The alarm">
+      <h2><b>{fix.hectares.toFixed(fix.hectares < 10 ? 1 : 0)}</b><span>hectares<br />to search</span></h2>
+      <div className="shrink" role="img" aria-label={`${fix.hectares.toFixed(1)} of ${widest.toFixed(1)} hectares left`}><i style={{ width: `${Math.max(2, Math.min(100, (fix.hectares / widest) * 100))}%` }} /></div>
+      <ul className="seen" aria-label="Homes">
+        {homes.map((h) => <li key={h.n} className={h.status} title={`House ${h.n} ${HOME[h.status]}`}><b>{h.n}</b><Sign home={h} /><span className="sr">House {h.n} {HOME[h.status]}{h.close ? ", fire is close" : ""}</span></li>)}
+      </ul>
+      <h3>{coming.length} of {needed} on the way</h3>
       <ol>
-        {order.map((h) => (
-          <li key={h.n} className={h.status}>
-            <b>{h.n}</b>
-            <div><strong>{STATUS[h.status].word}{h.n === drone.fire ? " \u00b7 fire" : h.n === drone.you ? " \u00b7 you" : ""}</strong>{detail(h) && <span>{detail(h)}</span>}</div>
-          </li>
+        {[...crew].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || (a.minutes ?? 0) - (b.minutes ?? 0)).map((c) => (
+          <li key={c.name} className={c.status}><strong>{c.name}</strong><span>{c.pump && <em>pump</em>}{c.told && <em>told</em>}{helper(c)}</span></li>
         ))}
       </ol>
-      <p className="fine">Neighbours in training are simulated.</p>
+      <p className="fine">Everyone here is simulated. Their minutes pass ten times faster.</p>
     </section>
   );
 }
 
-/** The same status above each home in the 3D scene. The scene moves them; here they only get their look. */
+/** The same homes in the 3D scene. The scene moves these; here they only get their look. */
 export function Chips({ drone, box }: { drone: Drone; box: React.RefObject<HTMLDivElement | null> }) {
-  return (
-    <div ref={box} className="chips" aria-hidden="true">
-      {[...drone.homes].sort((a, b) => a.n - b.n).map((h) => <div key={h.n} className={`${h.status}${h.n === drone.fire ? " fire" : ""}`}><b>{h.n}</b>{STATUS[h.status].sign && <i>{STATUS[h.status].sign}</i>}</div>)}
-    </div>
-  );
+  return <div ref={box} className="chips" aria-hidden="true">{drone.peat.homes.map((h) => <div key={h.n} className={`${h.status}${h.n === drone.you ? " you" : ""}`}><b>{h.n}</b><Sign home={h} /></div>)}</div>;
 }
 
 export function Flight({ drone }: { drone: Drone }) {

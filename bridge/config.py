@@ -39,6 +39,7 @@ class Config:
     goodbye_pause: float = 6  # lets the last sentence finish before hanging up
     patience: float = 1.0
     word_seconds: float = 0.36  # how long one spoken word takes, roughly
+    training_minute: float = 6  # seconds; so the crew really arrives while somebody is trying Halo
     nudge: float = 10  # a training caller who says nothing for so long gets help
     max_typed: int = 20  # training without a phone, on the website: no phone bill
     web_ai_per_day: int = 400  # requests to the model from all of them together

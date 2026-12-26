@@ -1,14 +1,14 @@
 import * as THREE from "three";
-import { buildAlley, VIEWS } from "./scene/alley";
+import { buildField, VIEWS } from "./scene/field";
 
 /** Paints the pictures that the training drone "takes". Used by scripts/render-views.mjs, not part of the website. */
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(VIEWS.width, VIEWS.height);
 renderer.shadowMap.enabled = true;
 document.body.append(renderer.domElement);
-const scene = new THREE.Scene(), alley = buildAlley();
-scene.add(alley.root);
-alley.tick(12);
+const scene = new THREE.Scene(), field = buildField();
+scene.add(field.root);
+field.tick(12);
 
 declare global { interface Window { shot: (x: number, y: number, heading: number, eye?: number, fov?: number, tilt?: number) => string } }
 

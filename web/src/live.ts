@@ -3,11 +3,16 @@
 export type Drone = {
   airborne: boolean; moving: boolean; landing: boolean; thinking: boolean; doing: string;
   x: number; y: number; height: number; heading: number; battery: number; distance: number; left: number;
-  role: "resident" | "firefighter"; fire: number; you: number; open: number; homes: HomeState[];
+  role: "resident" | "leader"; you: number; peat: Peat;
 };
-export type HomeStatus = "waiting" | "calling" | "out" | "away" | "inside" | "help" | "no_answer";
-export type HomeState = { n: number; status: HomeStatus; people: number; inside: number | null; room: string; needs: string; door: string; by: string };
-export type Said = { id: number; who: "caller" | "halo" | "flown" | "closed" | "viewer"; text: string };
+export type HomeStatus = "waiting" | "calling" | "no_answer" | "sees" | "smells" | "clear";
+export type CrewStatus = "waiting" | "calling" | "no_answer" | "coming" | "cannot";
+/** ``toward`` and ``spread`` are degrees on a compass; null when this home adds no line. */
+export type HomeState = { n: number; status: HomeStatus; toward: number | null; spread: number | null; close: boolean };
+export type CrewState = { name: string; status: CrewStatus; minutes: number | null; said: number | null; pump: boolean; told: boolean };
+/** ``fix`` is in meters, east and north of the drone's takeoff mat. ``widest`` is the area before the first call, in hectares. */
+export type Peat = { homes: HomeState[]; crew: CrewState[]; needed: number; enough: boolean; fire: boolean | null; widest: number; fix: { x: number; y: number; radius: number; hectares: number; sure: boolean } };
+export type Said = { id: number; who: "caller" | "halo" | "flown" | "viewer"; text: string };
 export type Pose = { x: number; y: number; height: number; heading: number };
 export type Status = "idle" | "joining" | "live" | "ended" | "unknown" | "wait" | "lost";
 type Message = { type: "live"; at: number; drone: Drone; events: Said[] } | { type: "ended"; events: Said[] } | { type: "unknown" } | { type: "wait" };

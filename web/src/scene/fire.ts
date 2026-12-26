@@ -1,14 +1,15 @@
 import * as THREE from "three";
 import { dice, toon } from "./toon";
+import data from "../../../bridge/land.json";
 
-/** Drawn fire: flat tongues in three colours, round smoke lit from below, sparks. ``at`` is the front of the burning home. */
+/** A peat fire: a few low flames, and much smoke that creeps out of the ground and drifts away with the wind. */
 export function buildFire(at: THREE.Vector3): { root: THREE.Group; tick: (time: number) => void } {
-  const root = new THREE.Group(), r = dice(5);
+  const root = new THREE.Group(), r = dice(5), holes = data.things.find((t) => t.id === "holes")!, toward = ((data.wind_from + 180) * Math.PI) / 180;
+  const pit = new THREE.Vector3(holes.x / 100 - at.x, 0, -holes.y / 100 - at.z);
 
-  // where flames come out: windows and door at the front, then the roof
   const spots: [number, number, number, number][] = [];
-  for (const [y, z, s] of [[0.9, -0.95, 1.05], [1.25, 0.75, 0.95], [3.05, -0.8, 1.15], [3.0, 0.75, 1.2]] as const) for (let i = 0; i < 3; i++) spots.push([0.05 + r() * 0.2, y + r() * 0.2, z + (r() - 0.5) * 0.55, s * (0.8 + r() * 0.45)]);
-  for (let i = 0; i < 20; i++) spots.push([-0.35 - r() * 2.7, 4.0 + r() * 0.5, (r() - 0.5) * 2.9, 1.5 + r() * 1.35]);
+  for (let i = 0; i < 13; i++) spots.push([(r() - 0.5) * 1.5, 0.02, (r() - 0.5) * 1.0, 0.3 + r() * 0.3]);
+  for (let i = 0; i < 4; i++) spots.push([-1.9 + r() * 1.0, 0.0, -0.5 + r() * 0.7, 0.18 + r() * 0.14]);
   const quad = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1.7).translate(0, 0.62, 0) as unknown as THREE.InstancedBufferGeometry);
   quad.instanceCount = spots.length;
   quad.setAttribute("spot", new THREE.InstancedBufferAttribute(new Float32Array(spots.flat()), 4));
@@ -45,47 +46,34 @@ export function buildFire(at: THREE.Vector3): { root: THREE.Group; tick: (time: 
   flames.frustumCulled = false;
   flames.renderOrder = 3;
 
-  const puffs = 46, smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), toon({ color: 0xffffff }), puffs);
+  const puffs = 64, smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), toon({ color: 0xffffff }), puffs);
   smoke.frustumCulled = false;
-  const phase = Array.from({ length: puffs }, (_, i) => ({ start: i / puffs, x: -0.6 - r() * 2.2, z: (r() - 0.5) * 2.2, turn: r() * 6, size: 0.85 + r() * 0.75 }));
-  const hot = new THREE.Color(0xff8b4a), warm = new THREE.Color(0x7d4468), cold = new THREE.Color(0x433d73), o = new THREE.Object3D(), color = new THREE.Color();
+  const phase = Array.from({ length: puffs }, (_, i) => {
+    const from = i % 3 ? new THREE.Vector3((r() - 0.5) * 1.3, 0.1, (r() - 0.5) * 0.9) : pit.clone().add(new THREE.Vector3((r() - 0.5) * 0.9, 0.05, (r() - 0.5) * 0.8));
+    return { start: i / puffs, from, turn: r() * 6, size: (i % 3 ? 0.3 : 0.17) + r() * 0.2, wide: (r() - 0.5) * 0.9 };
+  });
+  const hot = new THREE.Color(0xd9a08c), warm = new THREE.Color(0xa99cb0), cold = new THREE.Color(0x8783ab), o = new THREE.Object3D(), color = new THREE.Color();
 
-  const sparks = new THREE.Points(
-    new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(Array.from({ length: 70 }, () => [-r() * 3, r(), (r() - 0.5) * 3]).flat(), 3)),
-    new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: { time: { value: 0 } },
-      vertexShader: /* glsl */ `uniform float time; varying float life;
-        void main() {
-          life = fract(position.y + time * (0.10 + fract(position.x * 13.7) * 0.10));
-          vec3 p = vec3(position.x + sin(life * 9.0 + position.z * 5.0) * 0.5 + life * 1.4, 3.2 + life * 6.5, position.z + cos(life * 7.0 + position.x * 4.0) * 0.5);
-          vec4 seen = modelViewMatrix * vec4(p, 1.0);
-          gl_Position = projectionMatrix * seen; gl_PointSize = (1.0 - life) * 95.0 / -seen.z + 1.0;
-        }`,
-      fragmentShader: /* glsl */ `varying float life; void main() { vec2 d = abs(gl_PointCoord - 0.5); if (d.x + d.y > 0.5) discard; gl_FragColor = vec4(1.0, 0.72 - life * 0.4, 0.28, 1.0 - life); }`,
-    }),
-  );
-  sparks.frustumCulled = false;
-
-  const glow = new THREE.PointLight(0xff7a30, 60, 17, 1.5), low = new THREE.PointLight(0xff9440, 22, 9, 1.5);
-  glow.position.set(1.0, 4.6, 0);
-  low.position.set(1.3, 1.5, 0.1);
-  root.add(smoke, flames, sparks, glow, low);
+  const glow = new THREE.PointLight(0xff7a30, 6, 6, 1.4), low = new THREE.PointLight(0xff9440, 2, 2.6, 1.4);
+  glow.position.set(0, 0.45, 0.75);
+  low.position.copy(pit).setY(0.32);
+  root.add(smoke, flames, glow, low);
   root.position.copy(at);
   return {
     root,
     tick(time) {
-      (flames.material as THREE.ShaderMaterial).uniforms.time.value = (sparks.material as THREE.ShaderMaterial).uniforms.time.value = time;
-      const flicker = 0.86 + 0.09 * Math.sin(Math.floor(time * 11) * 2.3) + 0.05 * Math.sin(time * 5);
-      glow.intensity = 60 * flicker;
-      low.intensity = 22 * flicker;
+      (flames.material as THREE.ShaderMaterial).uniforms.time.value = time;
+      const flicker = 0.84 + 0.1 * Math.sin(Math.floor(time * 11) * 2.3) + 0.06 * Math.sin(time * 5);
+      glow.intensity = 6 * flicker;
+      low.intensity = 2 * (0.8 + 0.2 * Math.sin(time * 1.7));
       phase.forEach((p, i) => {
-        const life = (p.start + time * 0.045) % 1, rise = life ** 0.8;
-        o.position.set(p.x + rise * 4.6 + Math.sin(life * 7 + p.turn) * 0.35, 4.9 + rise * 13, p.z - rise * 1.5);
-        o.rotation.set(p.turn, time * 0.15 + p.turn, 0);
-        o.scale.setScalar(p.size * (0.35 + rise * 2.1) * Math.min(1, life * 9) * Math.min(1, (1 - life) * 4));
+        const life = (p.start + time * 0.03) % 1, far = life ** 1.25 * 9.5, side = p.wide * far * 0.28 + Math.sin(life * 6 + p.turn) * 0.2;
+        o.position.set(p.from.x + Math.sin(toward) * far + Math.cos(toward) * side, p.from.y + life ** 0.8 * 4.2, p.from.z - Math.cos(toward) * far + Math.sin(toward) * side);
+        o.rotation.set(p.turn, time * 0.12 + p.turn, 0);
+        o.scale.setScalar(p.size * (0.3 + life * 3.1) * Math.min(1, life * 10) * Math.min(1, (1 - life) * 3.2));
         o.updateMatrix();
         smoke.setMatrixAt(i, o.matrix);
-        smoke.setColorAt(i, life < 0.16 ? color.copy(hot).lerp(warm, life / 0.16) : color.copy(warm).lerp(cold, Math.min(1, (life - 0.16) / 0.3)));
+        smoke.setColorAt(i, life < 0.1 ? color.copy(hot).lerp(warm, life / 0.1) : color.copy(warm).lerp(cold, Math.min(1, (life - 0.1) / 0.45)));
       });
       smoke.instanceMatrix.needsUpdate = true;
       if (smoke.instanceColor) smoke.instanceColor.needsUpdate = true;

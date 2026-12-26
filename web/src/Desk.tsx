@@ -3,16 +3,14 @@ import type { Drone, Said } from "./live";
 
 /** Things one could say next, chosen by what Halo has just asked. Nobody should have to guess. */
 const REPLIES: [RegExp, string[]][] = [
-  [/How many people are with you/, ["three", "four of us"]], [/How many are still inside/, ["one", "two"]], [/alone\?$/, ["no", "yes, they can walk"]],
-  [/^Which room|Which room are you/, ["the back bedroom", "upstairs"]], [/Is that right\?/, ["yes", "no"]],
-  [/Is everyone in your home out|Press one if|everyone is out, two/, ["yes, everybody is out", "my mother is still upstairs", "I can't get out"]],
-  [/berapa orang bersama/, ["tiga", "empat"]], [/Berapa orang yang masih/, ["satu", "dua"]], [/keluar sendiri\?$/, ["tidak", "bisa"]],
-  [/lantai mana|ruangan mana/, ["kamar belakang", "lantai atas"]], [/Betul\?$/, ["ya", "tidak"]],
-  [/Apa semua orang|Tekan satu kalau/, ["sudah keluar semua", "ibu saya masih di dalam", "saya terjebak"]],
+  [/see smoke from your home|Press one if you see/, ["yes, behind the old tree", "yes", "no, but I smell it"]], [/Which way|keys like a compass/, ["behind the old tree", "to the south east"]],
+  [/close to your house/, ["no", "yes"]], [/smell smoke/, ["yes", "no"]], [/send everyone home/, ["no, keep looking", "yes"]],
+  [/melihat asap dari rumah|Tekan satu kalau Anda melihat/, ["ya, di belakang pohon tua", "ya", "tidak, tapi tercium bau"]], [/Ke arah mana|seperti kompas/, ["di belakang pohon tua", "ke tenggara"]],
+  [/dekat (?:dengan )?rumah Anda/, ["tidak", "ya"]], [/bau asap/, ["ya", "tidak"]], [/suruh pulang/, ["tidak, cari terus", "ya"]],
 ];
 const ASK = {
-  en: ["who is still inside?", "next", "house nine is clear", "check the alley ahead, two meters"],
-  id: ["siapa yang masih di dalam?", "berikutnya", "rumah sembilan sudah keluar", "cek gang di depan, dua meter"],
+  en: ["where is the fire?", "who is coming?", "go forward two meters and look", "tell the crew to bring masks"],
+  id: ["di mana apinya?", "siapa yang datang?", "maju dua meter lalu lihat", "bilang ke regu, bawa masker"],
 };
 
 type Props = { drone: Drone; said: Said[]; onSay: (text: string) => void; onKey: (digit: string) => void };
@@ -22,7 +20,7 @@ export function Desk({ drone, said, onSay, onKey }: Props) {
   const [text, setText] = useState(""), [lang, setLang] = useState<"en" | "id">("en"), [aloud, setAloud] = useState(true);
   const canSpeak = "speechSynthesis" in window, spoken = useRef(0), box = useRef<HTMLDivElement>(null);
   const last = said.findLast((s) => s.who === "halo");
-  const replies = REPLIES.find(([question]) => question.test(last?.text ?? ""))?.[1] ?? (drone.role === "firefighter" ? ASK[lang] : []);
+  const replies = REPLIES.find(([question]) => question.test(last?.text ?? ""))?.[1] ?? (drone.role === "leader" ? ASK[lang] : []);
 
   // The answers can wrap onto a second row. The subtitles stand on top of them, so the question is never covered.
   useLayoutEffect(() => {

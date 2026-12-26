@@ -99,8 +99,9 @@ class Entry:
 
 
 class Incident:
-    def __init__(self, village: Village, ringer, node: int | None = None, confirmed: bool = False, now=time.monotonic, speed: float = 1.0, pace: float = 1.0):
+    def __init__(self, village: Village, ringer, node: int | None = None, confirmed: bool = False, now=time.monotonic, speed: float = 1.0, pace: float = 1.0, minute: float = 60):
         self.village, self.ringer, self.now, self.speed, self.pace = village, ringer, now, speed, pace
+        self.minute = minute  # seconds in a minute; training runs a faster clock for the crew
         self.homes = {h.n: Entry(h) for h in village.homes}
         self.crew = {c.name: Entry(c) for c in village.crew}
         self.node = node
@@ -245,7 +246,7 @@ class Incident:
         return sorted((e for e in self.crew.values() if e.status == Status.COMING), key=self.minutes_left)
 
     def minutes_left(self, e: Entry) -> int:
-        return max(0, math.ceil((e.minutes if e.minutes is not None else 99) - (self.now() - e.since) * self.speed / 60))
+        return max(0, math.ceil((e.minutes if e.minutes is not None else 99) - (self.now() - e.since) / self.minute))
 
     @property
     def enough(self) -> bool:

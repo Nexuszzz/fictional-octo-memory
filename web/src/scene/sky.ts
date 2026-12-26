@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-/** Direction of the moon: high, ahead and to the right of the alley. */
+/** Direction of the moon: high, ahead and to the right of the field. */
 export const MOON = new THREE.Vector3(0.42, 0.5, -1).normalize();
 
 /** Night over the city as a background painter would do it: warm at the roofs, violet clouds lit from below, a flat moon. */

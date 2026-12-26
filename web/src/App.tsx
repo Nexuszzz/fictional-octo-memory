@@ -1,12 +1,12 @@
 import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { Desk } from "./Desk";
-import { Chips, Flight, Homes, Subtitles } from "./Hud";
+import { Board, Chips, Flight, Subtitles } from "./Hud";
 import { Live } from "./live";
 import { callFromBrowser, type BrowserCall } from "./phone";
 import type { View } from "./scene/Twin";
 
 const Twin = lazy(() => import("./scene/Twin"));
-const VIEWS: [View, string][] = [["orbit", "Alley"], ["chase", "Drone"], ["eye", "Drone's eye"]];
+const VIEWS: [View, string][] = [["orbit", "Field"], ["chase", "Drone"], ["eye", "Drone's eye"]];
 
 const PROBLEM: Record<string, string> = {
   unknown: "No call has this code. Codes end when the call ends.",
@@ -24,7 +24,7 @@ export default function App() {
   const [calling, setCalling] = useState(false);
   const [typing, setTyping] = useState(false);
   const [problem, setProblem] = useState("");
-  const pip = useRef<HTMLDivElement>(null), tag = useRef<HTMLDivElement>(null), chips = useRef<HTMLDivElement>(null);
+  const pip = useRef<HTMLDivElement>(null), tag = useRef<HTMLDivElement>(null), chips = useRef<HTMLDivElement>(null), area = useRef<HTMLDivElement>(null);
   const calm = useCalm();
   const watching = status === "live" || (status === "ended" && drone !== null);
 
@@ -49,14 +49,14 @@ export default function App() {
   return (
     <div className={`app ${watching ? "watching" : ""} ${watching && typing ? "typing" : ""}`}>
       <div className="stage" aria-hidden="true">
-        <Fallback><Suspense fallback={null}><Twin live={live} view={watching ? view : "orbit"} watching={watching} calm={calm} pip={pip} tag={tag} chips={chips} /></Suspense></Fallback>
+        <Fallback><Suspense fallback={null}><Twin live={live} view={watching ? view : "orbit"} watching={watching} calm={calm} pip={pip} tag={tag} chips={chips} area={area} /></Suspense></Fallback>
       </div>
 
       <header>
         <h1><img src="/icon.svg" alt="" width="34" height="34" />Halo</h1>
         <p className="mode">TRAINING</p>
-        {watching && drone && <p className="role">{drone.role === "resident" ? <><span>You live in </span>house {drone.you}</> : <><span>You are the </span>firefighter</>}</p>}
-        {watching && drone?.role === "firefighter" && (
+        {watching && drone && <p className="role">{drone.role === "resident" ? <><span>You live in </span>house {drone.you}</> : <><span>You lead the </span>crew</>}</p>}
+        {watching && drone?.role === "leader" && (
           <div className="views" role="group" aria-label="Camera">
             {VIEWS.map(([id, name]) => <button key={id} aria-pressed={view === id} onClick={() => setView(id)}>{name}</button>)}
           </div>
@@ -71,8 +71,9 @@ export default function App() {
       {watching && drone && (
         <>
           <Chips drone={drone} box={chips} />
+          <div ref={area} className={`area ${drone.peat.fix.sure ? "sure" : ""}`} aria-hidden="true">{drone.peat.fix.hectares.toFixed(1)} ha</div>
           <div ref={tag} className="tag" aria-hidden="true"><b>{drone.height} cm</b>{drone.landing ? "Landing" : drone.doing}</div>
-          <Homes drone={drone} />
+          <Board drone={drone} />
           {drone.airborne && view !== "eye" && <div ref={pip} className="pip"><span>Drone camera</span></div>}
           <Subtitles said={said} thinking={drone.thinking} />
           {typing && status === "live" && <Desk drone={drone} said={said} onSay={(t) => live.say(t)} onKey={(d) => live.key(d)} />}
@@ -100,10 +101,10 @@ function Door({ number, busy, problem, onCode, onType, onCall, calling }: { numb
   const send = (e: FormEvent) => { e.preventDefault(); if (code.length === 4) onCode(code); };
   return (
     <main className="door">
-      <h2>Who's still inside?</h2>
-      <p className="lead">When a fire starts, Halo phones every home at once, asks who is out, and tells the firefighters who is not.</p>
+      <h2>Where is the fire?</h2>
+      <p className="lead">Peat burns under the ground, and nobody knows where. Halo phones the village: every answer draws a line, and where the lines cross, it burns.</p>
       {number && <a className="number" href={`tel:${number}`}>{pretty(number)}</a>}
-      <p>{number ? "Call and" : "Pick up and"} play a neighbour. Then ask what a firefighter would ask: <q>who is still inside?</q></p>
+      <p>{number ? "Call and" : "Pick up and"} say where you see smoke. Then lead the crew and ask: <q>where is the fire?</q></p>
       <div className="ways">
         {onCall && <button className="go" onClick={onCall} disabled={calling}>{calling ? "Calling\u2026" : "Call from this browser"}</button>}
         <button className={onCall ? "plain" : "go"} onClick={onType} disabled={busy}>Try it without a phone</button>
@@ -131,5 +132,5 @@ function useCalm() {
 class Fallback extends Component<{ children: ReactNode }, { broken: boolean }> {
   state = { broken: false };
   static getDerivedStateFromError() { return { broken: true }; }
-  render() { return this.state.broken ? <p className="flat">This browser cannot draw the 3D alley. The list of homes still works.</p> : this.props.children; }
+  render() { return this.state.broken ? <p className="flat">This browser cannot draw the 3D field. The list still works.</p> : this.props.children; }
 }

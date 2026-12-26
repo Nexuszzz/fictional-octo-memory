@@ -4,35 +4,37 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { Live, Pose } from "../live";
 import { buildDrone } from "./drone";
-import { buildAlley, HOMES, RADIUS, VIEWS } from "./alley";
-import { buildPeople } from "./people";
+import { buildCrew } from "./crew";
+import { buildField, HOMES, RADIUS, VIEWS } from "./field";
+import { buildSights } from "./sights";
 
 export type View = "orbit" | "chase" | "eye";
-/** The drone and the measuring lines are on their own layer: the drone's camera sees the alley, not itself. */
+/** What Halo knows, and the drone itself, are on their own layer: the drone's camera sees only the field. */
 const TWIN = 1;
 const CYAN = 0x55d9ed, AMBER = 0xffc56f;
 
-/** High above the square, looking down the alley. */
-const START: [number, number, number] = [2.2, 9.6, 11.6], LOOK = new THREE.Vector3(-0.3, 1.9, -9);
+/** High in the south, looking north over the field, so that up on the screen is north. A phone needs to stand further back. */
+const START: [number, number, number] = [0.6, 15.6, 18.9], LOOK = new THREE.Vector3(0, 0, -6.2), BACK = new THREE.Vector3(0, 50, 17);
 
-type Props = { live: Live; view: View; watching: boolean; calm: boolean; pip: React.RefObject<HTMLDivElement | null>; tag: React.RefObject<HTMLDivElement | null>; chips: React.RefObject<HTMLDivElement | null> };
+type Props = { live: Live; view: View; watching: boolean; calm: boolean; pip: React.RefObject<HTMLDivElement | null>; tag: React.RefObject<HTMLDivElement | null>; chips: React.RefObject<HTMLDivElement | null>; area: React.RefObject<HTMLDivElement | null> };
 
 export default function Twin(props: Props) {
   return (
-    <Canvas flat shadows dpr={[1, 1.75]} camera={{ fov: 46, near: 0.05, far: 420, position: START }} gl={{ antialias: true, powerPreference: "high-performance" }}
+    <Canvas flat shadows dpr={[1, 1.75]} camera={{ fov: 46, near: 0.05, far: 420, position: window.innerWidth > 760 ? START : BACK }} gl={{ antialias: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => { gl.shadowMap.type = THREE.PCFShadowMap; }}>
       <World {...props} />
     </Canvas>
   );
 }
 
-const wide_ = (gl: THREE.WebGLRenderer) => gl.domElement.clientWidth > 760;
+const roomy = (gl: THREE.WebGLRenderer) => gl.domElement.clientWidth > 760;
 const toLayer = <T extends THREE.Object3D>(o: T): T => { o.traverse((c) => c.layers.set(TWIN)); return o; };
 
-function World({ live, view, watching, calm, pip, tag, chips }: Props) {
+function World({ live, view, watching, calm, pip, tag, chips, area }: Props) {
   const { camera, gl, scene, setDpr } = useThree();
-  const alley = useMemo(buildAlley, []);
-  const people = useMemo(() => { const p = buildPeople(); toLayer(p.root); return p; }, []);
+  const field = useMemo(buildField, []);
+  const crew = useMemo(() => { const c = buildCrew(7); toLayer(c.root); return c; }, []);
+  const sights = useMemo(() => { const x = buildSights(); toLayer(x.root); return x; }, []);
   const drone = useMemo(() => { const d = buildDrone(); toLayer(d.root); return d; }, []);
   const lines = useMemo(() => toLayer(measuringLines()), []);
   const edge = useMemo(() => toLayer(boundary()), []);
@@ -44,7 +46,7 @@ function World({ live, view, watching, calm, pip, tag, chips }: Props) {
   useEffect(() => {
     camera.layers.enable(TWIN);
     const c = new OrbitControls(camera, gl.domElement);
-    Object.assign(c, { enableDamping: true, dampingFactor: 0.06, minDistance: 3, maxDistance: 26, maxPolarAngle: 1.45, minPolarAngle: 0.3, enablePan: false });
+    Object.assign(c, { enableDamping: true, dampingFactor: 0.06, minDistance: 3, maxDistance: 62, maxPolarAngle: 1.4, minPolarAngle: 0.05, enablePan: false });
     c.target.copy(LOOK);
     controls.current = c;
     return () => c.dispose();
@@ -69,8 +71,10 @@ function World({ live, view, watching, calm, pip, tag, chips }: Props) {
     const speed = at.clone().sub(before).divideScalar(Math.max(dt, 0.001)).applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw);
     m.tilt.lerp(new THREE.Vector2(THREE.MathUtils.clamp(speed.z * 0.42, -0.34, 0.34), THREE.MathUtils.clamp(-speed.x * 0.42, -0.34, 0.34)), Math.min(1, dt * 5));
     drone.root.rotation.set(m.tilt.x, yaw, m.tilt.y, "YXZ");
-    alley.tick(m.time, { x: at.x, z: at.z, low: Math.max(0, Math.min(1, m.power * (1.5 - pose.height / 170))) });
-    people.update(watching ? live.view.drone?.homes ?? null : null, dt, m.time, calm);
+    field.tick(m.time, { x: at.x, z: at.z, low: Math.max(0, Math.min(1, m.power * (1.5 - pose.height / 170))) });
+    const peat = watching ? live.view.drone?.peat ?? null : null;
+    crew.update(peat, dt, m.time, calm);
+    sights.update(peat, dt, m.time, calm, up);
 
     // flight path: one dash every twelve centimeters
     if (m.track !== live.track) { m.track = live.track; m.last = null; path.count = 0; }
@@ -92,19 +96,20 @@ function World({ live, view, watching, calm, pip, tag, chips }: Props) {
     eye.rotation.set(-0.06, yaw, 0, "YXZ");
     const c = controls.current, cam = camera as THREE.PerspectiveCamera;
     if (c) c.enabled = view === "orbit";
-    const fov = view === "eye" ? 62 : wide_(gl) ? 44 : 60;
+    const fov = view === "eye" ? 62 : roomy(gl) ? 44 : 56;
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 6); cam.updateProjectionMatrix(); }
     if (view === "eye") {
       cam.position.copy(eye.position); cam.quaternion.copy(eye.quaternion);
     } else if (view === "chase") {
-      const behind = new THREE.Vector3(0, wide_(gl) ? 0.5 : 0.7, wide_(gl) ? 1.9 : 2.7).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(at);
+      const behind = new THREE.Vector3(0, roomy(gl) ? 0.5 : 0.7, roomy(gl) ? 1.9 : 2.7).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(at);
       cam.position.lerp(behind, calm ? 1 : Math.min(1, dt * 3.2));
       const ahead = new THREE.Vector3(0, 0.08, -1.2).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(at);
       cam.lookAt(ahead);
       c?.target.copy(at);
     } else if (c) {
-      // once the drone is up, come closer; before that, show the whole alley
-      const goal = up ? at.clone().multiplyScalar(0.8).setY(0.6) : LOOK.clone(), near = up ? 7.5 : LOOK.distanceTo(new THREE.Vector3(...START));
+      // once the drone is up, come closer; before that, show the whole field
+      const home = roomy(gl) ? new THREE.Vector3(...START) : BACK;
+      const goal = up ? at.clone().multiplyScalar(0.8).add(new THREE.Vector3(0, 0.4, -1.2)) : LOOK.clone(), near = up ? (roomy(gl) ? 9.5 : 17) : LOOK.distanceTo(home);
       const move = goal.sub(c.target).multiplyScalar(Math.min(1, dt * 1.6));
       c.target.add(move); cam.position.add(move);
       if (up !== m.up || m.back) { // changing over; afterwards the viewer may zoom freely
@@ -114,21 +119,21 @@ function World({ live, view, watching, calm, pip, tag, chips }: Props) {
         if (Math.abs(length - near) < 0.15) m.back = false;
       }
       if (cam.position.y < 1.2) cam.position.y = 1.2;
-      if (cam.position.distanceTo(c.target) < c.minDistance) cam.position.copy(c.target).add(new THREE.Vector3(...START).sub(LOOK).setLength(near));
+      if (cam.position.distanceTo(c.target) < c.minDistance) cam.position.copy(c.target).add(home.clone().sub(LOOK).setLength(near));
       c.update();
     }
 
     // before a call the panel covers a part of the screen: keep the drone beside it (or above it on a phone)
-    const w = gl.domElement.clientWidth, h_ = gl.domElement.clientHeight;
+    const w = gl.domElement.clientWidth, tall = gl.domElement.clientHeight;
     const wide = w > 760;
-    m.aside += ((watching ? (view === "chase" ? 0.3 : 0.45) : 1) - m.aside) * Math.min(1, dt * 3);
-    if (m.aside > 0.002 && view !== "eye") cam.setViewOffset(w, h_, wide ? -w * 0.16 * m.aside : 0, wide ? 0 : h_ * 0.27 * m.aside, w, h_);
+    m.aside += ((watching ? (view === "chase" ? 0.3 : wide ? 0.62 : 0.42) : 1) - m.aside) * Math.min(1, dt * 3);
+    if (m.aside > 0.002 && view !== "eye") cam.setViewOffset(w, tall, wide ? -w * 0.17 * m.aside : 0, wide ? (watching ? tall * 0.05 : 0) : tall * 0.3 * m.aside, w, tall);
     else if (cam.view) cam.clearViewOffset();
 
     gl.setScissorTest(false);
     cam.layers.set(0);
     if (view !== "eye") cam.layers.enable(TWIN);
-    gl.setViewport(0, 0, w, h_);
+    gl.setViewport(0, 0, w, tall);
     gl.render(scene, cam);
 
     const box = pip.current?.getBoundingClientRect();
@@ -144,29 +149,30 @@ function World({ live, view, watching, calm, pip, tag, chips }: Props) {
       gl.setScissorTest(false);
     }
 
-    // a number above every home, in the colour of what is known about it
-    if (chips.current) for (const [i, h] of HOMES.entries()) {
-      const chip = chips.current.children[i] as HTMLElement | undefined;
-      if (!chip) continue;
-      const p = new THREE.Vector3(h.x - h.side * 0.6, h.n % 3 === 1 ? 4.6 : 6.5, h.z).project(cam), seen = watching && view !== "eye" && p.z < 1 && Math.abs(p.x) < 1.02 && Math.abs(p.y) < 1.02;
-      chip.style.visibility = seen ? "visible" : "hidden";
-      chip.style.zIndex = String(Math.round((1 - p.z) * 10000) + (/help|inside/.test(chip.className) ? 20000 : /no_answer/.test(chip.className) ? 10000 : 0)); // danger is never covered
-      chip.style.transform = `translate(${((p.x + 1) / 2) * w}px, ${((1 - p.y) / 2) * h_}px) translate(-50%, -50%)`;
-    }
+    // a number above every home with an arrow toward the smoke, and the size of the search area beside it
+    const pin = (el: HTMLElement | null | undefined, x: number, y: number, z: number, more = "translate(-50%, -50%)") => {
+      if (!el) return;
+      const p = new THREE.Vector3(x, y, z).project(cam), seen = watching && view !== "eye" && p.z < 1 && Math.abs(p.x) < 1.06 && p.y > -1 && p.y < (wide ? 0.8 : 0.78);
+      el.style.visibility = seen ? "visible" : "hidden";
+      el.style.transform = `translate(${THREE.MathUtils.clamp(((p.x + 1) / 2) * w, 26, w - 26)}px, ${((1 - p.y) / 2) * tall}px) ${more}`;
+    };
+    HOMES.forEach((h, i) => pin(chips.current?.children[i] as HTMLElement | undefined, h.x, 3.5, h.z));
+    pin(area.current, sights.area.x, 0.42, sights.area.z, "translate(-50%, 34px)");
 
     // the note that travels with the drone
     if (tag.current) {
       const half = tag.current.offsetWidth / 2 + 8;
       const p = at.clone().add(new THREE.Vector3(0, 0.3, 0)).project(cam), seen = watching && up && view !== "eye" && p.z < 1 && Math.abs(p.x) < 0.95 && Math.abs(p.y) < 0.95;
       tag.current.style.opacity = seen ? "1" : "0";
-      tag.current.style.transform = `translate(${THREE.MathUtils.clamp(((p.x + 1) / 2) * w, half, w - half)}px, ${((1 - p.y) / 2) * h_}px) translate(-50%, -100%)`;
+      tag.current.style.transform = `translate(${THREE.MathUtils.clamp(((p.x + 1) / 2) * w, half, w - half)}px, ${((1 - p.y) / 2) * tall}px) translate(-50%, -100%)`;
     }
   }, 1);
 
   return (
     <>
-      <primitive object={alley.root} />
-      <primitive object={people.root} />
+      <primitive object={field.root} />
+      <primitive object={crew.root} />
+      <primitive object={sights.root} />
       <primitive object={drone.root} />
       <primitive object={lines} />
       <primitive object={edge} />

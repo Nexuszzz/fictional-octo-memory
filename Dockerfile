@@ -3,7 +3,7 @@ FROM node:22-slim AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY bridge/alley.json /src/bridge/alley.json
+COPY bridge/land.json /src/bridge/land.json
 COPY web/ ./
 RUN npm run build
 
