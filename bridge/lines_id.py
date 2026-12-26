@@ -34,6 +34,8 @@ TEXT = {
     "r_silence": "Halo, masih di sana? Tekan satu kalau semua sudah keluar, dua kalau masih ada orang di dalam.",
     "role_change": "Sekarang Anda petugasnya. Tanya saya: siapa yang masih di dalam?",
     "b_ready": "Halo, untuk petugas. Kebakaran di rumah {fire}. Tanya saya: siapa yang masih di dalam?",
+    "code_again": "Untuk menonton langsung, buka situsnya dan ketik {code}.",
+    "b_hint": "Tanya saya: siapa yang masih di dalam? Atau kirim drone: cek gang di depan, dua meter.",
     "b_open": "{homes} belum aman.",
     "b_next": "Bilang berikutnya untuk rumah berikutnya.",
     "b_last": "Itu yang terakhir.",

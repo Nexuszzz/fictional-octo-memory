@@ -36,6 +36,18 @@ A drill with a real neighbourhood and its fire service, and more languages: Java
 
 Twilio ConversationRelay, Twilio Voice, Python, FastAPI, React, three.js, Gemini or OpenAI, ESP32, Android
 
+**How to test it (for the judges)**
+
+Open the website. No account is needed, and no real home is called.
+
+1. Call the number you see there, press "Call from this browser", or press "Try it without a phone" if you cannot use a microphone.
+2. By phone, type the 4-digit code you hear into the website to watch your alley live.
+3. You live in house four. Say "yes, everybody is out", then "three". Halo notices that one person is missing.
+4. You are now the firefighter. Ask "who is still inside?", then "next".
+5. Say "check the alley ahead, two meters". The drone in this training is simulated.
+
+Everything can also be done in Indonesian: press 8.
+
 ---
 
-Before submitting: replace "Gemini or OpenAI" with the one you really used, add the phone number and the website, and explain that the drone app existed before (see README, "What existed before the hackathon").
+Before submitting: replace "Gemini or OpenAI" with the one you really used, add the phone number and the website, run `python -m bridge.check` until it says READY, keep the server and the Twilio balance alive until judging ends (16 February 2027, check the official rules), and explain that the drone app existed before (see README, "What existed before the hackathon").

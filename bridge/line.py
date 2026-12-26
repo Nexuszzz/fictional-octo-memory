@@ -20,6 +20,8 @@ class Line:
         self.events: list[dict] = []
         self.ended = asyncio.Event()
         self._send = None
+        self._talking_until = now()  # an estimate: nobody should be asked "are you there?" while Halo still talks
+        self._held = False
         self._dropped_at: float | None = now()
         self._speech: asyncio.Task | None = None
         self._ending: asyncio.Task | None = None
@@ -61,10 +63,16 @@ class Line:
     async def speak(self, text: str, lang: str = "", hold: bool = False) -> None:
         """``hold`` keeps the next sentence from cutting this one off."""
         self.log("halo", text)
+        self._talking_until = max(self.now(), self._talking_until if self._held else 0) + len(text.split()) * self.cfg.word_seconds
+        self._held = hold
         message = {"type": "text", "token": text, "last": True, "preemptible": not hold}
         if lang and lang != self.lang:
             message["lang"] = LANGUAGES[lang][1].CODE
         await self._emit(message)
+
+    def quiet(self) -> float:
+        """Seconds since the last word of either side."""
+        return self.now() - max(self.last_input, self._talking_until)
 
     def _hush(self) -> None:
         """Cancel the model and what it is saying."""
@@ -108,6 +116,7 @@ class Line:
         elif kind == "dtmf":
             await self.key(str(m.get("digit", "")))
         elif kind == "interrupt":
+            self._talking_until = self.now()
             self._hush()  # background noise can cause this, so it changes nothing else
 
     async def hang_up(self, goodbye: str) -> None:

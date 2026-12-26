@@ -1,0 +1,23 @@
+# Halo on your own server, with automatic HTTPS. Point the domain to the server first, then:
+#   HALO_DOMAIN=halo.example.com docker compose up -d --build
+services:
+  halo:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PUBLIC_URL: https://${HALO_DOMAIN:?set HALO_DOMAIN to your domain}
+    volumes:
+      - halo_data:/data
+    stop_grace_period: 15s
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${HALO_DOMAIN} --to halo:8000
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy_data:/data
+    depends_on: [halo]
+volumes:
+  halo_data:
+  caddy_data:

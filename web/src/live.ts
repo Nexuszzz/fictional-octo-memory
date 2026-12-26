@@ -52,13 +52,22 @@ export class Live {
   read = () => this.view;
   private set(change: Partial<LiveView>) { this.view = { ...this.view, ...change }; this.listeners.forEach((l) => l()); }
 
-  join(ask: { code: string } | { seat: string }) {
+  /** Watch a phone call, by its code or by the seat of a call from this browser. */
+  join(ask: { code: string } | { seat: string }) { this.open("/watch", JSON.stringify(ask)); }
+  /** Train without a phone: the same server, typed instead of spoken. */
+  type() { this.open("/type"); }
+  say(text: string) { this.send({ type: "say", text }); }
+  key(digit: string) { this.send({ type: "key", digit }); }
+  land() { this.send({ type: "land" }); }
+  private send(message: object) { if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message)); }
+
+  private open(path: string, hello = "") {
     this.socket?.close();
     this.track = new Track();
     this.set({ status: "joining", drone: null, said: [] });
-    const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/watch`);
+    const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${path}`);
     this.socket = socket;
-    socket.onopen = () => socket.send(JSON.stringify(ask));
+    socket.onopen = () => { if (hello) socket.send(hello); };
     socket.onmessage = (e) => { if (this.socket === socket) this.hear(JSON.parse(e.data), performance.now()); };
     socket.onclose = () => { if (this.socket === socket && (this.view.status === "joining" || this.view.status === "live")) this.set({ status: "lost" }); };
   }
@@ -71,6 +80,5 @@ export class Live {
     else this.set({ status: m.type });
   }
 
-  land() { this.socket?.readyState === WebSocket.OPEN && this.socket.send('{"type":"land"}'); }
   leave() { const s = this.socket; this.socket = null; s?.close(); this.track = new Track(); this.set({ status: "idle", drone: null, said: [] }); }
 }

@@ -34,6 +34,8 @@ TEXT = {
     "r_silence": "Are you there? Press one if everyone is out, two if someone is inside.",
     "role_change": "Now you are the firefighter. Ask me: who is still inside?",
     "b_ready": "Halo, for firefighters. Fire at house {fire}. Ask me: who is still inside?",
+    "code_again": "To watch this live, open the website and type {code}.",
+    "b_hint": "Ask me: who is still inside? Or send the drone: check the alley ahead, two meters.",
     "b_open": "{homes} still open.",
     "b_next": "Say next for the next one.",
     "b_last": "That was the last one.",

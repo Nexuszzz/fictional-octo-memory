@@ -40,6 +40,10 @@ class Config:
     ring_seconds: int = 20
     goodbye_pause: float = 6  # lets the last sentence finish before hanging up
     patience: float = 1.0
+    word_seconds: float = 0.36  # how long one spoken word takes, roughly
+    nudge: float = 10  # a training caller who says nothing for so long gets help
+    max_typed: int = 20  # training without a phone, on the website: no phone bill
+    web_ai_per_day: int = 400  # requests to the model from all of them together
     # AI
     llm_provider: str = ""
     llm_key: str = field(default="", repr=False)
@@ -105,6 +109,7 @@ def load(env=None) -> Config:
         api_key_sid=get("TWILIO_API_KEY_SID", "").strip(),
         api_key_secret=get("TWILIO_API_KEY_SECRET", "").strip(),
         twiml_app_sid=get("TWILIO_TWIML_APP_SID", "").strip(),
+        web_ai_per_day=int(get("WEB_AI_PER_DAY") or 400),
         voice_en=get("VOICE_EN", "").strip(),
         voice_id=get("VOICE_ID", "").strip(),
         drone_token=get("DRONE_TOKEN", "").strip(),

@@ -1,4 +1,5 @@
 """Who is still inside? The rules that decide about people, tested from the worst case."""
+import asyncio
 import itertools
 import json
 import re
@@ -272,6 +273,114 @@ async def test_the_whole_talk_in_indonesian():
         assert "Sekarang Anda petugasnya" in p.spoken
         await p.say("siapa yang masih di dalam?")
         assert "Rumah empat: satu orang di dalam, lantai atas, tidak bisa keluar sendiri." in p.spoken
+
+
+# ---- a judge must never get stuck -------------------------------------------------------------------------
+
+async def test_a_silent_judge_is_helped_and_the_demo_goes_on():
+    async with Phone(resident=True, nudge=0.15) as p:
+        await p.until(lambda: p.spoken.count("Are you there?") == 2)
+        await p.until(lambda: "Now you are the firefighter" in p.spoken)
+        await p.until(lambda: p.spoken.count("Or send the drone: check the alley ahead") == 2)
+        await p.say("who is still inside?")
+        assert "still open" in p.spoken and not p.call.incident.entries[4].status.closed
+
+
+async def test_nobody_is_asked_while_halo_is_still_talking():
+    async with Phone(resident=True, nudge=0.1, word_seconds=0.05) as p:
+        assert p.call.quiet() < -1  # four sentences are still being spoken
+        await p.say("yes")
+        assert -1 < p.call.quiet() < 0  # the answer cut them off; now only the next question is spoken
+        assert "Are you there?" not in p.spoken
+
+
+async def test_the_code_is_repeated_until_somebody_watches():
+    async with Phone(resident=True) as p:
+        await p.say("what is my code again?")
+        assert p.call.lines.digits(p.call.code) in p.spoken and "Is everyone in your home out?" in p.spoken
+        p.sent.clear()
+        await p.press("14")
+        assert "open the website and type " + p.call.lines.digits(p.call.code) in p.spoken
+    async with Phone(resident=True) as p:
+        p.call.watchers = 1
+        await p.press("14")
+        assert "open the website" not in p.spoken
+
+
+def live(ws, test, tries=200):
+    said = []
+    for _ in range(tries):
+        m = ws.receive_json()
+        said += m.get("events", [])
+        if test(m, " ".join(e["text"] for e in said)):
+            return m
+    raise AssertionError([e["text"] for e in said])
+
+
+def test_the_website_works_without_twilio():
+    with TestClient(create_app(replace(FAST, twilio_auth_token="", max_typed=1, daily_minutes=0))) as site:
+        with site.websocket_connect("/type") as ws:
+            live(ws, lambda m, said: "Is everyone in your home out?" in said and "code" not in said)
+            ws.send_json({"type": "say", "text": "yes, everybody is out"})
+            ws.send_json({"type": "key", "digit": "4"})
+            live(ws, lambda m, said: "Now you are the firefighter" in said)
+            ws.send_json({"type": "say", "text": "take off"})
+            live(ws, lambda m, said: m["drone"]["airborne"])
+            with site.websocket_connect("/type") as second:
+                assert second.receive_json() == {"type": "wait"}
+            ws.send_json({"type": "land"})
+            live(ws, lambda m, said: not m["drone"]["airborne"])
+            assert not site.app.state.hub.codes and site.app.state.hub.minutes_used() == 0
+        wait(lambda: not site.app.state.hub.calls)
+
+
+async def test_visitors_without_a_phone_cannot_run_up_the_ai_bill():
+    brain = FakeBrain()
+    hub = Hub(replace(FAST, web_ai_per_day=15), brain)
+    first, second = hub.open_typed(), hub.open_typed()
+    for call, allowed in ((first, 12), (second, 3)):  # 12 for each visitor, 15 for all of them
+        asked = 0
+        while call.brain:
+            await call.brain.listen("something odd", "English")
+            asked += 1
+        assert asked == allowed
+    phone, _ = hub.admit("CA1", "+15550001111")
+    assert hub.open("CA1", phone, False).brain is brain  # calls by phone have their own limits
+    hub._web_ai_day = "yesterday"
+    assert second.brain and not first.brain
+    assert not Hub(FAST).open_typed().brain
+
+
+async def test_without_an_allowance_the_picture_is_described_as_training():
+    brain = FakeBrain()
+    hub = Hub(replace(FAST, web_ai_per_day=0), brain)
+    call = hub.open_typed()
+
+    async def nobody(_message):
+        pass
+    await call.attach(nobody)
+    for digit in "145":
+        await call.receive({"type": "dtmf", "digit": digit})
+    for _ in range(100):
+        if "Training description." in " ".join(e["text"] for e in call.events):
+            break
+        await asyncio.sleep(0.02)
+    else:
+        raise AssertionError(call.events)
+    assert not brain.pictures
+    await call.finish()
+
+
+def test_a_typed_call_can_never_become_real(real):
+    real.post("/alarm", json={"home": 7, "confirmed": True}, headers=ALARM)
+    with real.websocket_connect("/type") as ws:
+        live(ws, lambda m, said: "Is everyone" in said)
+        ws.send_json({"type": "key", "digit": "1"})
+        ws.send_json({"type": "key", "digit": "4"})
+        for digit in "*4826#":
+            ws.send_json({"type": "key", "digit": digit})
+        live(ws, lambda m, said: "can only use training mode" in said)
+        assert all(not c.real and c.incident is not real.hub.live for c in real.hub.calls.values() if c.sid.startswith("web-"))
 
 
 # ---- a real fire -------------------------------------------------------------------------------------------

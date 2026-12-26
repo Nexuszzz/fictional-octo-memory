@@ -7,6 +7,7 @@
   WS   /relay         ConversationRelay: speech in, speech out
   WS   /drone         the SKOM DRONE app (Bearer token)
   WS   /watch         the website: one training call, by view code
+  WS   /type          the website: training without a phone, typed instead of spoken
 """
 from __future__ import annotations
 
@@ -60,6 +61,7 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
     hub = Hub(cfg, brain)
     wrong_codes, browser_calls = Limiter(12, 60), Limiter(6, 3600)
     wrong_codes_all = Limiter(120, 60)
+    typed_calls = Limiter(30, 3600)
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -306,14 +308,41 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
                 wrong_codes_all.add("all")
                 await ws.send_json({"type": "unknown"})
                 return await ws.close()
-            await asyncio.gather(_show(ws, call), _listen(ws, call))
+            call.watchers += 1
+            try:
+                await asyncio.gather(_show(ws, call), _listen(ws, call))
+            finally:
+                call.watchers -= 1
         except (WebSocketDisconnect, asyncio.TimeoutError, ValueError, AttributeError, RuntimeError):
             pass
+
+    @app.websocket("/type")
+    async def typed(ws: WebSocket):
+        """Works without Twilio, a microphone or a phone, so nobody is ever locked out of the training."""
+        if not same_site(ws):
+            return await ws.close(1008)
+        await ws.accept()
+        call = None if typed_calls.full(visitor(ws)) else hub.open_typed()
+        if not call:
+            await ws.send_json({"type": "wait"})
+            return await ws.close()
+        typed_calls.add(visitor(ws))
+
+        async def nobody(_message: dict):  # there is no phone line; the website shows and speaks the events
+            pass
+
+        try:
+            await call.attach(nobody)
+            await asyncio.gather(_show(ws, call), _listen(ws, call))
+        except (WebSocketDisconnect, ValueError, AttributeError, RuntimeError):
+            pass
+        finally:
+            await call.finish()
 
     async def _show(ws: WebSocket, call):
         """Ten times a second: where the drone is, and what was said and flown since the last message."""
         sent = 0
-        while call.code and not call.real:
+        while (call.code or call.typed) and not call.real and not call.ended.is_set():
             fresh = call.events[sent:]
             sent += len(fresh)
             await ws.send_json({"type": "live", "at": round(time.monotonic() * 1000), "drone": call.snapshot(), "events": fresh})
@@ -324,7 +353,13 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
     async def _listen(ws: WebSocket, call):
         while True:
             m = json.loads(await ws.receive_text())
-            if m.get("type") == "land" and call.code and not call.real:
+            if call.typed and m.get("type") == "say":
+                await call.receive({"type": "prompt", "voicePrompt": str(m.get("text", ""))[:200], "last": True})
+                await asyncio.sleep(0.1)  # nobody types faster; a script must not keep the server busy
+            elif call.typed and m.get("type") == "key":
+                await call.receive({"type": "dtmf", "digit": str(m.get("digit", ""))[:1]})
+                await asyncio.sleep(0.05)
+            elif m.get("type") == "land" and (call.code or call.typed) and not call.real:
                 call.log("viewer", "Land")
                 await call.land()
 

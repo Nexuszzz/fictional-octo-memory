@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { Desk } from "./Desk";
 import { Chips, Flight, Homes, Subtitles } from "./Hud";
 import { Live } from "./live";
 import { callFromBrowser, type BrowserCall } from "./phone";
@@ -9,8 +10,9 @@ const VIEWS: [View, string][] = [["orbit", "Alley"], ["chase", "Drone"], ["eye",
 
 const PROBLEM: Record<string, string> = {
   unknown: "No call has this code. Codes end when the call ends.",
-  wait: "Too many wrong codes. Wait a minute, then try again.",
+  wait: "Too many tries right now. Wait a minute, then try again.",
   lost: "The live view was cut off. Type the code again.",
+  cut: "The connection was cut off. Press the button to start again.",
 };
 
 export default function App() {
@@ -20,6 +22,7 @@ export default function App() {
   const [view, setView] = useState<View>("orbit");
   const [call, setCall] = useState<BrowserCall | null>(null);
   const [calling, setCalling] = useState(false);
+  const [typing, setTyping] = useState(false);
   const [problem, setProblem] = useState("");
   const pip = useRef<HTMLDivElement>(null), tag = useRef<HTMLDivElement>(null), chips = useRef<HTMLDivElement>(null);
   const calm = useCalm();
@@ -28,8 +31,10 @@ export default function App() {
   useEffect(() => { fetch("/api/info").then((r) => r.json()).then(setInfo).catch(() => {}); }, []);
   useEffect(() => { if (watching && !call) (document.activeElement as HTMLElement | null)?.blur(); }, [watching, call]);
 
+  const startTyping = () => { setProblem(""); setTyping(true); setView("orbit"); live.type(); };
   const startCall = async () => {
     setCalling(true);
+    setTyping(false);
     setProblem("");
     try {
       const c = await callFromBrowser((why) => { setCall(null); if (why) setProblem(why); });
@@ -42,7 +47,7 @@ export default function App() {
   };
 
   return (
-    <div className={`app ${watching ? "watching" : ""}`}>
+    <div className={`app ${watching ? "watching" : ""} ${watching && typing ? "typing" : ""}`}>
       <div className="stage" aria-hidden="true">
         <Fallback><Suspense fallback={null}><Twin live={live} view={watching ? view : "orbit"} watching={watching} calm={calm} pip={pip} tag={tag} chips={chips} /></Suspense></Fallback>
       </div>
@@ -59,7 +64,7 @@ export default function App() {
       </header>
 
       {!watching && (
-        <Door number={info.number} busy={status === "joining"} problem={problem || PROBLEM[status] || ""} onCode={(code) => { setProblem(""); live.join({ code }); }}
+        <Door number={info.number} busy={status === "joining"} problem={problem || PROBLEM[status === "lost" && typing ? "cut" : status] || ""} onCode={(code) => { setProblem(""); setTyping(false); live.join({ code }); }} onType={startTyping}
           onCall={info.browserCalls ? startCall : undefined} calling={calling || (call !== null && status === "joining")} />
       )}
 
@@ -70,14 +75,15 @@ export default function App() {
           <Homes drone={drone} />
           {drone.airborne && view !== "eye" && <div ref={pip} className="pip"><span>Drone camera</span></div>}
           <Subtitles said={said} thinking={drone.thinking} />
+          {typing && status === "live" && <Desk drone={drone} said={said} onSay={(t) => live.say(t)} onKey={(d) => live.key(d)} />}
           <div className="actions">
             {status === "ended" ? (
-              <button className="plain" onClick={() => live.leave()}>Call ended. Watch another</button>
+              <button className="plain" onClick={() => live.leave()}>Call ended. Start again</button>
             ) : (
               <>
                 {drone.airborne && <Flight drone={drone} />}
-                {call && drone.airborne && <button className="plain" onClick={() => call.key("0")}>Stop</button>}
-                {drone.airborne && <button className="land" disabled={drone.landing} onClick={() => live.land()}>{drone.landing ? "Landing" : "Land the drone"}</button>}
+                {(call || typing) && drone.airborne && <button className="plain" onClick={() => (call ?? live).key("0")}>Stop</button>}
+                {drone.airborne && <button className="land" disabled={drone.landing} onClick={() => live.land()}>{drone.landing ? "Landing" : "Land"}</button>}
                 {call && <button className="plain" onClick={call.hangUp}>Hang up</button>}
               </>
             )}
@@ -89,16 +95,19 @@ export default function App() {
   );
 }
 
-function Door({ number, busy, problem, onCode, onCall, calling }: { number: string; busy: boolean; problem: string; onCode: (code: string) => void; onCall?: () => void; calling: boolean }) {
+function Door({ number, busy, problem, onCode, onType, onCall, calling }: { number: string; busy: boolean; problem: string; onCode: (code: string) => void; onType: () => void; onCall?: () => void; calling: boolean }) {
   const [code, setCode] = useState("");
   const send = (e: FormEvent) => { e.preventDefault(); if (code.length === 4) onCode(code); };
   return (
     <main className="door">
       <h2>Who's still inside?</h2>
       <p className="lead">When a fire starts, Halo phones every home at once, asks who is out, and tells the firefighters who is not.</p>
-      {number ? <a className="number" href={`tel:${number}`}>{pretty(number)}</a> : <p className="number missing">Phone number not set up yet</p>}
-      <p>Call and play a neighbour. Then ask what a firefighter would ask: <q>who is still inside?</q></p>
-      {onCall && <button className="plain wide" onClick={onCall} disabled={calling}>{calling ? "Calling…" : "Call from this browser"}</button>}
+      {number && <a className="number" href={`tel:${number}`}>{pretty(number)}</a>}
+      <p>{number ? "Call and" : "Pick up and"} play a neighbour. Then ask what a firefighter would ask: <q>who is still inside?</q></p>
+      <div className="ways">
+        {onCall && <button className="go" onClick={onCall} disabled={calling}>{calling ? "Calling\u2026" : "Call from this browser"}</button>}
+        <button className={onCall ? "plain" : "go"} onClick={onType} disabled={busy}>Try it without a phone</button>
+      </div>
       <form onSubmit={send}>
         <label htmlFor="code">On the phone already? Type your view code</label>
         <div>

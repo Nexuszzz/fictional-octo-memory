@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     fs: { allow: [".."] }, // bridge/alley.json is shared with the server
-    proxy: { "/api": bridge, "/watch": { target: bridge, ws: true } },
+    proxy: { "/api": bridge, "/watch": { target: bridge, ws: true }, "/type": { target: bridge, ws: true } },
   },
   build: { chunkSizeWarningLimit: 1200 },
 });

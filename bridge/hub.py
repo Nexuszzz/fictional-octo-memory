@@ -22,6 +22,34 @@ from .incident import Incident
 from .line import Line
 
 
+class WebBrain:
+    """The model for visitors who train without a phone. No phone bill limits them, so their requests are counted.
+
+    When they are used up, it is as if no model were set: fixed sentences and labelled training descriptions."""
+
+    PER_CALL = 12
+
+    def __init__(self, hub: Hub):
+        self._hub, self._left = hub, self.PER_CALL
+
+    def __bool__(self) -> bool:
+        return self._left > 0 and self._hub.web_ai_left() > 0
+
+    def _count(self):
+        self._left -= 1
+        self._hub.web_ai_used += 1
+        return self._hub.brain
+
+    def decide(self, *args):
+        return self._count().decide(*args)
+
+    def see(self, *args):
+        return self._count().see(*args)
+
+    def listen(self, *args):
+        return self._count().listen(*args)
+
+
 class Hub:
     def __init__(self, cfg: Config, brain=None, now=time.monotonic):
         self.cfg, self.now = cfg, now
@@ -34,6 +62,7 @@ class Hub:
         self._tickets: dict[str, tuple[str, str, float]] = {}  # call id -> (secret, caller, until)
         self._pin_misses: dict[str, deque] = defaultdict(deque)
         self._day, self._used = self._today(), 0.0
+        self.web_ai_used, self._web_ai_day = 0, self._day
         self._load_usage()
         self.homes = load_homes(cfg.homes_file) if cfg.live_calls else []
         self.dialer = Dialer(cfg) if self.homes else None
@@ -91,10 +120,19 @@ class Hub:
         return bool(self.homes) and (caller.startswith("home:") or caller in self.cfg.responders and self.live is not None or any(caller == h.phones[0] for h in self.homes))
 
     def _training(self) -> list[Call]:
-        return [c for c in self.calls.values() if isinstance(c, Call) and not c.live]
+        """Training by phone: this is what costs money."""
+        return [c for c in self.calls.values() if isinstance(c, Call) and not c.live and not c.typed]
+
+    def open_typed(self) -> Call | None:
+        """Training on the website without a phone. The same server code, only typed instead of spoken."""
+        if sum(1 for c in self.calls.values() if isinstance(c, Call) and c.typed) >= self.cfg.max_typed:
+            return None
+        call = Call(self, "web-" + secrets.token_hex(8), "", WebBrain(self) if self.brain else None, self.now, typed=True)
+        self.calls[call.sid] = call
+        return call
 
     def forget(self, call: Line) -> None:
-        if self.calls.pop(call.sid, None) and isinstance(call, Call) and not call.live:
+        if self.calls.pop(call.sid, None) and isinstance(call, Call) and not call.live and not call.typed:
             self.minutes_used()
             self._used += self._minutes(call)
             self._save_usage()
@@ -183,6 +221,11 @@ class Hub:
     @staticmethod
     def _today() -> str:
         return datetime.now(timezone.utc).date().isoformat()
+
+    def web_ai_left(self) -> int:
+        if self._web_ai_day != self._today():
+            self._web_ai_day, self.web_ai_used = self._today(), 0
+        return self.cfg.web_ai_per_day - self.web_ai_used
 
     def minutes_used(self) -> float:
         if self._day != self._today():

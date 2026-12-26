@@ -12,7 +12,7 @@ from bridge.hub import Hub
 OWNER = "+6281234567890"
 FAST = Config(
     public_url="https://halo.test", twilio_auth_token="t" * 32, drone_token="d" * 32, pin="4826", callers=frozenset({OWNER}),
-    sim_speed=20, readback_pause=0, goodbye_pause=0, home_language="en", drop_grace=0.3, app_timeout=0.5, llm_timeout=0.4,
+    sim_speed=20, readback_pause=0, goodbye_pause=0, home_language="en", word_seconds=0, nudge=30, drop_grace=0.3, app_timeout=0.5, llm_timeout=0.4,
 )
 
 

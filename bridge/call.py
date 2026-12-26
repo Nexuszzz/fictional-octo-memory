@@ -21,15 +21,18 @@ STAY_AWAKE = 30  # seconds between a silence landing and hanging up
 
 
 class Call(Line):
-    def __init__(self, hub, sid: str, caller: str, brain=None, now=time.monotonic, live: Incident | None = None):
+    def __init__(self, hub, sid: str, caller: str, brain=None, now=time.monotonic, live: Incident | None = None, typed: bool = False):
         super().__init__(hub, sid, now)
+        self.typed = typed  # on the website, without a phone
+        self.watchers = 0
+        self._nudges, self._nudged = 0, now()
         self._caller = caller  # never leaves this object
         self.brain = brain
         self.live = live is not None  # a real fire: no sandbox, no view code, nothing on the website
         self.incident = live or Incident(training_homes(), alley.ALLEY["fire"], neighbours(you=alley.ALLEY["you"]), now, self.cfg.sim_speed)
         self.talk = None if live else Resident(self.incident, self.incident.entries[alley.ALLEY["you"]].home)
         self.drone = SimDrone(self.cfg.sim_speed)
-        self.code: str | None = None if live else hub.new_code(self)
+        self.code: str | None = None if live or typed else hub.new_code(self)
         self.history: list[str] = []
         self.question = None
 
@@ -91,7 +94,8 @@ class Call(Line):
         await self.say("greeting", hold=True)
         if self.code:
             await self.say("greeting_code", hold=True, code=self.lines.digits(self.code))
-        await self.say("other_language", lang="id", hold=True)
+        if not self.typed:
+            await self.say("other_language", lang="id", hold=True)
         self._calling = asyncio.create_task(self.incident.run())
         await self._first()
 
@@ -105,9 +109,14 @@ class Call(Line):
             return
         if self.role == "resident":
             if last and text.strip():
+                self._nudges = 0
                 self.log("caller", text.strip()[:400])
+                if self.code and self.talk.stage != "room" and self.parser.parse(text).kind == Kind.CODE:
+                    await self.say("code", hold=True, code=self.lines.digits(self.code))
+                    return await self._first()
                 await self._as_resident(text.strip()[:400])
             return
+        self._nudges = 0
         word = self.parser.urgent(text)
         if not last:  # still talking: only "stop" is worth acting on early
             if word == "stop" and self.flying and not self._stopped_early:
@@ -175,7 +184,25 @@ class Call(Line):
         for key, values in lines:
             await self.say(key, hold=self.talk.done, **values)
         if self.talk.done:
-            await self.say("role_change")
+            await self._change_roles()
+
+    async def _change_roles(self) -> None:
+        if self.code and not self.watchers:  # nobody has opened the live view yet: say the code once more
+            await self.say("code_again", hold=True, code=self.lines.digits(self.code))
+        await self.say("role_change")
+
+    async def _nudge(self) -> None:
+        """A caller who does not know what to say must not be left in silence."""
+        self._nudged, self._nudges = self.now(), self._nudges + 1
+        if self.role == "firefighter":
+            if self._nudges <= 2 and not self.flying and not self.airborne:
+                await self.say("b_hint")
+        elif self._nudges <= 2:
+            await self.say("r_silence")
+        else:  # go on with the second part instead of ending the demonstration
+            self.talk.silent()
+            self.talk.done, self._nudges = True, 0
+            await self._change_roles()
 
     # ---- as a firefighter --------------------------------------------------------------------------------
 
@@ -561,6 +588,8 @@ class Call(Line):
             return await self.finish("bye_time", "landing_time")
         if now - self.started > self._limit() - 30:
             await self._once("time", "time_warning")
+        if not self.real and not self.live and min(self.quiet(), now - self._nudged) > self.cfg.nudge:
+            await self._nudge()
         quiet = now - self.last_input
         if quiet > self.cfg.silence:
             if pose.airborne or self.flying:

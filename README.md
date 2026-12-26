@@ -25,13 +25,21 @@ We had already built the other half. Our earlier ESP32 projects detect a fire wi
 
 ## Try it in 60 seconds
 
-Everyone who calls gets their own training alley with made-up neighbours. No real call is made.
+Everyone gets their own training alley with made-up neighbours. No real home is called. Pick one way in:
 
-1. **Call the number on the website**, or press *Call from this browser*. Type the 4-digit code you hear to watch your alley live in 3D.
+- **By phone:** call the number on the website, then type the 4-digit code you hear to watch your alley live in 3D.
+- **From the browser:** press *Call from this browser* and allow the microphone.
+- **Without a phone:** press *Try it without a phone* and tap or type your answers. It is the same server and the same conversation, only without Twilio's speech recognition and voice.
+
+Then:
+
+1. Halo tells you that there is a fire at house seven.
 2. You live in house four. Halo asks if everyone is out. Say **"yes, everybody is out"**, then **"three"**. It notices that one person is missing.
 3. Now you are the firefighter. Ask **"who is still inside?"**, then **"next"**.
 4. Say **"house nine is clear"** and confirm. The home closes.
 5. Say **"check the alley ahead, two meters"**. The drone flies there and describes what it sees. Key **0** stops it, **9** lands it.
+
+If you say nothing, Halo helps you after ten seconds and then goes on by itself.
 
 | Key | As a resident | As a firefighter |
 |---|---|---|
@@ -108,7 +116,7 @@ cp .env.example .env        # then fill it in
 uvicorn bridge.app:create_app --factory --env-file .env --port 8000
 ```
 
-**Without Twilio.** `python -m bridge.textphone` is a phone made of text. It signs its requests like Twilio, so give it the same `PUBLIC_URL` and `TWILIO_AUTH_TOKEN` as the server.
+**Without Twilio.** Open `http://localhost:8000` and press *Try it without a phone*. For tests, `python -m bridge.textphone` is a phone made of text. It signs its requests like Twilio, so give it the same `PUBLIC_URL` and `TWILIO_AUTH_TOKEN` as the server.
 
 **With Twilio.** ConversationRelay needs an upgraded account and the *Predictive and Generative AI/ML Features Addendum* switched on in the Console under Voice settings.
 
@@ -127,7 +135,23 @@ An alarm counts as confirmed when Gemini has checked the picture, or when a sens
 
 **The real drone.** Set `REAL_CALLERS`, `REAL_PIN` and `DRONE_TOKEN`. In the app open *Misi > Terbang*, choose *Langsung*, connect to the Tello, enter the server and the token under *Telepon*, and press *Izinkan* when the area is clear. Build the app with `.\build.ps1` on Windows.
 
-**Deploy.** `docker build -t halo .` makes one image. Run exactly one container on a host that supports WebSockets, with `/data` on a persistent disk. Training is limited to 5 minutes per call, `MAX_CALLS` at once and `DAILY_MINUTES` per day. A real fire has no such limits.
+**Deploy.** On your own server with Docker, point a domain to it, fill in `.env` and run:
+
+```bash
+HALO_DOMAIN=halo.example.com docker compose up -d --build
+```
+
+This also gets the HTTPS certificate. On another host, use the `Dockerfile`: exactly one container that never sleeps, WebSockets allowed, `/data` on a persistent disk.
+
+Training by phone is limited to 5 minutes per call, `MAX_CALLS` at once and `DAILY_MINUTES` per day. Training without a phone is limited to 20 visitors at once and `WEB_AI_PER_DAY` requests to the model. A real fire has no such limits.
+
+**Before others call.** Run this from another computer with the same settings. It plays one training call over the internet, looks at the Twilio account and the model, and names everything that is missing. It dials nobody.
+
+```bash
+set -a; . ./.env; set +a; python -m bridge.check
+```
+
+Then call the number yourself once. Only that proves the voice.
 
 ## Tests
 

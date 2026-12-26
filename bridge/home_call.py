@@ -22,6 +22,7 @@ class HomeCall(Line):
         self.lang = self.cfg.home_language
         self.talk: Resident | None = None
         self._asked = 0
+        self._nudged = now()
         if purpose in ("resident", "neighbor"):
             self._join(hub.live)
 
@@ -100,8 +101,8 @@ class HomeCall(Line):
         if self._dropped_at is not None:
             if now - self._dropped_at > self.cfg.drop_grace:
                 await self.hung_up()
-        elif now - self.last_input > SILENCE * self.cfg.patience:
-            self.last_input, self._asked = now, self._asked + 1
+        elif min(self.quiet(), now - self._nudged) > SILENCE * self.cfg.patience:
+            self._nudged, self._asked = now, self._asked + 1
             if self._asked >= PATIENCE:
                 return await self.hung_up(tell=True)
             await (self.say("r_silence") if self.talk else self.greet())
