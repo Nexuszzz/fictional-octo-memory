@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import data from "../../../bridge/village.json";
 import { buildSky, SUN } from "./sky";
-import { dice, HAZE, Painter } from "./toon";
+import { dice, Painter } from "./toon";
 import { buildWater, type Ripple } from "./water";
 
 export const RADIUS = data.radius / 100;
@@ -299,4 +299,3 @@ function lights(): THREE.Object3D[] {
   return [sun, new THREE.HemisphereLight(0xd9c3f0, 0x7f86b8, 1.6)];
 }
 
-export { HAZE };

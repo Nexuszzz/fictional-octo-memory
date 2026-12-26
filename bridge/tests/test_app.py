@@ -99,6 +99,16 @@ def test_a_ticket_opens_one_session(site):
                     ws.receive_json()
 
 
+@pytest.mark.parametrize("site, wrong", [({}, True), ({"ticket_seconds": 0}, False)], indirect=["site"])
+def test_a_wrong_or_old_ticket_opens_nothing(site, wrong):
+    real = ticket(ring(site))
+    with site.websocket_connect("/relay", headers={"X-Twilio-Signature": SIGN("wss://halo.test/relay", {})}) as ws:
+        ws.send_json({"type": "setup", "callSid": "CA1", "customParameters": {"ticket": "guess" if wrong else real}})
+        with pytest.raises(WebSocketDisconnect):
+            ws.receive_json()
+    assert not site.app.state.hub.calls
+
+
 @pytest.mark.parametrize("site", [{"drop_grace": 5}], indirect=True)
 def test_twilio_may_reconnect(site):
     with Line(site) as line:

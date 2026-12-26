@@ -327,6 +327,18 @@ async def test_a_silent_app_is_noticed_and_nothing_is_retried():
         assert app.commands == before
 
 
+async def test_every_step_is_checked_again_with_fresh_telemetry():
+    async with Phone(caller=OWNER) as p:
+        app = App(p.hub)
+        await pin(p)
+        await p.say("take off")
+        await p.quiet()
+        await p.say("go forward one meter, then up fifty centimeters")  # fine at 80 cm when it was said
+        app.height = 130  # but the drone drifts up during the first step
+        await p.quiet()
+        assert app.commands == ["takeoff", "forward 100"] and "too high" in p.spoken
+
+
 async def test_old_or_broken_pictures_are_refused():
     brain = FakeBrain()
     async with Phone(brain, caller=OWNER) as p:

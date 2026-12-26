@@ -116,7 +116,7 @@
     if(!panel)return;
     $('boxes').textContent=state.boxes===false?'Kotak disembunyikan':'Kotak terlihat';
     $('boxes').setAttribute('aria-pressed',state.boxes!==false);
-    $('voice').textContent=state.voice==='ORIGINAL'?'Suara Asli':state.voice==='KAKASHI'?'Suara Kakashi':'Suara Hari Ibu';
+    $('voice').textContent=state.voice==='ORIGINAL'?'Suara Asli':'Suara Hari Ibu';
     $('profile').disabled=!!busy;
     $('profile').hidden=mode==='ASLI';
     $('profile').textContent='Video AI · '+(state.profile||'Lancar');

@@ -47,15 +47,17 @@ export function buildSky(): THREE.Mesh {
 
         // cloud banks: lit rim on the sun's side, body, shade below
         float side = around - atan(sun.x, -sun.z);
+        // the clouds run around the sky and back, so they meet without a seam
+        float turn = mod(around + 4.5, 6.28319) - 3.14159, across = abs(turn), way = turn < 0.0 ? -1.0 : 1.0;
         vec2 drift = vec2(time * 0.006, 0.0);
         for (int layer = 0; layer < 2; layer++) {
           float l = float(layer);
-          vec2 p = vec2(around * (4.6 + l * 1.6) + 5.0 + l * 11.0, up * (6.6 + l * 2.6)) + drift * (1.0 + l);
-          float high = 0.10 + 0.13 * noise(vec2(around * 1.7 + l * 7.0, 2.0)) + l * -0.03;
+          vec2 p = vec2(across * (4.6 + l * 1.6) + 5.0 + l * 11.0, up * (6.6 + l * 2.6)) + drift * (1.0 + l);
+          float high = 0.10 + 0.13 * noise(vec2(across * 1.7 + l * 7.0, 2.0)) + l * -0.03;
           float here = bank(p, high * (0.9 + l * 0.4), 0.14);
           float soft = fwidth(here) * 1.5 + 0.002;
           float cover = smoothstep(0.50, 0.50 + soft, here) * smoothstep(-0.02, 0.02, up);
-          vec2 sunward = normalize(vec2(-sign(side) * 0.7, 0.8)) * 0.24;
+          vec2 sunward = normalize(vec2(-clamp(side * 2.5, -1.0, 1.0) * way * 0.7, 0.8)) * 0.24;
           float lit = here - bank(p + sunward, high * (0.9 + l * 0.4), 0.14);
           vec3 body = mix(rgb(0xc7708f), rgb(0x8d5c9e), smoothstep(0.03, 0.32, up));
           float edge = fwidth(lit) * 1.2 + 0.002;

@@ -11,9 +11,8 @@ import time
 
 from . import brain as ai
 from . import guard, lines_en, lines_id, parser, parser_en
-from .config import Config
 from .drone import Done, SimDrone
-from .plan import MOVES, TURNS, Action, Kind, Plan, Verb, merge
+from .plan import MOVES, TURNS, Action, Kind, Plan, Verb
 
 LANGUAGES = {"en": (parser_en, lines_en), "id": (parser, lines_id)}
 STAY_AWAKE = 30  # seconds between a silence landing and hanging up

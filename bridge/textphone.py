@@ -2,7 +2,7 @@
 
     python -m bridge.textphone                      type sentences; a single digit, * or # is a key press
     python -m bridge.textphone "take off" 5 land    say these, waiting for the drone in between
-    python -m bridge.textphone --measure            how long the server takes from the end of speech to the first word
+    python -m bridge.textphone --measure            how long the server takes from the final transcript to the first word
 
 It needs the same PUBLIC_URL and TWILIO_AUTH_TOKEN as the server, because it signs its requests like Twilio.
 """
@@ -84,6 +84,9 @@ async def measure() -> None:
         await phone.say("take off")
         await asyncio.sleep(4)
         for name, texts in (("basic command", BASIC), ("needs the language model", FREE)):
+            if texts is FREE and not os.environ.get("LLM_PROVIDER"):
+                print("needs the language model: not measured, LLM_PROVIDER is not set")
+                continue
             took = []
             for text in texts:
                 sent = time.perf_counter()

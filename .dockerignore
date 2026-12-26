@@ -1,0 +1,12 @@
+*
+!bridge
+!web
+bridge/tests
+bridge/conftest.py
+bridge/pytest.ini
+bridge/requirements-dev.txt
+**/__pycache__
+**/.pytest_cache
+web/node_modules
+web/dist
+.env

@@ -18,11 +18,10 @@ public final class PersonSound implements AutoCloseable {
     /** Pilihan suara peringatan deteksi orang (res/raw). Default: HARI_IBU untuk kejutan Hari Ibu. */
     public enum Voice {
         HARI_IBU(R.raw.person_detected_hari_ibu, "Hari Ibu: \"Selamat Hari Ibu!\""),
-        KAKASHI(R.raw.person_detected_kakashi, "Kakashi: \"Tolong, itu ada orang woi!\""),
         ORIGINAL(R.raw.person_detected, "Suara asli");
         public final int raw; public final String label;
         Voice(int raw, String label) { this.raw = raw; this.label = label; }
-        /** Berpindah ke pilihan suara berikutnya secara berurutan (Hari Ibu -> Kakashi -> Asli). */
+        /** Berpindah ke pilihan suara berikutnya secara berurutan (Hari Ibu -> Asli). */
         public Voice next() { return values()[(ordinal() + 1) % values().length]; }
         /** Membaca pilihan suara dari preferensi tersimpan; kembali ke HARI_IBU bila belum diatur. */
         public static Voice read(String name) { try { return valueOf(name); } catch (RuntimeException e) { return HARI_IBU; } }

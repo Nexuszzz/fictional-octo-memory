@@ -158,7 +158,7 @@ function boundary(): THREE.Group {
     const a = (i / n) * Math.PI * 2;
     o.position.set(Math.sin(a) * RADIUS, 0.17, Math.cos(a) * RADIUS);
     o.rotation.y = a;
-    o.scale.set(i % 15 === 0 ? 1.4 : 1, i % 15 === 0 ? 14 : 1, 1);
+    o.scale.set(i % 15 === 0 ? 0.18 : 1, i % 15 === 0 ? 16 : 1, 1);
     o.updateMatrix();
     dash.setMatrixAt(i, o.matrix);
   }

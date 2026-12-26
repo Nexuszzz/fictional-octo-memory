@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { inkMaterial, Painter, toon } from "./toon";
+import { Painter, toon } from "./toon";
 
 const SHELL = 0xf4ecdf, TRIM = 0x55d9ed, DARK = 0x34304f, PETAL = 0xffb09a;
 
@@ -69,4 +69,3 @@ export function buildDrone(): DroneModel {
   };
 }
 
-export { inkMaterial };
