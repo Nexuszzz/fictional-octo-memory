@@ -8,14 +8,15 @@ export type Drone = {
 export type HomeStatus = "waiting" | "calling" | "no_answer" | "sees" | "smells" | "clear";
 export type CrewStatus = "waiting" | "calling" | "no_answer" | "coming" | "cannot";
 /** ``toward`` and ``spread`` are degrees on a compass; null when this home adds no line. */
-export type HomeState = { n: number; status: HomeStatus; toward: number | null; spread: number | null; close: boolean };
+export type HomeState = { n: number; status: HomeStatus; toward: number | null; spread: number | null; close: boolean; help?: boolean };
 export type CrewState = { name: string; status: CrewStatus; minutes: number | null; said: number | null; pump: boolean; told: boolean };
 /** ``fix`` is in meters, east and north of the drone's takeoff mat. ``widest`` is the area before the first call, in hectares. */
 export type Peat = { homes: HomeState[]; crew: CrewState[]; needed: number; enough: boolean; fire: boolean | null; widest: number; fix: { x: number; y: number; radius: number; hectares: number; sure: boolean } };
 export type Said = { id: number; who: "caller" | "halo" | "flown" | "viewer" | "understood"; text: string };
 export type Pose = { x: number; y: number; height: number; heading: number };
-export type Status = "idle" | "joining" | "live" | "ended" | "unknown" | "wait" | "lost";
-type Message = { type: "live"; at: number; drone: Drone; events: Said[] } | { type: "ended"; events: Said[] } | { type: "unknown" } | { type: "wait" };
+/** ``ringing``: Halo is phoning this visitor. The three after it say why nobody picked up. */
+export type Status = "idle" | "joining" | "live" | "ended" | "unknown" | "wait" | "lost" | "ringing" | "busy" | "no-answer" | "failed";
+type Message = { type: "live"; at: number; drone: Drone; events: Said[] } | { type: "ended"; events: Said[] } | { type: "unknown" } | { type: "wait" } | { type: "ringing" } | { type: "missed"; why: "busy" | "no-answer" | "failed" };
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Shortest way around the circle, so 350 to 10 degrees turns by 20 and not by 340. */
@@ -62,7 +63,7 @@ export class Live {
   /** Train without a phone: the same server, typed instead of spoken. */
   type(place: string) { this.open(`/type?site=${place}`); }
   say(text: string) { this.send({ type: "say", text }); }
-  key(digit: string) { this.send({ type: "key", digit }); }
+  key(digit: string) { this.send({ type: digit === "language" ? "language" : "key", digit }); }
   land() { this.send({ type: "land" }); }
   private send(message: object) { if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message)); }
 
@@ -74,7 +75,7 @@ export class Live {
     this.socket = socket;
     socket.onopen = () => { if (hello) socket.send(hello); };
     socket.onmessage = (e) => { if (this.socket === socket) this.hear(JSON.parse(e.data), performance.now()); };
-    socket.onclose = () => { if (this.socket === socket && (this.view.status === "joining" || this.view.status === "live")) this.set({ status: "lost" }); };
+    socket.onclose = () => { if (this.socket === socket && ["joining", "ringing", "live"].includes(this.view.status)) this.set({ status: "lost" }); };
   }
 
   hear(m: Message, now: number) {
@@ -82,7 +83,7 @@ export class Live {
       this.track.push(m.at, m.drone, now);
       this.set({ status: "live", drone: m.drone, said: m.events.length ? [...this.view.said, ...m.events].slice(-60) : this.view.said });
     } else if (m.type === "ended") this.set({ status: "ended", said: [...this.view.said, ...m.events].slice(-60) });
-    else this.set({ status: m.type });
+    else this.set({ status: m.type === "missed" ? m.why : m.type });
   }
 
   leave() { const s = this.socket; this.socket = null; s?.close(); this.track = new Track(); this.set({ status: "idle", drone: null, said: [] }); }

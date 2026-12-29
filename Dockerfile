@@ -14,7 +14,7 @@ RUN pip install --no-cache-dir -r bridge/requirements.txt && useradd --create-ho
 COPY bridge/ bridge/
 COPY --from=web /src/web/dist web/dist
 USER halo
-ENV PYTHONUNBUFFERED=1 USAGE_FILE=/data/usage.json PORT=8000
+ENV PYTHONUNBUFFERED=1 USAGE_FILE=/data/usage.json ACCOUNTS_FILE=/data/accounts.db PORT=8000
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s CMD python -c "import os,urllib.request as u; u.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}/healthz', timeout=2)"
 # On shutdown the server lands every drone first, hence the generous grace period.

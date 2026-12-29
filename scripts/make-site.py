@@ -246,8 +246,10 @@ def build(site: Site) -> None:
     def path_of(x, step_=1.2):
         return [[round(a, 1), round(b, 1)] for a, b in x.simplify(step_).coords]
 
+    land = ROOT / f"bridge/sites/{site.name}.json"  # nothing stands on the roof of the house whose window one looks out of
+    you = next((h for h in json.loads(land.read_text(encoding="utf-8"))["homes"] if h["n"] == json.loads(land.read_text(encoding="utf-8"))["you"]), None) if land.is_file() else None
     data = {
-        "name": site.name, "center": c["center"], "half": site.half, "x0": round(site.x0, 1), "y0": round(site.y0, 1), "satellite": c["satellite"].split("/")[-1],
+        **({"window": [round(you["x"] * 0.15, 1), round(you["y"] * 0.15, 1)]} if you else {}), "name": site.name, "center": c["center"], "half": site.half, "x0": round(site.x0, 1), "y0": round(site.y0, 1), "satellite": c["satellite"].split("/")[-1],
         "buildings": buildings, "trees": trees,
         "roads": [[w, path_of(x)] for w, k, x in roads if k not in ("path", "footway")], "tracks": [path_of(x) for x in tracks],
         "rail": path_of(rail, 0.3) if rail is not None else None, "canals": [[w, path_of(x)] for w, x in canals],

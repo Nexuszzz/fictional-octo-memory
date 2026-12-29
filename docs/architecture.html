@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<!-- How a call runs through Twilio and Halo: the source of architecture.png (1600 x 1000, saved at twice the size). -->
+<html lang="en">
+<meta charset="utf-8">
+<title>How a call runs through Twilio and Halo</title>
+<style>
+  @font-face { font-family: Sign; font-weight: 200 800; src: url("../web/node_modules/@fontsource-variable/national-park/files/national-park-latin-wght-normal.woff2"); }
+  @font-face { font-family: Body; font-weight: 100 900; src: url("../web/node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2"); }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1600px; height: 1000px; position: relative; overflow: hidden; background: #fff; color: #15211c; font: 450 20px/1.32 Body, system-ui, sans-serif; }
+  body > * { position: absolute; }
+  h1 { left: 56px; top: 36px; font: 700 42px/1.1 Sign, system-ui, sans-serif; letter-spacing: -0.012em; }
+  h2 { top: 136px; font: 700 27px/1 Sign, system-ui, sans-serif; }
+  .legend { right: 56px; top: 50px; display: flex; gap: 30px; color: #475750; } .legend i { display: inline-block; width: 34px; margin-right: 10px; vertical-align: 5px; border-top: 4px solid; }
+  .zone { top: 112px; } .twilio { left: 420px; width: 480px; height: 734px; background: #e7eefc; } .halo { left: 1064px; width: 480px; height: 842px; background: #f0f4ee; }
+  p { color: #475750; } b { display: block; color: #15211c; font-weight: 680; font-size: 23px; line-height: 1.2; } .danger b { color: #ad3510; }
+  code { font: 500 17px/1.3 "Cascadia Mono", Consolas, monospace; }
+  .who { left: 56px; width: 310px; } .via { left: 444px; width: 222px; font-size: 18px; } .via b { font-size: 20px; }
+  .relay { left: 664px; top: 224px; width: 216px; height: 456px; background: #1557d6; padding: 24px 16px; color: #fff; } .relay b { color: #fff; font: 700 21.5px/1.12 Sign, system-ui, sans-serif; } .relay span { display: block; margin-top: 16px; }
+  .step { left: 1128px; width: 400px; } .step b { font-size: 22px; } .on { text-align: center; left: 900px; width: 164px; font-size: 18px; } .on b { font-size: 20px; }
+  svg { inset: 0; } path { fill: none; stroke: #1557d6; stroke-width: 4; } .thick { stroke-width: 7; } .data { stroke: #5d6d65; stroke-width: 2.5; } .alert { stroke: #ad3510; } marker path { stroke: none; }
+</style>
+
+<div class="zone twilio"></div><div class="zone halo"></div>
+<svg width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:#1557d6"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:#5d6d65"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:#ad3510"/></marker>
+  </defs>
+  <path d="M374 268H662" marker-start="url(#b)" marker-end="url(#b)"/>
+  <path d="M374 392H662" marker-start="url(#b)" marker-end="url(#b)"/>
+  <path d="M374 516H662" marker-start="url(#b)" marker-end="url(#b)"/>
+  <path d="M374 640H662" marker-start="url(#b)" marker-end="url(#b)"/>
+  <path class="thick" d="M884 392H1112" marker-start="url(#b)" marker-end="url(#b)"/>
+  <path class="data" d="M1112 198H552V222" marker-end="url(#g)"/>
+  <path class="data" d="M1100 218V366" marker-end="url(#g)"/>
+  <path class="data" d="M1100 418V486" marker-end="url(#g)"/>
+  <path class="data" d="M1100 526V592" marker-end="url(#g)"/>
+  <path class="data" d="M1100 632V680" marker-end="url(#g)"/>
+  <path class="alert" d="M1112 794H374" marker-end="url(#r)"/>
+  <path class="data" d="M374 904H1112" marker-end="url(#g)"/>
+</svg>
+
+<h1>How a call runs through Twilio and Halo</h1>
+<div class="legend"><span><i style="color:#1557d6"></i>Voice, or its words</span><span><i style="color:#5d6d65"></i>Data</span><span><i style="color:#ad3510"></i>Somebody in danger</span></div>
+<h2 style="left:56px">On the phone</h2><h2 style="left:444px">Twilio</h2><h2 style="left:1128px">Halo, one server in the village</h2>
+
+<p class="who" style="top:240px"><b>Homes around the field</b>&ldquo;Can you see smoke?&rdquo;</p>
+<p class="who" style="top:364px"><b>Volunteers</b>&ldquo;Can you come?&rdquo;</p>
+<p class="who" style="top:488px"><b>Crew leader</b>&ldquo;Where is the fire?&rdquo;</p>
+<p class="who" style="top:612px"><b>A visitor of the website</b>the microphone, or &ldquo;Call me&rdquo;</p>
+<p class="who danger" style="top:766px"><b>Somebody who is trapped</b>&ldquo;We can&rsquo;t get out!&rdquo;</p>
+<p class="who" style="top:876px"><b>LoRa sensor in the peat</b>heat or smoke</p>
+
+<p class="via" style="top:236px"><b>Voice API</b></p><p class="via" style="top:280px">rings one phone a second</p>
+<p class="via" style="top:360px"><b>Voice API</b></p><p class="via" style="top:404px">only as many as needed</p>
+<p class="via" style="top:484px"><b>Phone number</b></p><p class="via" style="top:528px">webhook <code>/voice</code></p>
+<p class="via" style="top:608px"><b>Voice JavaScript SDK</b></p><p class="via" style="top:652px">or the Voice API</p>
+<p class="via danger" style="top:762px;width:430px"><b>&lt;Dial&gt; with a whisper</b></p><p class="via" style="top:806px;width:440px">The leader hears who it is and presses a key.</p>
+
+<p class="relay"><b>ConversationRelay</b><span>Speech becomes text, and text becomes speech.</span><span>People interrupt, pause, or press a key.</span><span>English and Indonesian in one call.</span></p>
+
+<p class="on" style="top:358px;left:896px"><b>WebSocket</b></p><p class="on" style="top:408px;left:896px"><code>/relay</code><br>text both ways, signed</p>
+<p class="on" style="top:166px;left:896px;font-size:18px">start this call</p>
+<p class="on" style="top:872px;left:560px;width:200px"><code>POST /alarm</code></p>
+
+<p class="step" style="top:184px"><b>Choose whom to call</b>The home whose view helps most. Once somebody sees smoke, the nearest volunteers.</p>
+<p class="step" style="top:378px"><b>Understand the answer</b>Plain answers need no model. Free speech goes to Qwen3.5 0.8B on the same machine.</p>
+<p class="step" style="top:496px"><b>Check it</b>Code drops every fact that was not really said.</p>
+<p class="step" style="top:600px"><b>Ask for their yes</b>Halo reads the answer back before it counts.</p>
+<p class="step" style="top:686px"><b>Cross the lines</b>Geometry, no AI. Then the next call.</p>
+<p class="step danger" style="top:780px"><b>Connect them to a person</b>The house is marked for the whole crew.</p>
+<p class="step" style="top:890px"><b>Start the alarm</b>The dashboard follows every step.</p>

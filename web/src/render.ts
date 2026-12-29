@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { LANDS, type PlaceId, playOf } from "./places";
+import { LANDS, type Mapped, playOf } from "./places";
 import { loadSite, METERS, World } from "./real/world";
 
 /** Paints the pictures that the training drone "takes". Used by scripts/render-views.mjs, not part of the website. */
-declare global { interface Window { ready: (place: PlaceId) => Promise<void>; shot: (x: number, y: number, heading: number) => Promise<string> } }
+declare global { interface Window { ready: (place: Mapped) => Promise<void>; shot: (x: number, y: number, heading: number) => Promise<string> } }
 let world: World, views = LANDS.kalampangan.views;
 window.ready = async (place) => { views = LANDS[place].views; world = await World.open(document.querySelector("canvas")!, await loadSite(place), playOf(place), 1); };
 window.shot = async (x, y, heading) => {

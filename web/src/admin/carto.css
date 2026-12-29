@@ -1,0 +1,47 @@
+/* the incident map, on the dashboard and in the guided demo */
+.carto { position: relative; flex: 1; overflow: hidden; background: var(--land-2) radial-gradient(#708c7e35 1px, transparent 1px) 0 0 / 16px 16px; font: 500 13px/1.45 var(--body); color: var(--ink); }
+.map-drawing { display: block; position: absolute; inset: 0; cursor: grab; touch-action: none; user-select: none; } .map-drawing:active { cursor: grabbing; }
+.map-drawing canvas { display: block; position: static; width: 100%; height: 100%; }
+.map-drawing text { font-family: var(--sign); }
+.landmark { font-size: 13px; font-weight: 650; fill: #3a4b44; paint-order: stroke; stroke: #ffffffd9; stroke-width: 3.5px; stroke-linejoin: round; } .landmark::first-letter { text-transform: uppercase; }
+.carto.satellite { background: #3b4735; }
+.satellite .landmark { fill: #fff; stroke: #1b2622c0; }
+
+.zone { fill: rgb(217 72 28 / 0.16); stroke: var(--fire); stroke-width: 2.5; transition: cx 0.7s, cy 0.7s, r 0.7s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.satellite .zone { fill: rgb(255 122 61 / 0.2); stroke: #ff8a4c; }
+.sight .wedge { fill: var(--sight); opacity: 0.1; } .sight path { fill: none; }
+.sight .casing { stroke: #fff; stroke-width: 4.5; stroke-linecap: round; opacity: 0.75; } .sight .ray { stroke: var(--sight); stroke-width: 2; stroke-linecap: round; }
+.satellite .sight .casing { stroke: #0a1a3a; opacity: 0.45; } .satellite .sight .ray { stroke: var(--sight-lit); } .satellite .sight .wedge { fill: var(--sight-lit); opacity: 0.13; }
+.sight.mine .ray { stroke-width: 3.5; } .sight.mine .casing { stroke-width: 7; }
+
+.house, .pickable { cursor: pointer; } .house:focus-visible { outline: 0; } .house:focus-visible .pin { stroke: var(--ink); }
+.pin { stroke: #fff; stroke-width: 2.5; filter: drop-shadow(0 1px 2px rgb(21 33 28 / 0.35)); } .pin.hot { fill: var(--fire); } .heat { fill: var(--fire); opacity: 0.2; }
+.house .pin { fill: #66766e; } .house text { fill: #fff; font-size: 12px; font-weight: 750; }
+.house.calling .pin { fill: #3b4a43; } .house.sees .pin { fill: var(--sight); } .house.help .pin { fill: var(--fire-2); } .house.help .you { fill: var(--fire-2); }
+.house.smells .pin { fill: #fff; stroke: var(--sight); } .house.smells text { fill: var(--sight-2); }
+.house:is(:hover, [aria-pressed="true"]) .pin { stroke: var(--ink); }
+.house .you { fill: var(--sight-2); font-size: 14px; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.ringing { fill: none; stroke: #3b4a43; stroke-width: 2; } .satellite .ringing { stroke: #fff; }
+.node { fill: #66766e; stroke: #fff; stroke-width: 2; } .node.on { fill: var(--fire); }
+
+.carto button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0; width: 36px; min-height: 36px; background: var(--paper); font-weight: 580; font-size: 13px; } .carto button:hover:not(:disabled) { background: var(--land); } .carto button:disabled { opacity: 0.4; } .carto button svg { width: 16px; height: 16px; }
+.map-tools, .carto .layers, .carto .tip { position: absolute; border-radius: 9px; overflow: hidden; box-shadow: 0 1px 5px rgb(21 33 28 / 0.2), 0 0 0 1px rgb(21 33 28 / 0.08); }
+.map-tools { right: 14px; top: 14px; display: grid; background: var(--paper); } .map-tools button + button { border-top: 1px solid var(--edge); }
+.carto .layers { left: 14px; top: 14px; width: auto; padding: 0 12px; }
+.carto .tip { bottom: 22px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 4px; background: var(--paper); padding-left: 13px; white-space: nowrap; font-weight: 550; font-size: 14px; }
+.scale { position: absolute; left: 16px; bottom: 13px; text-align: center; font-size: 11px; font-weight: 600; line-height: 1.5; border: solid currentColor; border-width: 0 2px 2px; text-shadow: 0 0 3px #fff; } .satellite .scale { color: #fff; text-shadow: 0 0 3px #000; }
+.sources { position: absolute; bottom: 0; right: 0; background: #ffffffd0; font-size: 10px; line-height: 1.6; padding: 0 6px; color: var(--ink-2); }
+
+.key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; padding: 12px 16px; color: var(--ink-2); font-size: 13px; }
+.key span { display: flex; align-items: center; gap: 7px; } .key i { width: 11px; height: 11px; border-radius: 50%; background: #66766e; }
+.key .seen { background: linear-gradient(var(--sight), var(--sight)) 0 50% / 11px 11px no-repeat, linear-gradient(var(--sight), var(--sight)) 100% 50% / 16px 2px no-repeat; width: 24px; border-radius: 6px 0 0 6px; }
+.key .smell { background: #fff; border: 2.5px solid var(--sight); } .key .zone { background: rgb(217 72 28 / 0.16); border: 2px solid var(--fire); width: 14px; height: 14px; } .key .hot { color: var(--fire); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sight path:not(.wedge) { stroke-dasharray: 1; animation: draw 0.9s cubic-bezier(0.3, 0.6, 0.3, 1) both; } .sight .wedge { animation: wash 0.6s 0.6s both; }
+  .ringing { animation: ringing 1.3s infinite ease-out; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes wash { from { opacity: 0; } }
+  @keyframes ringing { from { transform: scale(1); opacity: 0.9; } to { transform: scale(2.1); opacity: 0; } }
+}
+@media (max-width: 700px) { .landmark { font-size: 11px; } .carto .layers { top: 9px; left: 9px; } .map-tools { top: 9px; right: 9px; } .key { gap: 5px 14px; font-size: 12px; padding: 10px 12px; } .sources { font-size: 9px; } .scale { bottom: 19px; } }

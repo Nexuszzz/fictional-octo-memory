@@ -1,10 +1,11 @@
 import * as THREE from "three";
-import { dice, image, Mesher, patched, ribbon, tile, U, type Site, walker } from "./kit";
+import { dice, type Line, Mesher, patched, pictures, ribbon, tile, U, type Site, walker } from "./kit";
+import { isMade } from "./paint";
 
 /** The ground from the satellite picture, with grain where one comes close, scorched where it burnt, and blueprint-blue until the wave has built it. */
 export async function buildGround(site: Site): Promise<THREE.Object3D> {
-  const [map, mask, soil, soilN, grass, hard, noise] = await Promise.all([image(`sites/${site.name}/ground.jpg`), image(`sites/${site.name}/mask.png`), tile("soil"), tile("soil-n", false), tile("grass"), tile("asphalt"), tile("noise", false)]);
-  const ground = new THREE.Texture(map), m = new THREE.Texture(mask);
+  const [{ ground: map, mask }, soil, soilN, grass, hard, noise] = await Promise.all([pictures(site), tile("soil"), tile("soil-n", false), tile("grass"), tile("asphalt"), tile("noise", false)]);
+  const ground = new THREE.Texture(map as TexImageSource), m = new THREE.Texture(mask as TexImageSource);
   ground.colorSpace = THREE.SRGBColorSpace; ground.anisotropy = 8; m.minFilter = THREE.LinearFilter; m.generateMipmaps = false;
   for (const t of [ground, m]) { t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.needsUpdate = true; } // beyond the picture the land goes on
   U.tMask.value = m; U.tNoise.value = noise; U.uGround.value.set(site.x0, site.y0, site.half * 2, 0);
@@ -36,8 +37,8 @@ export async function buildGround(site: Site): Promise<THREE.Object3D> {
 /** Roads with sharp edges, water that mirrors the sky, and the railway. */
 export async function buildLines(site: Site): Promise<{ root: THREE.Group; tick: (time: number, dt: number) => void }> {
   const root = new THREE.Group(), [hard, ripple, soil, noise] = await Promise.all([tile("asphalt"), tile("ripple", false), tile("soil"), tile("noise", false)]);
-  const roads = new Mesher(), dirt = site.name === "kalampangan";
-  for (const [w, l] of site.roads) ribbon(roads, l, w / 2, 0.035 + w * 0.002, dirt && w < 5 ? [0.46, 0.35, 0.25] : [0.235, 0.23, 0.225]);
+  const roads = new Mesher(), dirt = site.name === "kalampangan", unpaved = isMade(site) ? 3 : dirt ? 5 : 0; // meters
+  for (const [w, l] of site.roads) ribbon(roads, l, w / 2, 0.035 + w * 0.002, w < unpaved ? [0.46, 0.35, 0.25] : [0.235, 0.23, 0.225]);
   for (const l of site.tracks) ribbon(roads, l, 1.5, 0.03, [0.5, 0.4, 0.28]);
   const road = new THREE.Mesh(roads.done(), patched(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, transparent: true }), {
     key: "road", uniforms: { tHard: { value: hard } }, head: "uniform sampler2D tHard; varying vec2 vU;", vertexHead: "varying vec2 vU;", vertex: "vU = uv; vK = reveal(position.xz);",
@@ -47,7 +48,8 @@ export async function buildLines(site: Site): Promise<{ root: THREE.Group; tick:
 
   const wet = new Mesher();
   for (const [w, l] of site.canals) ribbon(wet, l, w / 2, 0.05, [1, 1, 1]);
-  const rivers = site.rivers.map((r) => new THREE.ShapeGeometry(new THREE.Shape(r.map(([x, y]) => new THREE.Vector2(x, y)))).rotateX(-Math.PI / 2).translate(0, 0.05, 0));
+  const corners = (l: Line) => l.map(([x, y]) => new THREE.Vector2(x, y));
+  const rivers = [...site.rivers.map((r) => [r]), ...(site.lakes ?? [])].map(([edge, ...islands]) => { const s = new THREE.Shape(corners(edge)); s.holes.push(...islands.map((l) => new THREE.Path(corners(l)))); return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).translate(0, 0.05, 0); });
   const water = patched(new THREE.MeshStandardMaterial({ color: dirt ? 0x140d08 : 0x3a3a24, roughness: 0.07, metalness: 0, envMapIntensity: 1.5, transparent: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), {
     key: "water", uniforms: { tRipple: { value: ripple } }, head: "uniform sampler2D tRipple;", vertex: "vK = reveal(position.xz);", color: "diffuseColor.a = smoothstep(0.0, 0.3, vK);",
     bump: "{ vec2 p = vW.xz * 0.11; vec3 a = texture2D(tRipple, p + uTime * vec2(0.012, 0.004)).xyz * 2.0 - 1.0, b = texture2D(tRipple, p * 2.7 - uTime * vec2(0.006, 0.017)).xyz * 2.0 - 1.0; vec2 t = (a.xy + b.xy * 0.6) * 0.16 / (1.0 + length(vViewPosition) * 0.006); normal = normalize((viewMatrix * vec4(t.x, 1.0, -t.y, 0.0)).xyz); }",

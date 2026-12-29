@@ -6,30 +6,56 @@ from .plan import Action, Verb, merge
 
 CODE = "id-ID"
 NAME = "Indonesian"
-HINTS = "asap,bau asap,tidak ada asap,di belakang pohon tua,masjid,menara air,rumah pompa,kebun sawit,jembatan,perlintasan kereta,perumahan,sungai,gudang,kanal,hutan,rumah kebun,utara,selatan,timur,barat,di mana apinya,siapa yang datang,bilang ke regu,alarm palsu,lepas landas,mendarat,berhenti,maju,mundur,kiri,kanan,naik,turun,belok kiri,belok kanan,meter,apa yang kamu lihat,kode,Halo"
+HINTS = "asap,bau asap,tidak ada asap,di belakang pohon tua,masjid,menara air,rumah pompa,kebun sawit,jembatan,perlintasan kereta,perumahan,sungai,gudang,kanal,hutan,rumah kebun,kali kecil,danau,gereja,kuil,sekolah,stasiun,rel kereta,jalan raya,utara,selatan,timur,barat,di mana apinya,siapa yang datang,bilang ke regu,alarm palsu,lepas landas,mendarat,berhenti,maju,mundur,kiri,kanan,naik,turun,belok kiri,belok kanan,meter,apa yang kamu lihat,kode,Halo"
 
 TEXT = {
     "first": "Sensor di lahan gambut melaporkan panas. Anda di rumah {you}, dan ada asap di belakang pohon tua. Apa Anda melihat asap dari rumah?",
     "drill": "Ini hanya latihan.",
     "first_cane": "Sensor di kebun tebu melaporkan panas. Anda di rumah {you}, di perumahan, dan ada asap di selatan, di seberang rel. Apa Anda melihat asap dari rumah?",
     "first_peat": "Sensor di lahan gambut melaporkan panas. Anda di rumah {you}, di tepi desa, dan ada asap di selatan. Apa Anda melihat asap dari rumah?",
-    "first_live": "Ini Halo, jalur siaga api. Sensor melaporkan panas di lahan. Apa Anda melihat asap dari rumah? Tekan satu untuk ya, dua untuk tidak.",
-    "first_crew": "Ini Halo. Gambut terbakar di dekat {place}. Bisa datang membantu? Tekan satu untuk ya, dua untuk tidak.",
-    "first_message": "Ini Halo, ada pesan dari ketua regu. {said}",
+    "first_field": "Sensor di lahan melaporkan panas. Anda di rumah {you}, dan ada asap di {way}. Apa Anda melihat asap dari rumah?",
+    "first_live": "Halo, ini Halo, jalur siaga api desa Anda. Sensor melaporkan panas di lahan. Apa Anda melihat asap dari rumah?",
+    "first_crew": "Halo, ini Halo, jalur siaga api desa Anda. Lahan terbakar di dekat {place}. Bisa datang membantu?",
+    "first_message": "Halo, ini Halo, ada pesan dari ketua regu. {said}",
     "message_again": "Tekan satu kalau sudah paham.",
     "message_thanks": "Terima kasih.",
     "w_smoke": "Apa Anda melihat asap dari rumah?",
     "w_way_short": "Asapnya ke arah mana?",
     "v_come": "Bisa datang membantu?",
+    # Cara orang bicara di telepon
+    "sorry": "Maaf, saya kurang dengar.",
+    "here": "Ya, saya di sini.",
+    "take_time": "Silakan, saya tunggu.",
+    "moment": "Baik, sebentar.",
     "right": "{what}, betul?",
     "right_again": "Tekan satu kalau betul, dua kalau bukan.",
     "a_who": "Ini Halo, suara komputer dari regu api desa Anda.",
+    "a_who_training": "Saya Halo, AI yang menelepon warga di sekitar kebakaran dan bertanya apa yang mereka lihat. Ini hanya latihan, dan Anda berperan sebagai warga.",
     "a_do": "Jauhi asapnya, dan tolong jangan pergi memeriksa.",
     "a_danger": "Kalau asapnya mendekat, segera pergi dan telepon satu satu tiga.",
+    "a_danger_field": "Kalau asapnya mendekat, segera pergi dan telepon pemadam kebakaran.",
     "a_where": "Saya belum tahu, karena itu saya bertanya ke rumah di sekitarnya.",
     "a_other": "Saya hanya bisa bicara soal apinya.",
     "a_meet": "Kumpul di pos api, ketua regu akan menjelaskan sisanya.",
     "a_wait": "Tidak ada yang masuk ke lahan sebelum ketua regu mengizinkan.",
+    # Disambungkan ke orang
+    "rescue": "Keluar kalau bisa, jauhi asapnya. Jangan tutup telepon, saya sambungkan ke ketua regu.",
+    "rescue_alone": "Keluar kalau bisa, jauhi asapnya, dan telepon satu satu tiga sekarang. Ketua regu saya kabari.",
+    "rescue_training": "Keluar kalau bisa, jauhi asapnya. Kalau ini alarm sungguhan, sekarang Anda saya sambungkan ke ketua regu.",
+    "connecting": "Sebentar, saya sambungkan ke ketua regu.",
+    "connecting_training": "Kalau ini alarm sungguhan, Anda saya sambungkan ke ketua regu. Dalam latihan ini, Anda bicara dengan saya.",
+    "connecting_none": "Saat ini saya tidak bisa menyambungkan ke orang, tapi semua yang Anda katakan sampai ke regu.",
+    "whisper": "Ini Halo. {who} butuh pertolongan dan sedang di telepon. Tekan tombol apa saja untuk bicara dengan mereka.",
+    "whisper_plain": "Ini Halo. {who} ingin bicara dengan Anda. Tekan tombol apa saja untuk menerima.",
+    "not_taken": "Belum ada yang bisa menerima telepon. Jauhi asapnya kalau bisa, dan telepon satu satu tiga.",
+    "not_taken_plain": "Belum ada yang bisa menerima telepon. Silakan telepon lagi kalau Anda melihat atau mencium asap.",
+    "b_help": "Rumah {n} butuh pertolongan. Mungkin ada orang dalam bahaya di sana.",
+    # Pengunjung situs yang minta ditelepon
+    "invited": "Halo, ini Halo. Anda minta ditelepon lewat situs kami. Ini hanya latihan, tidak ada kebakaran sungguhan. Sudah siap?",
+    "invited_ask": "Sudah siap?",
+    "invited_when": "Bilang ya kalau sudah siap.",
+    "invited_who": "Saya Halo, AI yang menelepon warga di sekitar kebakaran dan bertanya apa yang mereka lihat. Seseorang mengetik nomor Anda di situs kami untuk mencobanya.",
+    "invited_no": "Baik, maaf mengganggu. Nomor ini tidak akan saya telepon lagi.",
     "b_tell_how": "Katakan begini: bilang ke regu, bawa masker.",
     "w_smoke_again": "Tekan satu kalau Anda melihat asap, dua kalau tidak.",
     "w_smell": "Apa Anda mencium bau asap?",
@@ -39,6 +65,7 @@ TEXT = {
     "w_close": "Apa dekat dengan rumah Anda?",
     "w_close_again": "Tekan satu kalau dekat rumah Anda, dua kalau tidak.",
     "w_leave": "Jauhi asapnya sekarang, dan telepon damkar di satu satu tiga.",
+    "w_leave_field": "Jauhi asapnya sekarang, dan telepon pemadam kebakaran.",
     "w_thanks": "Terima kasih. Tolong jangan ke sana sendiri. Regu yang akan datang.",
     "w_smells": "Terima kasih. Tutup jendela, dan tolong jangan pergi memeriksa.",
     "w_clear": "Terima kasih. Telepon lagi kalau Anda melihat atau mencium asap.",
@@ -51,7 +78,7 @@ TEXT = {
     "v_cannot": "Baik. Saya tanya orang lain.",
     "confused": "Saya belum paham. Nanti saya telepon lagi.",
     "silence": "Halo, masih di sana?",
-    "report_ask": "Ini Halo. Mau melaporkan asap? Tekan satu untuk ya.",
+    "report_ask": "Halo, ini Halo, jalur siaga api desa Anda. Mau melaporkan asap?",
     "no_alarm": "Saat ini tidak ada alarm.",
     "role_change": "Sekarang Anda ketua regunya. Tanya saya: di mana apinya?",
     "b_ready": "Halo, untuk ketua regu. Tanya saya: di mana apinya?",
@@ -245,7 +272,8 @@ def seen(things) -> str:
 # ---- api dan regu ----------------------------------------------------------------------------------------
 
 PLACES = {"tree": "pohon tua", "mosque": "masjid", "tower": "menara air", "palms": "kebun sawit", "pump_house": "rumah pompa", "post": "pos api", "bridge": "jembatan",
-          "estate": "perumahan", "crossing": "perlintasan kereta", "river": "sungai", "warehouse": "gudang", "farm": "rumah kebun", "forest": "hutan gelam", "canal": "kanal"}
+          "estate": "perumahan", "crossing": "perlintasan kereta", "river": "sungai", "warehouse": "gudang", "farm": "rumah kebun", "forest": "hutan gelam", "canal": "kanal",
+          "woods": "hutan", "stream": "kali kecil", "lake": "danau", "sea": "laut", "church": "gereja", "temple": "kuil", "school": "sekolah", "station": "stasiun", "railway": "rel kereta", "main_road": "jalan raya"}
 COMPASS = {"north": "utara", "north_east": "timur laut", "east": "timur", "south_east": "tenggara", "south": "selatan", "south_west": "barat daya", "west": "barat", "north_west": "barat laut"}
 
 
@@ -255,6 +283,10 @@ def people(n: int) -> str:
 
 def homes(n: int) -> str:
     return f"{number(n)} rumah"
+
+
+def house(n: int) -> str:
+    return f"Rumah {number(n)}"
 
 
 def pumps(n: int) -> str:

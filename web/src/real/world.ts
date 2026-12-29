@@ -2,7 +2,8 @@ import * as THREE from "three";
 import type { Peat, Pose } from "../live";
 import { Blaze } from "./blaze";
 import { Film } from "./film";
-import { file, type Site, TIERS, U } from "./kit";
+import { madeSite, type PlaceId } from "../places";
+import { file, pictures, type Site, TIERS, U } from "./kit";
 import { buildGround, buildLines } from "./land";
 import { buildMarks, type Play } from "./marks";
 import { buildCrew, buildDrone, buildMasts, buildTruck } from "./people";
@@ -18,7 +19,7 @@ export type Look = { eye: THREE.Vector3; look: THREE.Vector3; fov: number; shift
 export type Scene = { peat: Peat | null; pose: Pose; up: boolean; calm: boolean; faint: boolean; marks: boolean; fire: number; pip: { x: number; y: number; w: number; h: number } | null; behind?: Look };
 const LIGHTS = 1; // Halo's own light over the land; the drone's camera does not see it
 
-export async function loadSite(name: string): Promise<Site> { const own = (window as unknown as { SITES?: Record<string, Site> }).SITES?.[name]; return own ?? (await fetch(file(`sites/${name}/site.json`))).json(); }
+export async function loadSite(name: PlaceId): Promise<Site> { if (name.startsWith("@")) return madeSite(name); const own = (window as unknown as { SITES?: Record<string, Site> }).SITES?.[name]; return own ?? (await fetch(file(`sites/${name}/site.json`))).json(); }
 
 /** A real place in three dimensions, in the last sun of a dry day. */
 export class World {
@@ -41,8 +42,8 @@ export class World {
     U.uWind.value.set(Math.sin(blow), -Math.cos(blow));
     s.fog = new THREE.FogExp2(0xffffff, 0.0003);
     let n = 0; const count = <T,>(p: Promise<T>) => p.then((v) => { step(++n / 6); return v; });
-    const mask = new Image(); mask.src = file(`sites/${site.name}/mask.png`);
-    const [ground, sky, lines, town] = await Promise.all([count(buildGround(site)), count(buildSky(w.gl)), count(buildLines(site)), count(buildTown(site)), mask.decode()]);
+    const { mask } = await pictures(site); // also plants the trees of a land that was made just now
+    const [ground, sky, lines, town] = await Promise.all([count(buildGround(site)), count(buildSky(w.gl)), count(buildLines(site)), count(buildTown(site))]);
     const plants = await count(buildPlants(site, t, mask));
     s.add(ground, lines.root, town, plants.root, (w.dome = sky.dome));
     s.environment = sky.light; s.environmentIntensity = 0.62; w.over.environment = null;

@@ -13,6 +13,7 @@ import httpx
 from .config import Config
 from .incident import Helper, Home, Incident, Village
 
+LONGEST = 2100  # seconds. Halo itself ends a talk after four minutes; the rest is for somebody who was handed over to a person
 PHONE = re.compile(r"\+\d{8,15}")
 
 
@@ -62,11 +63,11 @@ class Dialer:
             r = await self.http.post(
                 f"https://api.twilio.com/2010-04-01/Accounts/{cfg.account_sid}/Calls.json", auth=(cfg.api_key_sid, cfg.api_key_secret),
                 data={"To": phone, "From": cfg.twilio_number, "Url": cfg.public_url + "/voice/person" + query,
-                      "StatusCallback": cfg.public_url + "/voice/person/over" + query, "Timeout": cfg.ring_seconds, "TimeLimit": 240})
+                      "StatusCallback": cfg.public_url + "/voice/person/over" + query, "Timeout": cfg.ring_seconds, "TimeLimit": LONGEST})
             if r.status_code >= 300:
                 print(f"a call was refused: HTTP {r.status_code}", flush=True)
                 return
-            await asyncio.wait_for(over.wait(), cfg.ring_seconds + 270)
+            await asyncio.wait_for(over.wait(), cfg.ring_seconds + LONGEST + 30)
         except (httpx.HTTPError, asyncio.TimeoutError) as error:
             print(f"a call failed: {type(error).__name__}", flush=True)
         finally:

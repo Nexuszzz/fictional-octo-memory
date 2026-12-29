@@ -73,7 +73,7 @@ _LONGEST = max(len(p.split()) for p in _PHRASES)
 
 def normalize(text: str) -> str:
     t = text.lower().replace("\u2019", "'")
-    t = re.sub(r"\b(don|won|can|isn|shouldn)['\s]?t\b", lambda m: "do not" if m[1] == "don" else m[1] + " not", t) if "'t" in t or "dont" in t else t
+    t = re.sub(r"\b(ca|wo|do|does|did|is|are|was|were|have|has|could|would|should|must)n(?:'| )?t\b", lambda m: {"ca": "can", "wo": "will"}.get(m[1], m[1]) + " not", t).replace("cannot", "can not")
     for short, full in (("what's", "what is"), ("that's", "that is"), ("let's", "let us"), ("i'm", "i am"), ("it's", "it is"), ("there's", "is there"), ("where's", "where is"), ("you're", "you are")):
         t = t.replace(short, full)
     t = t.replace("\u00b0", " degrees ").replace("-", " ").replace("'", "")

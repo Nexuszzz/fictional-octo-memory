@@ -1,0 +1,74 @@
+/* One look for every page. Two colours carry the meaning everywhere, on the 3D field, in the call and on the desk:
+   blue is what a person said on the phone, orange is the fire. Green only ever says that somebody is on the way. */
+:root {
+  color-scheme: light;
+  --ink: #15211c; --ink-2: #475750; --ink-3: #5d6d65;
+  --paper: #fff; --land: #f0f4ee; --land-2: #e4ebe1; --edge: #d5ded2; --edge-2: #b3c0b1;
+  --sight: #1557d6; --sight-2: #0f45ad; --sight-wash: #e7eefc; --sight-lit: #6fd0ff;
+  --fire: #d9481c; --fire-2: #ad3510; --fire-wash: #fdece4; --fire-lit: #ffa66b;
+  --crew: #0d7a5f; --crew-wash: #dff2eb; --crew-lit: #79ddbd;
+  --night: #0e1613;
+  --sign: "National Park Variable", "Geist Variable", system-ui, sans-serif;
+  --body: "Geist Variable", system-ui, sans-serif;
+  --side: clamp(20px, 5vw, 76px);
+  --bar: 64px; /* the part of the top bar that stays in sight */
+}
+*, *::before, *::after { box-sizing: border-box; min-width: 0; margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+html, body, #root { min-height: 100%; }
+body { background: var(--land); color: var(--ink); font: 450 16px/1.55 var(--body); }
+h1, h2, h3, h4 { font-family: var(--sign); font-weight: 700; line-height: 1.12; letter-spacing: -0.012em; text-wrap: balance; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; } button:disabled { cursor: default; }
+a { color: var(--sight); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--sight); outline-offset: 3px; border-radius: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.go, .plain, .land { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 0 20px; border-radius: 6px; font: 650 16px/1.2 var(--body); text-decoration: none; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.go { background: var(--sight); color: #fff; } .go:hover:not(:disabled) { background: var(--sight-2); }
+.go:disabled { background: var(--land-2); color: var(--ink-3); }
+.plain { background: var(--paper); color: var(--ink); border: 1px solid var(--edge-2); } .plain:hover:not(:disabled) { border-color: var(--ink-2); background: var(--land); } .plain:disabled { opacity: 0.5; }
+.land { background: var(--fire-2); color: #fff; } .land:hover:not(:disabled) { background: #8f2b0c; } .land:disabled { opacity: 0.55; }
+:is(.go, .plain, .land) svg { width: 18px; height: 18px; flex: none; }
+
+/* the bar on top of every page */
+.top { display: flex; align-items: center; gap: 12px 28px; height: 64px; padding: 0 var(--side); background: var(--paper); border-bottom: 1px solid var(--edge); }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: 750 22px/1 var(--sign); letter-spacing: -0.01em; } .brand img { display: block; border-radius: 7px; }
+.modes { display: flex; align-self: stretch; gap: 4px; }
+.modes a { flex: none; display: flex; align-items: center; position: relative; padding: 0 12px; color: var(--ink-2); font-weight: 550; font-size: 15px; white-space: nowrap; text-decoration: none; }
+.modes a:hover { color: var(--ink); } .modes a[aria-current] { color: var(--ink); }
+.modes a[aria-current]::after { content: ""; position: absolute; inset: auto 12px 0; height: 3px; background: var(--sight); }
+.top .end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.top :is(.go, .plain) { min-height: 40px; padding: 0 16px; font-size: 15px; }
+
+/* the right end of the bar: the way in, or who is in */
+.enter { padding: 10px 6px; color: var(--ink); font-weight: 600; font-size: 15px; white-space: nowrap; text-decoration: none; } .enter:hover { text-decoration: underline; } .asking { min-height: 40px; }
+.me { position: relative; } .me summary { display: flex; align-items: center; gap: 6px; min-height: 40px; font-weight: 600; font-size: 15px; cursor: pointer; list-style: none; } .me summary::-webkit-details-marker { display: none; } .me summary span { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .me summary svg { width: 17px; height: 17px; flex: none; color: var(--ink-3); } .me[open] summary svg { rotate: 180deg; }
+.me > div { position: absolute; z-index: 20; right: 0; top: calc(100% + 6px); width: max-content; min-width: 210px; max-width: min(320px, 100vw - 32px); padding: 6px 0; background: var(--paper); border: 1px solid var(--edge-2); border-radius: 6px; box-shadow: 0 10px 30px rgb(11 20 16 / 0.18); }
+.me p { padding: 7px 16px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--edge); font-size: 14px; color: var(--ink-3); overflow-wrap: anywhere; } .me div :is(a, button) { display: block; width: 100%; padding: 9px 16px; font-size: 15px; font-weight: 550; text-align: left; color: var(--ink); text-decoration: none; } .me div :is(a, button):hover { background: var(--land); }
+
+/* numbered steps in the bar: the demo has four, a new village three */
+.progress { list-style: none; padding: 0; display: flex; align-items: center; margin: 0 auto; }
+.progress li { display: flex; align-items: center; gap: 9px; font-weight: 550; font-size: 15px; color: var(--ink-3); white-space: nowrap; } .progress li + li::before { content: ""; width: clamp(14px, 2.4vw, 40px); height: 2px; margin: 0 6px 0 14px; background: var(--edge-2); }
+.progress b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--edge-2); font: 700 14px/1 var(--sign); }
+.progress [aria-current] { color: var(--ink); font-weight: 650; } .progress [aria-current] b { background: var(--ink); border-color: var(--ink); color: #fff; }
+.progress .past { color: var(--ink-2); } .progress .past b { background: var(--sight); border-color: var(--sight); color: #fff; } .progress .past + li::before { background: var(--sight); }
+
+/* two places to train at, or two ways to look at something */
+.pick { flex: none; display: inline-flex; padding: 3px; gap: 2px; border-radius: 6px; background: var(--land-2); }
+.pick button { flex: none; min-height: 34px; padding: 0 13px; border-radius: 4px; font-weight: 580; font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+.pick button:hover { color: var(--ink); } .pick button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgb(21 33 28 / 0.16); }
+
+@media (max-width: 1100px) { .progress span { display: none; } .progress [aria-current] span { display: inline; } }
+
+/* the Android app has its own menu for the modes, and its window cannot save files */
+.in-app :is(.modes, .file) { display: none; }
+
+@media (max-width: 860px) {
+  /* two rows: who one is, and below it the pages. Only the pages stay in sight where the bar sticks */
+  :root { --bar: 42px; } .in-app { --bar: 58px; }
+  .top { padding: 0 16px; gap: 0 12px; height: auto; min-height: 58px; flex-wrap: wrap; } .top > .brand, .top > .end { min-height: 58px; } .top .modes { order: 3; flex: 0 0 calc(100% + 18px); height: 42px; margin-inline: -9px; gap: 0; overflow-x: auto; scrollbar-width: none; } .modes a { padding: 0 9px; font-size: 14.5px; } .modes a[aria-current]::after { inset: auto 9px 0; }
+  .progress { margin: 0; } .progress li { gap: 7px; font-size: 14px; } .progress li + li::before { width: 10px; margin: 0 5px; }
+}
+@media (max-width: 400px) { .modes .long { display: none; } }
+@media (max-width: 560px) { .progress li:not([aria-current]), .progress li::before { display: none !important; } .progress { margin-right: auto; } .progress b { width: auto; padding: 0 9px; border-radius: 13px; } .progress b::after { content: var(--of, "\00a0of 4"); } .progress [aria-current] b { display: flex; align-items: center; } }

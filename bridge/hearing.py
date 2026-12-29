@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 
 from .incident import Way
@@ -23,6 +24,7 @@ class BrainError(Exception):
     """The model is down, slow or confused."""
 
 
+LOOKING = 12  # seconds somebody gets to go to the window after "hold on"
 LONG = 8  # words; a longer sentence may hold more than the fixed words can find
 COMPASS = {"north": 0, "north_east": 45, "east": 90, "south_east": 135, "south": 180, "south_west": 225, "west": 270, "north_west": 315}
 SIDES = {"front": 0, "right": 90, "behind": 180, "left": 270}
@@ -153,6 +155,8 @@ def settle(h: Heard, text: str, words, places: dict[str, str]) -> Heard:
     if h.come is not None:  # a helper
         way, smoke = None, ""
         minutes = minutes if minutes is not None or h.come is False else next(iter(words.numbers(text)), None)
+    if h.close is False and words.far(text) is False:  # "it is not far from here" is no reason to stay
+        h = replace(h, close=None)
     return replace(h, smoke=smoke, way=way if smoke == "sees" or h.smoke in ("", "sees") else None, minutes=minutes, pump=h.pump if PUMP.search(text) else None)
 
 
@@ -165,16 +169,70 @@ class Interview(Line):
     _unheard = ""  # said while the model was still thinking about it: people pause in the middle of a sentence
 
     async def _hear(self, text: str) -> None:
+        """Danger first, then what people say on any phone call, then the answer: by fixed words if they are enough, otherwise by the model."""
         if self._unheard:
             text = f"{self._unheard} {text}"
         self._hush()
         words = WORDS[self.lang]
-        if self.brain and not words.machine(text) and (len(text.split()) > LONG or not self.talk.knows(words, text)):
+        machine = words.machine(text)
+        if not machine and self.talk.KIND == "resident" and words.trapped(text):
+            self._unheard = ""
+            return await self._rescue()
+        if self._just_picked_up(text):
+            return await self._start_over()
+        asked, rest = words.asks(text)
+        plain = self.talk.knows(words, rest)
+        if asked and not plain and not machine and (not self.brain or len(rest.split()) <= 3):
+            self._unheard = ""
+            return await self._small_talk(asked, text)
+        if self.brain and not machine and (len(rest.split()) > LONG or not plain):
             self._unheard = text
             self._speech = asyncio.create_task(self._understand(text))
         else:
             self._unheard = ""
             await self._say_all(self.talk.hear(text, self.lang))
+
+    def _just_picked_up(self, text: str) -> bool:
+        """"Yes?" before the question was asked is how people pick up a phone, not an answer."""
+        return not self.typed and self.now() < self._asked_by and WORDS[self.lang].bare_yes(text)
+
+    async def _small_talk(self, asked: str, text: str) -> None:
+        """They asked something, or said "hello?", "sorry?" or "hold on". No model is needed for that."""
+        if asked == "hello" and self.talk.stage in ("smoke", "come"):
+            return await self._start_over()
+        if asked == "human":
+            return await self._want_person()
+        if asked == "language":
+            await self._switch()
+            return await self._say_all(self.talk.question(self.lines))
+        if asked == "wait":
+            self._nudged = self.now() + LOOKING
+        await self._say_all(self.talk.hear(text, self.lang))
+
+    async def _start_over(self) -> None:
+        """They talked into the greeting, so they have not heard who is calling."""
+        raise NotImplementedError
+
+    async def _rescue(self) -> None:
+        """Somebody in this home is in danger."""
+        raise NotImplementedError
+
+    async def _want_person(self) -> None:
+        """They would rather talk to a person."""
+        raise NotImplementedError
+
+    @asynccontextmanager
+    async def _patiently(self):
+        """Nobody should hear silence while the model thinks."""
+        async def later():
+            await asyncio.sleep(self.cfg.filler)
+            await self.say("moment", hold=True)
+        task = None if self.typed else asyncio.create_task(later())  # the website shows that Halo is thinking
+        try:
+            yield
+        finally:
+            if task:
+                task.cancel()
 
     async def _hear_key(self, digit: str) -> None:
         """A key is certain, so it replaces whatever is still being understood."""
@@ -191,7 +249,8 @@ class Interview(Line):
         t, places = self.lines, self.talk.incident.village.places
         question = " ".join(self.text(key, **values) for key, values in self.talk.question(t))
         try:
-            heard = await asyncio.wait_for(self.brain.listen(self.talk.KIND, text, question, t.NAME, {p: t.place(p) for p in places}), self.cfg.llm_timeout)
+            async with self._patiently():
+                heard = await asyncio.wait_for(self.brain.listen(self.talk.KIND, text, question, t.NAME, {p: t.place(p) for p in places}), self.cfg.llm_timeout)
         except (BrainError, asyncio.TimeoutError):  # slow, down or confused: the fixed words do what they can
             heard = None
         finally:
@@ -206,4 +265,12 @@ class Interview(Line):
             await self._say_all(self.talk.hear(text, self.lang))
 
     async def _say_all(self, lines) -> None:
+        """Several lines are one answer: without ``hold`` Twilio would drop each of them as soon as the next one arrives."""
+        for i, (key, values) in enumerate(lines, 1):
+            await self.say(key, hold=i < len(lines) or self.talk.done, **values)
+        if self.talk.done:
+            await self._talked()
+
+    async def _talked(self) -> None:
+        """Nothing more to ask."""
         raise NotImplementedError

@@ -35,6 +35,7 @@ __pycache__/
 node_modules/
 web/dist/
 usage.json
+accounts.db*
 village.json
 
 models/

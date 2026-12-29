@@ -253,7 +253,7 @@ BROWSER = {"account_sid": "AC" + "0" * 32, "api_key_sid": "SK" + "0" * 32, "api_
 
 
 def test_browser_calls_are_off_without_settings(site):
-    assert site.get("/api/info").json() == {"number": "", "browserCalls": False}
+    assert site.get("/api/info").json() == {"number": "", "browserCalls": False, "callMe": []}
     assert site.post("/api/browser-call").status_code == 404
 
 

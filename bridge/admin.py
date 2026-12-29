@@ -1,6 +1,7 @@
 """Admin mode: the duty officer's desk.
 
   WS   /desk              {"mode": "training"}: a village of one's own to try the desk. Nobody is called.
+                          {"mode": "own"}: the same with the village of one's account, see accounts.py
                           {"mode": "real"}: the real village, only after signing in
   POST /api/admin/login   {"password": ...} -> a session cookie, for twelve hours
   POST /api/admin/logout
@@ -22,12 +23,12 @@ from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, Response
 
 from . import lines_en
+from .accounts import COOKIE as ACCOUNT, Accounts
 from .brain import BrainError
 from .hub import Hub, WebBrain
 from .incident import Incident
-from .land import SITES
 from .person_call import PersonCall
-from .training import neighbours, village
+from .training import answers, neighbours, own, village
 
 COOKIE, STAY = "halo_admin", 12 * 3600
 MAX_TRAINING = 20
@@ -40,8 +41,10 @@ def masked(phone: str) -> str:
 class Desk:
     """One open desk. ``real`` works on the village that everybody shares, training on a village of its own."""
 
-    def __init__(self, hub: Hub, real: bool, site: dict | None = None, now=time.monotonic):
-        self.hub, self.real, self.now = hub, real, now
+    def __init__(self, hub: Hub, real: bool, site: dict | None = None, now=time.monotonic, drawn: dict | None = None):
+        """``drawn`` is the village of an account. It is only ever practised with."""
+        self.hub, self.real, self.now, self.drawn = hub, real, now, not real and drawn is not None
+        site = own(drawn) if self.drawn else site
         self.site = site or hub.site
         self.own = None if real else village(self.site)
         self.brain = hub.brain if real else WebBrain(hub) if hub.brain else None
@@ -95,7 +98,7 @@ class Desk:
             return
         self.close()
         cfg = self.hub.cfg
-        self._incident = Incident(self.own, neighbours(land=self.site), node, confirmed, self.now, cfg.sim_speed, minute=cfg.training_minute)
+        self._incident = Incident(self.own, neighbours(land=self.site, script=answers(self.site, node) if self.drawn or self.site.get("made") else None), node, confirmed, self.now, cfg.sim_speed, minute=cfg.training_minute)
         self._task = asyncio.create_task(self._incident.run())
 
     def _end(self) -> None:
@@ -123,7 +126,7 @@ class Desk:
         v = self.village
         phones = lambda who: [masked(p) for p in who.phones]
         return {
-            "type": "village", "real": self.real, "name": "Your village" if self.real else self.site["name"], "site": "" if self.real else self.site.get("id", ""), "box": v.box,
+            "type": "village", "real": self.real, "own": self.drawn, "name": "Your village" if self.real else self.site["name"], "site": "" if self.real else self.site.get("id", ""), "box": v.box,
             "homes": [{"n": h.n, "x": h.x, "y": h.y, "faces": h.faces, "phones": phones(h)} for h in v.homes],
             "crew": [{"name": c.name, "away": c.away, "pump": c.pump, "phones": phones(c)} for c in v.crew],
             "places": [{"id": p, "name": lines_en.place(p), "x": x, "y": y} for p, (x, y) in v.places.items()],
@@ -180,7 +183,7 @@ class Door:
         self._sessions.pop(key or "", None)
 
 
-def add_admin(app: FastAPI, hub: Hub, visitor, same_site, limiter) -> Door:
+def add_admin(app: FastAPI, hub: Hub, visitor, same_site, limiter, accounts: Accounts) -> Door:
     cfg = hub.cfg
     door, wrong, wrong_all, trying = Door(cfg.admin_password), limiter(5, 600), limiter(40, 600), limiter(40, 3600)
     desks: set[Desk] = set()
@@ -228,18 +231,26 @@ def add_admin(app: FastAPI, hub: Hub, visitor, same_site, limiter) -> Door:
             if real and not (door.inside(key) and hub.village):
                 await ws.send_json({"type": "locked"})
                 return await ws.close()
+            mine = isinstance(hello, dict) and hello.get("mode") == "own"
+            me = accounts.who(ws.cookies.get(ACCOUNT)) if mine else None
+            if mine and not (me and me["village"]):
+                await ws.send_json({"type": "locked"})
+                return await ws.close()
             if not real and (trying.full(visitor(ws)) or sum(not x.real for x in desks) >= MAX_TRAINING):
                 await ws.send_json({"type": "wait"})
                 return await ws.close()
             if not real:
                 trying.add(visitor(ws))
-            d = Desk(hub, real, SITES.get(str(hello.get("site", ""))) if isinstance(hello, dict) else None)
+            d = Desk(hub, real, await hub.place_for(visitor(ws), str(hello.get("site", ""))) if isinstance(hello, dict) and not real and not mine else None, drawn=me["village"] if me else None)
             desks.add(d)
             await ws.send_json(d.place())
 
+            def welcome() -> bool:  # signing out closes every desk of that session
+                return door.inside(key) if real else not mine or accounts.who(ws.cookies.get(ACCOUNT)) is not None
+
             async def show():
                 told, shown = 0, None
-                while not real or door.inside(key):  # signing out closes every desk of that session
+                while welcome():
                     if shown is not d.incident:
                         told, shown = 0, d.incident
                     state = d.state(told)
@@ -253,7 +264,7 @@ def add_admin(app: FastAPI, hub: Hub, visitor, same_site, limiter) -> Door:
             async def hear():
                 while True:
                     m = json.loads(await ws.receive_text())
-                    if isinstance(m, dict) and (not real or door.inside(key)):
+                    if isinstance(m, dict) and welcome():
                         answer = await d.do(m)
                         if answer:
                             await ws.send_json(answer)

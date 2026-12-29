@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from .land import SITES
 
@@ -36,13 +37,18 @@ class Config:
     village_file: str = field(default="", repr=False)
     leaders: frozenset = field(default=frozenset(), repr=False)
     admin_password: str = field(default="", repr=False)
+    accounts_file: str = ""  # where people who sign up on the website are kept; empty: only in memory
     language: str = "id"
     calls_per_second: float = 1.0
+    # A visitor of the website may ask for a training call to their own phone
+    call_me: tuple = ()  # the countries it may go to, such as ("+1", "+62"); empty: nobody can ask
+    call_me_per_day: int = 40
     ring_seconds: int = 20
     goodbye_pause: float = 6  # lets the last sentence finish before hanging up
     patience: float = 1.0
     word_seconds: float = 0.36  # how long one spoken word takes, roughly
     training_minute: float = 6  # seconds; so the crew really arrives while somebody is trying Halo
+    filler: float = 1.0  # seconds; if the model needs longer, the caller hears "one moment" instead of silence
     nudge: float = 10  # a training caller who says nothing for so long gets help
     max_typed: int = 20  # training without a phone, on the website: no phone bill
     web_ai_per_day: int = 400  # requests to the model from all of them together
@@ -83,6 +89,10 @@ class Config:
         return all((self.village_file, self.alarm_token, self.twilio_number, self.account_sid, self.api_key_sid, self.api_key_secret, self.public_url))
 
     @property
+    def calls_back(self) -> bool:
+        return all((self.call_me, self.twilio_number, self.twilio_auth_token, self.account_sid, self.api_key_sid, self.api_key_secret, self.public_url))
+
+    @property
     def browser_calls(self) -> bool:
         return all((self.account_sid, self.api_key_sid, self.api_key_secret, self.twiml_app_sid, self.public_url))
 
@@ -106,6 +116,9 @@ def load(env=None) -> Config:
         raise SystemExit("ADMIN_PASSWORD must have at least 12 characters")
     if get("VILLAGE_LANGUAGE", "id") not in ("id", "en"):
         raise SystemExit("VILLAGE_LANGUAGE must be id or en")
+    countries = tuple(c.strip() for c in get("CALL_ME", "").split(",") if c.strip())
+    if not all(re.fullmatch(r"\+[1-9]\d{0,3}", c) for c in countries):
+        raise SystemExit("CALL_ME must be country codes, such as +1,+62")
     site = get("TRAINING_SITE", "kalampangan").strip()
     if site not in SITES:
         raise SystemExit("TRAINING_SITE must be one of " + ", ".join(SITES))
@@ -133,8 +146,11 @@ def load(env=None) -> Config:
         village_file=get("VILLAGE_FILE", "").strip(),
         leaders=numbers("LEADERS"),
         admin_password=password,
+        accounts_file=get("ACCOUNTS_FILE", "").strip() or str(Path(__file__).parent.parent / "accounts.db"),
         language=get("VILLAGE_LANGUAGE", "id"),
         calls_per_second=_number("CALLS_PER_SECOND", 1),
+        call_me=countries,
+        call_me_per_day=int(_number("CALL_ME_PER_DAY", 40)),
         training_site=site,
         llm_provider=provider,
         llm_key=key.strip(),

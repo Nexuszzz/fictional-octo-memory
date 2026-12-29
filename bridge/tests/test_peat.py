@@ -30,7 +30,7 @@ from bridge.training import METERS, neighbours, village
 SMOKE = {"en": ["yes", "yes I see smoke", "no, I see smoke", "no wait, there is smoke", "I see flames", "the field is burning", "not close, but there's smoke", "there is a red glow", "I can see fire over there"],
          "id": ["ya", "ada asap", "tidak, saya lihat asap", "ada api di sana", "kelihatan asap", "lahannya terbakar", "langitnya merah"]}
 SMELL = {"en": ["I only smell it", "no, but I smell something", "I can't see it but it smells burnt", "it stinks"], "id": ["cuma bau", "tidak lihat, tapi tercium bau asap", "bau asap"]}
-NOTHING = {"en": ["no", "no smoke", "nothing", "I don't see anything", "there is no fire", "no smoke at all"], "id": ["tidak", "tidak ada asap", "nggak ada api", "belum lihat", "gak kelihatan"]}
+NOTHING = {"en": ["no", "no smoke", "nothing", "I don't see anything", "there is no fire", "no smoke at all", "I didn't see any smoke", "I couldn't see smoke", "there isn't any smoke", "I haven't seen any fire", "I cannot see smoke"], "id": ["tidak", "tidak ada asap", "nggak ada api", "belum lihat", "gak kelihatan"]}
 MACHINES = ["Hi, we're not home right now. Please leave a message after the tone.", "The number you are calling is not available. Please try again later.",
             "Nomor yang Anda tuju sedang sibuk.", "Nomor yang Anda tuju tidak aktif, cobalah beberapa saat lagi."]
 SMALL = Village([Home(1, 0, 0, 90), Home(2, 400, 0, 270), Home(3, 0, 400, 180)], [Helper("Joko", 8, True), Helper("Sari", 12), Helper("Budi", 15)],
@@ -391,7 +391,7 @@ async def test_a_silent_judge_is_helped_and_the_demo_goes_on():
 async def test_nobody_is_asked_while_halo_is_still_talking():
     async with Phone(resident=True, nudge=0.1, word_seconds=0.05) as p:
         assert p.call.quiet() < -1  # several sentences are still being spoken
-        await p.say("yes")
+        await p.say("yes, I see smoke")
         assert -1 < p.call.quiet() < 0  # the answer cut them off; now only the next question is spoken
         assert "Are you there?" not in p.spoken
 

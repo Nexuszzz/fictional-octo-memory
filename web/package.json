@@ -11,8 +11,10 @@
     "views": "node scripts/render-views.mjs"
   },
   "dependencies": {
-    "@fontsource/m-plus-rounded-1c": "6.0.0",
+    "@fontsource-variable/geist": "6.0.1",
+    "@fontsource-variable/national-park": "6.0.1",
     "@twilio/voice-sdk": "2.19.2",
+    "lucide-react": "1.96.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.188.0"

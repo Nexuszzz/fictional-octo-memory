@@ -15,6 +15,7 @@ services:
     environment:
       PUBLIC_URL: https://${HALO_DOMAIN:?set HALO_DOMAIN to your domain}
       LLM_URL: http://ear:8080
+      ACCOUNTS_FILE: /data/accounts.db
     volumes:
       - halo_data:/data
     stop_grace_period: 15s

@@ -12,9 +12,9 @@ import time
 from . import guard
 from . import brain as ai
 from .drone import Done, SimDrone
-from .hearing import Interview
+from .hearing import LOOKING, Interview
 from .incident import Incident
-from .locate import compass
+from .locate import bearing, compass
 from .peat_words import WORDS, Asked
 from .plan import MOVES, TURNS, Action, Kind, Plan, Verb
 from .talks import Witness
@@ -24,9 +24,11 @@ STAY_AWAKE = 30  # seconds between a silence landing and hanging up
 
 
 class Call(Interview):
-    def __init__(self, hub, sid: str, caller: str, brain=None, now=time.monotonic, live: Incident | None = None, typed: bool = False, site: dict | None = None):
+    def __init__(self, hub, sid: str, caller: str, brain=None, now=time.monotonic, live: Incident | None = None, typed: bool = False, site: dict | None = None, invited: str = ""):
         super().__init__(hub, sid, now)
         self.typed = typed  # on the website, without a phone
+        self.invited = invited  # they asked on the website to be called; see callme.py
+        self._waiting = bool(invited)  # until they say that they are ready
         self.watchers = 0
         self._nudges, self._nudged = 0, now()
         self._caller = caller  # never leaves this object
@@ -98,16 +100,28 @@ class Call(Interview):
             if self.incident.drill:
                 await self.say("drill", hold=True)
             return await self.say("b_ready")
+        if self.invited:
+            return await self.say("invited")
         await self.say("greeting", hold=True)
         if self.code:
             await self.say("greeting_code", hold=True, code=self.lines.digits(self.code))
         if not self.typed:
             await self.say("other_language", lang="id", hold=True)
+        await self._begin()
+
+    async def _begin(self) -> None:
         self._calling = asyncio.create_task(self.incident.run())
         await self._first()
 
     async def _first(self) -> None:
-        await self.say(self.site.get("first", "first"), you=self.site["you"])
+        you = next(h for h in self.site["homes"] if h["n"] == self.site["you"])
+        await self.say(self.site.get("first", "first"), you=you["n"], way=self.lines.COMPASS[compass(bearing(you["x"], you["y"], *self.site["fire"]))])
+
+    def text(self, key: str, **values) -> str:
+        """Halo names the Indonesian number of the fire service. At a place that somebody chose on the map it may be another one."""
+        if key == "a_who" and not self.live:
+            key = "a_who_training"
+        return super().text(key + "_field" if self.site.get("made") and key + "_field" in self.lines.TEXT else key, **values)
 
     async def heard(self, text: str, last: bool = True) -> None:
         self.last_input = self.now()
@@ -118,6 +132,10 @@ class Call(Interview):
             if last and text.strip():
                 self._nudges = 0
                 self.log("caller", text.strip()[:400])
+                if self._waiting:
+                    return await self._ready(text.strip()[:400])
+                if len(text.split()) <= 3 and self.parser.parse(text).kind == Kind.BYE:
+                    return await self.finish("bye")
                 if self.code and self.parser.parse(text).kind == Kind.CODE:
                     await self.say("code", hold=True, code=self.lines.digits(self.code))
                     return await self._first()
@@ -139,6 +157,8 @@ class Call(Interview):
         if word == "stop" and (self.flying or early):
             return None if early else await self.stop()
         self._hush()
+        if (word is None or word == "stop" and not self.airborne) and await self._aside(text):  # "hold on" is only for the drone if it flies
+            return
         if await self._about_fire(text):
             return
         question, self.question = self.question, None
@@ -153,6 +173,11 @@ class Call(Interview):
             return
         if self._pin is not None:  # only possible on the ground, so 0 and 9 are safe as PIN digits
             return await self._pin_key(digit)
+        if self._waiting:
+            if digit == "8":
+                await self._switch()
+                return await self.say("invited_ask")
+            return await self._ready("", {"1": True, "2": False}.get(digit))
         if self.role == "resident":
             if digit == "8" and self.talk.stage != "way":  # there, eight means south
                 await self._switch()
@@ -178,20 +203,69 @@ class Call(Interview):
 
     # ---- as a resident -----------------------------------------------------------------------------------
 
+    async def _ready(self, text: str, yes: bool | None = None) -> None:
+        """Somebody asked on the website for this call. It only goes on after the yes of whoever picked up."""
+        words = WORDS[self.lang]
+        asked, rest = words.asks(text) if text else ("", "")
+        if words.machine(text):
+            self.log("halo", "(mailbox)")
+            return await self.finish("bye")
+        if asked == "hello" or self._just_picked_up(text):
+            return await self._greet()
+        if asked == "language":
+            await self._switch()
+            return await self.say("invited_ask")
+        if asked == "wait":
+            self._nudged = self.now() + LOOKING
+            await self.say("take_time", hold=True)
+            return await self.say("invited_when")
+        yes = words.ready(rest) if yes is None else yes
+        if yes:
+            self._waiting = False
+            return await self._begin()
+        if yes is False:
+            self.hub.callme.declined(self.invited)
+            return await self.finish("invited_no")
+        await self.say("invited_who" if asked in ("who", "human", "do") else "sorry", hold=True)
+        await self.say("invited_ask")
+
+    async def _start_over(self) -> None:
+        await self.say("greeting", hold=True)
+        await self._first()
+
     async def _say_all(self, lines) -> None:
-        for key, values in lines:
-            await self.say(key, hold=self.talk.done, **values)
-        if self.talk.done:
-            await self._change_roles()
+        if [key for key, _ in lines] == ["a_who", "w_smoke"] and not self.typed:  # on a phone nobody sees where they live, so say it again
+            await self.say("a_who", hold=True)
+            return await self._first()
+        await super()._say_all(lines)
+
+    async def _talked(self) -> None:
+        await self._change_roles()
+
+    async def _rescue(self) -> None:
+        """In a real alarm they would now be connected to their crew leader, see person_call.py. Here the caller is the leader next."""
+        self.talk.trapped()
+        await self.say("rescue_training", hold=True)
+        await self._change_roles()
+
+    async def _want_person(self) -> None:
+        await self.say("connecting_training", hold=True)
+        if self.role == "resident":
+            await self._say_all(self.talk.question(self.lines))
 
     async def _change_roles(self) -> None:
-        if self.code and not self.watchers:  # nobody has opened the live view yet: say the code once more
+        if self.code and not self.watchers and not self.invited:  # nobody has opened the live view yet: say the code once more
             await self.say("code_again", hold=True, code=self.lines.digits(self.code))
         await self.say("role_change")
 
     async def _nudge(self) -> None:
         """A caller who does not know what to say must not be left in silence."""
         self._nudged, self._nudges = self.now(), self._nudges + 1
+        if self._waiting:
+            if self._nudges > 2:  # a mailbox, or a phone in a pocket
+                return await self.finish("bye_silence")
+            await self.say("silence", hold=True)
+            return await self.say("invited_ask")
         if self.role == "leader":
             if self._nudges <= 2 and not self.flying and not self.airborne:
                 await self.say("b_hint")
@@ -209,13 +283,31 @@ class Call(Interview):
         """Something changed while the leader is on the phone. It is said when nobody is talking, and only once."""
         item = f"{what}:{values.get('n', '')}"
         if self.role == "leader" and item not in self._fresh:
-            self._fresh.append(item)
+            self._fresh.insert(0 if what == "help" else len(self._fresh), item)
 
     def _news_text(self, item: str) -> str:
         what, n = item.split(":")
-        if what == "close":
-            return self.text("b_close", n=int(n))
+        if what in ("close", "help"):
+            return self.text("b_" + what, n=int(n))
         return self.lines.where(self.incident) if what == "fix" else self.lines.coming(self.incident)
+
+    async def _aside(self, text: str) -> bool:
+        """What people say on any phone call: "sorry?", "hold on", "who is this?"."""
+        asked, rest = WORDS[self.lang].asks(text)
+        if rest or asked not in ("again", "wait", "hello", "who", "human", "language"):
+            return False
+        if asked == "again":
+            await self.speak(self._last_said)
+        elif asked == "language":
+            await self._switch()
+        elif asked == "human":
+            await (self.say("connecting_none") if self.live else self._want_person())
+        elif asked == "who":
+            await self.say("a_who", hold=True)
+            await self.say("b_hint")
+        else:
+            await self.say("take_time" if asked == "wait" else "here")
+        return True
 
     async def _about_fire(self, text: str) -> bool:
         """Questions about the fire and the crew."""
@@ -336,7 +428,8 @@ class Call(Interview):
                     yield value
 
         try:
-            kind, value = await asyncio.wait_for(anext(stream), self.cfg.llm_timeout)
+            async with self._patiently():
+                kind, value = await asyncio.wait_for(anext(stream), self.cfg.llm_timeout)
             if kind == "about":  # the model understood a question about the fire; it does not answer it
                 about, words_to_tell = value
                 if about == "tell" and not ai.quoted(words_to_tell, text):
@@ -369,7 +462,8 @@ class Call(Interview):
             return await self.say("not_understood")
         await self._emit({"type": "text", "token": "", "last": True})
         self.log("halo", " ".join(spoken))
-        self._remember(text, " ".join(spoken))
+        self._last_said = " ".join(spoken)
+        self._remember(text, self._last_said)
 
     def _remember(self, heard: str, answer: str) -> None:
         self.history += [f"Crew leader: {heard}", f"Halo: {answer}"]

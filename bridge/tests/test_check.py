@@ -16,7 +16,7 @@ GOOD = {
 }
 
 
-async def look(capsys, **changes):
+async def look(capsys, cfg=CFG, **changes):
     answers = {**GOOD, **changes}
 
     def handler(request):
@@ -25,7 +25,7 @@ async def look(capsys, **changes):
         return httpx.Response(200, json=answers[path]) if path and answers[path] is not None else httpx.Response(401)
     say = readiness.Report()
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
-        await readiness.account(CFG, http, say)
+        await readiness.account(cfg, http, say)
     return say.failed, capsys.readouterr().out
 
 
@@ -52,6 +52,13 @@ async def test_every_missing_piece_is_named(capsys, path, answer, hint):
 async def test_a_small_balance_is_only_a_note(capsys):
     failed, out = await look(capsys, **{"/Balance.json": {"balance": "20.00", "currency": "USD"}})
     assert failed == 0 and "note  The balance is 20.00 USD" in out and "about 61" in out
+
+
+async def test_what_only_the_console_shows_is_named(capsys):
+    failed, out = await look(capsys, replace(CFG, call_me=("+1", "+62"), village_file="village.json"))
+    assert failed == 0 and "Geo permissions" in out and "+1 and +62" in out and "Set LEADERS" in out
+    _, out = await look(capsys, replace(CFG, village_file="village.json", leaders=frozenset({"+6281200000001"})))
+    assert "connected to a crew leader" in out and "Set LEADERS" not in out and "+62812" not in out
 
 
 async def test_no_secret_is_printed(capsys):

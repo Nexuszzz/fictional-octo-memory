@@ -1,21 +1,21 @@
 import * as THREE from "three";
 import type { Peat, Pose } from "./live";
-import type { PlaceId } from "./places";
+import type { Mapped } from "./places";
 import jambangan from "./story-jambangan.json";
 import kalampangan from "./story-kalampangan.json";
 
-/** The front page is one alarm, told by scrolling. What happens was recorded from the server (scripts/record-story.py); here it only gets its cameras. */
+/** The front page is one alarm, told by scrolling. The title already shows the idea: lines from the homes that cross under the smoke. What happens was recorded from the server (scripts/record-story.py); here it only gets its cameras. */
 type V = [number, number, number];
 type View = { eye: V; look: V; fov: number; drift?: V };
 type Shot = { until: number; wide: View; tall: View; chips: boolean; area: boolean };
 export type Moment = { peat: Peat; pose: Pose; up: boolean; eye: THREE.Vector3; look: THREE.Vector3; fov: number; chips: boolean; area: boolean; marks: boolean };
 type Film = { t: number; peat: Peat }[];
-const FILMS = { kalampangan, jambangan } as unknown as Record<PlaceId, Film>, END = 104;
+const FILMS = { kalampangan, jambangan } as unknown as Record<Mapped, Film>, END = 104;
 
 /** One per chapter: until when the film plays, and where the camera stands and looks. Meters from the takeoff mat; x east, y up, z south. */
-const SHOTS: Record<PlaceId, Shot[]> = {
+const SHOTS: Record<Mapped, Shot[]> = {
   jambangan: [
-    { until: END, chips: false, area: false, wide: { eye: [-118, 46, 62], look: [18, 24, -120], fov: 46, drift: [26, 5, -8] }, tall: { eye: [-60, 66, 150], look: [22, -12, -120], fov: 50, drift: [20, 4, -6] } },
+    { until: END, chips: false, area: false, wide: { eye: [-60, 56, 135], look: [36, 18, -80], fov: 48, drift: [22, 5, -8] }, tall: { eye: [-40, 74, 170], look: [30, -14, -90], fov: 54, drift: [16, 4, -6] } },
     { until: 0, chips: false, area: false, wide: { eye: [65, 5.4, -85], look: [48, 6.2, -58], fov: 48, drift: [3, 0.5, 2.4] }, tall: { eye: [58, 7, -88], look: [42, 5.2, -64], fov: 56, drift: [3, 0.4, 2] } },
     { until: 8.2, chips: true, area: false, wide: { eye: [-168, 96, 118], look: [40, 0, -190], fov: 48, drift: [24, 6, -14] }, tall: { eye: [-60, 210, 210], look: [50, 0, -170], fov: 56, drift: [16, 6, -10] } },
     { until: 22, chips: true, area: true, wide: { eye: [30, 640, -20], look: [30, 0, -96], fov: 50 }, tall: { eye: [70, 1240, 40], look: [70, 0, -90], fov: 56 } },
@@ -24,7 +24,7 @@ const SHOTS: Record<PlaceId, Shot[]> = {
     { until: END, chips: true, area: true, wide: { eye: [-150, 170, 260], look: [30, 0, -110], fov: 46 }, tall: { eye: [40, 520, 420], look: [40, 0, -60], fov: 56 } },
   ],
   kalampangan: [
-    { until: END, chips: false, area: false, wide: { eye: [-96, 34, 74], look: [24, 26, -110], fov: 46, drift: [24, 5, -8] }, tall: { eye: [-50, 60, 150], look: [26, -8, -120], fov: 50, drift: [18, 4, -6] } },
+    { until: END, chips: false, area: false, wide: { eye: [-60, 54, 135], look: [36, 18, -80], fov: 48, drift: [22, 5, -8] }, tall: { eye: [-40, 74, 170], look: [30, -14, -90], fov: 54, drift: [16, 4, -6] } },
     { until: 0, chips: false, area: false, wide: { eye: [65, 4.0, -86], look: [48, 5.4, -58], fov: 48, drift: [3, 0.5, 2.4] }, tall: { eye: [60, 5, -90], look: [42, 4.6, -64], fov: 56, drift: [3, 0.4, 2] } },
     { until: 8.2, chips: true, area: false, wide: { eye: [-150, 90, 130], look: [30, 0, -170], fov: 48, drift: [24, 6, -14] }, tall: { eye: [-60, 210, 210], look: [20, 0, -170], fov: 56, drift: [16, 6, -10] } },
     { until: 22, chips: true, area: true, wide: { eye: [-20, 700, -20], look: [-20, 0, -120], fov: 50 }, tall: { eye: [-60, 1380, 0], look: [-60, 0, -130], fov: 56 } },
@@ -40,14 +40,14 @@ export class Story {
   /** How far down the page: 0 is the title, 1 the first chapter, and so on. */
   scroll = 0;
   peat: Peat = FILMS.kalampangan[0].peat;
-  private place: PlaceId = "kalampangan"; private t = 0; private chapter = -1; private since = 0; private flown = 0;
+  private place: Mapped = "kalampangan"; private t = 0; private chapter = -1; private since = 0; private flown = 0;
   private listeners = new Set<() => void>();
   subscribe = (f: () => void) => { this.listeners.add(f); return () => { this.listeners.delete(f); }; };
   read = () => this.peat;
   /** The search area before the first call and at the end, in hectares. */
-  static shrinks = (place: PlaceId) => [FILMS[place][0].peat.fix.hectares, FILMS[place][FILMS[place].length - 1].peat.fix.hectares];
+  static shrinks = (place: Mapped) => [FILMS[place][0].peat.fix.hectares, FILMS[place][FILMS[place].length - 1].peat.fix.hectares];
 
-  at(place: PlaceId, now: number, dt: number, roomy: boolean, calm: boolean): Moment {
+  at(place: Mapped, now: number, dt: number, roomy: boolean, calm: boolean): Moment {
     if (place !== this.place) { this.place = place; this.chapter = -1; this.t = 0; }
     const film = FILMS[place], shots = SHOTS[place], p = Math.min(CHAPTERS - 1, Math.max(0, this.scroll)), k = Math.round(p), shot = shots[k];
     if (k !== this.chapter) {
@@ -70,7 +70,7 @@ export class Story {
     const wave = calm ? 0 : Math.sin(now / 9000), float = (x: View) => v(x.eye).addScaledVector(v(x.drift ?? [0, 0, 0]), wave);
     return {
       peat: this.peat, pose: { x: 40 * ahead, y: 175 * ahead, height: 90 * rise, heading: 26 * ahead }, up: this.flown > 0,
-      eye: float(A).lerp(float(B), f), look: v(A.look).lerp(v(B.look), f), fov: A.fov + (B.fov - A.fov) * f, chips: shot.chips, area: shot.area, marks: k !== 0 && k !== 1 && k !== 4,
+      eye: float(A).lerp(float(B), f), look: v(A.look).lerp(v(B.look), f), fov: A.fov + (B.fov - A.fov) * f, chips: shot.chips, area: shot.area, marks: k !== 1 && k !== 4,
     };
   }
 }

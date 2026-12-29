@@ -1,23 +1,37 @@
-# Demo script, 2 min 45 s at most
+# Video script, 2 min 40 s
 
-Title card: **Halo: A Phone-Based Voice AI Agent and Drone That Find Peatland Fires While Still Small**. One take per scene, natural sound, no music under speech. English subtitles for every spoken line.
+The rules ask for a video under three minutes that shows a live call working from start to end and how Twilio powers it. The organizers advise to have the live call in the first 10 to 15 seconds, and to show one strong example instead of many features. So this is **one call, uncut**, then one more that shows what Halo does when somebody is in danger.
 
-**Before recording:** four phones with their owners' consent, all in the village list, standing on different sides of an open field. Server live, vision model on. A second phone for the crew leader. Tello charged above 60%, 6 m clear all around, PIN typed and *Izinkan* pressed just before the shot at 1:55. **No real fire anywhere.** Use a smoke-free marker, such as a red bucket, as "the fire", and say so on screen.
+Every line of Halo below is what the code really says. Your own lines are suggestions: say them the way you talk.
+
+## The film
 
 | Time | Picture | Sound |
 |---|---|---|
-| 0:00 to 0:06 | Dusk, a flat field. Four phones ring at the same time on four sides of it | Ringing |
-| 0:06 to 0:21 | One uncut shot: a hand picks up. The words "AI heard: smoke, toward the old tree, not close" appear | Halo: "Can you see smoke from your home?" Resident, looking out of the window: "Hold on... oh yes, it's all grey behind that old tree, quite far off." Halo: "You see smoke toward the old tree, not close to your house, is that right?" "Yes." |
-| 0:21 to 0:26 | Black, then one cyan line, a second, a third. They cross | Voice: "Every call draws a line. Where the lines cross, there is the fire." |
-| 0:26 to 0:42 | Peat field, dry canal, haze | Voice: "Peat burns under the ground. Satellites miss it, and somebody has to walk in and look. But the people around the field can already see the smoke. Nobody asks them." |
-| 0:42 to 1:15 | The website, a judge's view: dial, type the code, the real place builds itself out of its map. Lines grow from the homes and the search area shrinks | Caller interrupts Halo: "Wait, who is this?" Halo: "This is Halo, the computer voice of your village fire crew. Can you see smoke from your home?" Caller answers in their own words |
-| 1:15 to 1:35 | Same view. Volunteers appear on the road | Voice: "Once somebody sees smoke, Halo calls the volunteers. As many as needed, and nobody else." |
-| 1:35 to 1:55 | A person with a helmet, phone on speaker | Leader: "Where is the fire?" Halo: "My estimate is about fifty meters east of the fire post. Six homes see smoke." Leader: "Tell the crew to bring masks." |
-| 1:55 to 2:17 | **The real Tello** takes off beside the marker and looks. Caption: *Real call, real drone, no fire* | Leader: "Go forward two meters and look." Halo describes the picture |
-| 2:17 to 2:27 | Key **8**, then Indonesian | Halo: "Apa Anda melihat asap dari rumah?" |
-| 2:27 to 2:37 | The benchmark table from the README | Voice: "In two hundred simulated fires, the estimate from nine calls was typically about sixty meters off, in a field almost a kilometer wide. Any phone will do. And the AI runs in the village: no key, no cloud." |
-| 2:37 to 2:45 | The village from above, all lines lit, the phone number large | Voice: "Halo. Call it, and ask where the fire is." |
+| 0:00 to 0:09 | One picture with a laptop and a phone beside it. A finger presses **Call me** on the website. The phone rings | Voice: "This is Halo, a voice agent built on Twilio. It phones the people around a peat fire and asks what they see. I am one of them." |
+| 0:09 to 0:55 | **Uncut.** The hand picks up, speaker on. The laptop shows the view from the window and every sentence as it is said | Halo: "Hi, this is Halo. You asked for this call on our website. It is only practice, nothing is really burning. Are you ready?" · "Yes." |
+| | You talk into its question. Halo stops at once | Halo: "A sensor in the peat reports heat. You live in house four..." · "Wait, who is this?" · Halo: "I'm Halo, an AI that phones the people around a fire and asks what they see..." |
+| | You turn to the screen and look | "Hold on, let me look." · Halo: "Take your time." · "Oh yes, there is smoke in the south, but it's quite far away." · Halo: "You see smoke in the south, not close to your house, is that right?" · "Yes." |
+| 0:55 to 1:15 | The laptop fills the picture. Your line appears, then the lines of the other homes. The number of hectares falls | Voice: "Satellites struggle with fires that burn under the ground. The neighbors can see the smoke, but nobody asks them. Every answer is a line, and where the lines cross, there is the fire. The land is real. The other homes are simulated." |
+| 1:15 to 1:40 | Still the same call | "Where is the fire?" · Halo: "My estimate is about ... meters ... of the fire post. Six homes see smoke..." · "Tell the crew to bring masks." · Halo: "I am calling them now." |
+| 1:40 to 2:08 | **Two phones, two people, a drill.** One is a resident. The second one rings while the first is still on the line. Caption: *Drill. Both phones are ours.* On the laptop the headline turns to **House ... needs help** | Resident: "There is fire all around us, we can't get out!" · Halo: "Get out if you can, away from the smoke. Stay on the line, I am connecting you to your crew leader." · In the second phone: "This is Halo. House ... needs help and is on the line. Press any key to talk to them." · A key, then: "This is ..., where are you exactly?" |
+| 2:08 to 2:28 | [`docs/architecture.png`](docs/architecture.png), each part lit while it is named | Voice: "Twilio's Voice API places the calls. ConversationRelay turns speech into text and back, and lets people interrupt. A small open model on our own server understands the words, code checks them, and plain geometry finds the place. If somebody is trapped, Twilio Dial brings in a person." |
+| 2:28 to 2:40 | The website with the number and the address, large | Voice: "In two hundred simulated fires, nine calls put the estimate about forty-five meters from the fire. Type in your number, and Halo calls you." |
 
-**Must be true on screen:** the ringing phones and the drone are real and uncut. The 3D village is training mode and its people are simulated: keep the word TRAINING visible. The numbers come from a simulation: say so.
+If you have the real Tello at hand, five seconds of it may replace the end of the second scene from 1:35: "Go forward two meters and look", with the caption *Real drone, no fire*. Leave it out if the video gets longer than 2:50.
 
-**Do not show:** real victims, names, phone numbers, the PIN, API keys, other companies' logos.
+## Before you record
+
+1. `python -m bridge.check` says READY, and `CALL_ME` holds your own country.
+2. The model is running. Without it Halo still understands the lines above, but not everything else you may say.
+3. For the drill: a `village.json` with your two phones, one as a home and one in `LEADERS`. Start it on the admin desk as a drill. Both owners agreed. Halo begins every call with "This is only a drill".
+4. Quiet room, phone on speaker close to the microphone. Record the sound of the phone itself, no music under speech.
+5. Try the whole call three times. Speech recognition hears the last word better if you do not speak into Halo's answer, except where you want to interrupt it.
+
+## Must be true
+
+- The two calls are real, live and uncut. Cut between scenes, never inside a call.
+- The word **Simulation** in the top bar stays in the picture, and the voice says that the other homes are simulated.
+- The numbers come from a simulation, and the voice says so.
+- No real fire anywhere. No real victims, names, phone numbers, API keys, PIN or other companies' logos in the picture. Cover the number you type.
+- English subtitles for every spoken line. Upload to YouTube as public or unlisted, and open the link once without being signed in.

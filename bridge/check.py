@@ -51,6 +51,9 @@ async def server(cfg: Config, http: httpx.AsyncClient, say: Report) -> None:
     info = (await http.get(cfg.public_url + "/api/info")).json()
     say(bool(info.get("number")), "The website shows the phone number", "Set TWILIO_NUMBER.")
     say(True if info.get("browserCalls") else None, "Calls from the browser" + ("" if info.get("browserCalls") else " are off"), "Judges outside the US need them: set the API key and TWILIO_TWIML_APP_SID.")
+    calls = ", ".join(info.get("callMe") or [])
+    say(True if calls else None, f"\"Call me\" on the website rings phones in {calls}" if calls else "\"Call me\" on the website is off",
+        "Judges can let Halo phone them: set CALL_ME, for example to +1, and the API key.")
 
     sign = RequestValidator(cfg.twilio_auth_token).compute_signature
     form = {"CallSid": "CA" + uuid.uuid4().hex, "From": "+15550000000", "To": cfg.twilio_number or "+15550000001"}
@@ -113,6 +116,10 @@ async def account(cfg: Config, http: httpx.AsyncClient, say: Report) -> None:
             say(app.get("voice_url") == cfg.public_url + "/voice", "Calls from the browser reach this server", f"Set the Voice URL of the TwiML App to {cfg.public_url}/voice.")
         except httpx.HTTPError:
             say(False, "The TwiML App exists", "Check TWILIO_TWIML_APP_SID.")
+    if cfg.call_me:
+        say(None, "Whether Twilio lets you call " + " and ".join(cfg.call_me) + " cannot be read", "In the Console, open Voice > Settings > Geo permissions and allow these countries and no others.")
+    if cfg.village_file:
+        say(True if cfg.leaders else None, "A resident in danger is connected to a crew leader" if cfg.leaders else "Nobody is on call for a resident in danger", "Set LEADERS. Without them Halo only says what to do and marks the house.")
     try:
         money = await get("/Balance.json")
         balance, need = float(money["balance"]), cfg.daily_minutes * PER_MINUTE * JUDGING_DAYS

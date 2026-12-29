@@ -92,6 +92,7 @@ class Entry:
     tries: int = 0
     way: Way | None = None  # homes
     close: bool = False  # the fire is close to this home
+    help: bool = False  # somebody there is trapped or hurt
     minutes: int | None = None  # crew: as they said it
     since: float = 0  # crew: when they said it
     pump: bool | None = None  # None: not asked yet
@@ -243,8 +244,21 @@ class Incident:
             self._was_sure = True
             self._note("fix", hectares=round(self._fix.hectares, 1))
             self._tell("fix")
-        if close:
+        if close and not e.help:
             self._tell("close", n=n)
+
+    def needs_help(self, n: int) -> None:
+        """Somebody in this home is trapped or hurt. The crew leader hears that before anything else."""
+        e = self.homes[n]
+        if not e.help:
+            e.help = True
+            self._note("help", who=self._who(e))
+            self._tell("help", n=n)
+        self.saw(n, Status.SEES, close=True)
+
+    def handed_over(self, who: str, taken: bool) -> None:
+        """Halo connected somebody to the crew leader, or tried to."""
+        self._note("joined" if taken else "alone", who=who)
 
     def answered(self, name: str, status: Status, minutes: int | None = None, pump: bool | None = None) -> None:
         """Somebody of the crew has decided."""
@@ -324,7 +338,7 @@ class Incident:
         homes = []
         for e in self.homes.values():
             s = lines.get((e.who.x, e.who.y))
-            homes.append({"n": e.who.n, "status": e.status.value, "toward": round(s.bearing) if s else None, "spread": round(s.spread) if s else None, "close": e.close})
+            homes.append({"n": e.who.n, "status": e.status.value, "toward": round(s.bearing) if s else None, "spread": round(s.spread) if s else None, "close": e.close, "help": e.help})
         crew = [{"name": e.who.name, "status": e.status.value, "minutes": self.minutes_left(e) if e.status == Status.COMING else None, "said": e.minutes,
                  "pump": e.pump is True, "told": bool(self.messages) and e.told >= len(self.messages)} for e in self.crew.values()]
         return {"homes": homes, "crew": crew, "needed": self.needed, "enough": self.enough, "fire": self.fire,

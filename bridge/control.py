@@ -52,7 +52,8 @@ def clean(m: dict) -> dict:
     return out
 
 
-def add_control_room(app: FastAPI, cfg: Config, visitor, same_site, limiter) -> Rooms:
+def add_control_room(app: FastAPI, cfg: Config, visitor, same_site, limiter, place) -> Rooms:
+    """``place`` finds a land for a visitor by its name, or says None."""
     rooms = Rooms()
     app.state.rooms = rooms
     wrong, wrong_all, flights = limiter(10, 60), limiter(200, 60), limiter(40, 3600)
@@ -70,7 +71,7 @@ def add_control_room(app: FastAPI, cfg: Config, visitor, same_site, limiter) -> 
             return await ws.close()
         flights.add(who)
         in_the_air[who] += 1
-        pilot, until = Pilot(site=land.SITES.get(ws.query_params.get("site") or "") or land.site(cfg.training_site)), time.monotonic() + cfg.fly_seconds
+        pilot, until = Pilot(site=await place(who, ws.query_params.get("site")) or land.site(cfg.training_site)), time.monotonic() + cfg.fly_seconds
 
         async def move() -> None:
             before = time.monotonic()

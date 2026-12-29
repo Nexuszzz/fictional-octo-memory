@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { FieldMap, Height, Tape } from "./instruments";
 import type { Ask, Link } from "./link";
 import { FieldView } from "./scene";
-import { isPlace, placeNow } from "../places";
+import { isPlace, type PlaceId, placeNow, useLand } from "../places";
 import { Sticks } from "./Sticks";
 
 const ASKS: [string, string, string][] = [["turn_left", "\u21b6", "turn left"], ["forward", "\u2191", "go forward"], ["turn_right", "\u21b7", "turn right"], ["left", "\u2190", "go left"], ["hold", "\u25a0", "hold still"], ["right", "\u2192", "go right"], ["up", "\u2912", "go up"], ["back", "\u2193", "go back"], ["down", "\u2913", "go down"]];
@@ -13,9 +13,16 @@ const PHASE: Record<string, string> = { rising: "Taking off", landing: "Landing"
 const save = (blob: Blob | null, name: string) => { if (!blob) return; const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 const stamp = () => new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-");
 
-/** One screen for both: the pilot of a training drone, and whoever watches a drone from far away. */
+/** Whoever watches with a code may see a place that this browser has never drawn. */
 export function Cockpit({ link }: { link: Link }) {
-  const v = useSyncExternalStore(link.subscribe, link.read), pilot = v.role === "pilot", real = v.kind === "real", s = v.state, up = s.airborne ?? false, [mine0] = useState(placeNow), place = isPlace(s.site) ? s.site : mine0;
+  const v = useSyncExternalStore(link.subscribe, link.read), [mine] = useState(placeNow), place = isPlace(v.state.site) ? v.state.site : mine, ground = useLand(v.kind === "real" ? "kalampangan" : place);
+  if (ground.land) return <Flight link={link} place={place} />;
+  return <div className="cockpit"><div className="picture"><p className="stale" role="status">{ground.problem || "Reading the map of this place\u2026"} {ground.problem && <button className="plain" onClick={ground.again}>Try again</button>} <button className="plain" onClick={() => link.leave()}>Leave</button></p></div></div>;
+}
+
+/** One screen for both: the pilot of a training drone, and whoever watches a drone from far away. */
+function Flight({ link, place }: { link: Link; place: PlaceId }) {
+  const v = useSyncExternalStore(link.subscribe, link.read), pilot = v.role === "pilot", real = v.kind === "real", s = v.state, up = s.airborne ?? false;
   const canvas = useRef<HTMLCanvasElement>(null), small = useRef<HTMLDivElement>(null), view = useRef<FieldView | null>(null), recorder = useRef<MediaRecorder | null>(null);
   const [outside, setOutside] = useState(false), [grid, setGrid] = useState(false), [recording, setRecording] = useState(false), [broken, setBroken] = useState(false), [copied, setCopied] = useState(false), [ratio, setRatio] = useState(4 / 3);
   const calm = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
@@ -108,8 +115,8 @@ export function Cockpit({ link }: { link: Link }) {
       {pilot && newest && <p key={newest.id} className="asked" role="status">A viewer asks: {SAY[newest.what]}</p>}
 
       <header>
-        <h1><img src="/icon.svg" alt="" width="34" height="34" />Control room</h1>
-        <p className={`mode ${real ? "live" : ""}`}>{real ? "LIVE" : "TRAINING"}</p>
+        <h1><img src="/icon.svg" alt="" width="32" height="32" />Halo</h1>
+        <p className={`mode ${real ? "live" : ""}`}>{real ? "Live camera" : "Practice"}</p>
         {real && <p className="role">{v.name}{s.mode ? `, ${s.mode}` : ""}</p>}
         {!real && <Tape heading={s.heading ?? 0} />}
         <div className="share">
@@ -123,7 +130,7 @@ export function Cockpit({ link }: { link: Link }) {
       {!real && <FieldMap place={place} state={s} trail={link.trail} />}
       <Height height={s.height ?? 0} limit={s.limit} />
       {!real && <div ref={small} className="small" role="button" tabIndex={0} aria-label="Swap the two pictures" onClick={() => setOutside(!outside)} onKeyDown={(e) => e.key === "Enter" && setOutside(!outside)}><span>{outside ? "Drone's eye" : "From behind"}</span></div>}
-      <p className="note" role="status">{(s.limit && LIMIT[s.limit]) || (s.phase && PHASE[s.phase]) || v.note}</p>
+      <p className="note" role="status">{(s.limit && LIMIT[s.limit]) || (s.phase && PHASE[s.phase]) || v.note || (pilot && !up ? "Take off, then fly toward the smoke." : "")}</p>
 
       {pilot && <Sticks link={link} on={s.phase === "flying" || s.phase === "home"} />}
       <div className="deck">

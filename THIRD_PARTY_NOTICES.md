@@ -2,6 +2,11 @@
 
 Halo is MIT licensed (see `LICENSE`). It uses the work of others:
 
+## Dashboard
+
+[Lucide React](https://lucide.dev/) 1.96.0 icons are distributed under the [ISC and MIT licenses](web/public/Lucide-LICENSE.txt).
+[Geist](https://github.com/vercel/geist-font) via Fontsource Variable 6.0.1 is distributed under the [SIL Open Font License](web/public/Geist-LICENSE.txt).
+
 ## Code adapted into this repository
 
 **neo-control**, <https://github.com/lslv1243/neo-control>, MIT License, Copyright (c) 2026 Leonardo Silva.
@@ -46,7 +51,10 @@ The Apache License 2.0 is in `tello/src/main/assets/licenses/Apache-2.0.txt`.
 | React, React DOM | MIT |
 | three.js | MIT |
 | Twilio Voice JavaScript SDK | Apache 2.0 |
-| M PLUS Rounded 1c, The M+ FONTS Project Authors, via Fontsource (also in the Android app) | SIL Open Font License 1.1 |
+| National Park, The National Park Project Authors, via Fontsource | SIL Open Font License 1.1 |
+| M PLUS Rounded 1c, The M+ FONTS Project Authors (only in the Android app) | SIL Open Font License 1.1 |
+
+The four drawings in `web/public/art` were made with an AI image generator. They are illustrations and show no real people or places.
 
 The people, the fire, the drone model and the 96 training pictures in `bridge/views` are made by the code in `web/src/real`. Every person in training mode is made up.
 
@@ -57,6 +65,17 @@ The people, the fire, the drone model and the 96 training pictures in `bridge/vi
 Buildings, roads, the railway, rivers and canals in `web/public/sites` come from [Overture Maps](https://overturemaps.org) (release 2026-12-16), which contains data from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors. This derived database is available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). `scripts/make-site.py` makes it again from the original.
 
 The colours of the ground, the roofs and the trees come from Sentinel-2 pictures of July 2026. Contains modified Copernicus Sentinel data 2026, processed by ESA and served by Element 84 on AWS.
+
+## Any other place
+
+Places that a visitor picks are made while they wait and are not part of this repository.
+
+| What | From | License |
+|---|---|---|
+| Buildings, roads, rails, water, land cover and names | [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL 1.0 (data), CC BY 4.0 (tile schema) |
+| Satellite pictures | [EOxCloudless](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016) | CC BY 4.0 |
+| Names on the map in which one picks a place | Data © OpenStreetMap contributors, rendering © EOX and [MapServer](https://github.com/mapserver/basemaps) | ODbL 1.0 (data) |
+| Search | [Photon](https://photon.komoot.io) by komoot, data from OpenStreetMap contributors | ODbL 1.0 (data) |
 
 ## Gedung Sate Under Attack
 

@@ -1,4 +1,4 @@
-import { LANDS, type PlaceId } from "../places";
+import { landOf, type PlaceId } from "../places";
 import type { State } from "./link";
 
 const NAMES: Record<number, string> = { 0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW" };
@@ -28,7 +28,7 @@ export function Height({ height, limit }: { height: number; limit?: string }) {
 /** Seen from above, north up: the five-meter circle, the way flown, the drone. */
 export function FieldMap({ place, state, trail }: { place: PlaceId; state: State; trail: [number, number][] }) {
   const p = (x: number, y: number) => `${100 + x * 0.17},${100 - y * 0.17}`, [dx, dy] = p(state.x ?? 0, state.y ?? 0).split(",");
-  const fires = LANDS[place].things.filter((t) => t.id === "flames" || t.id === "holes");
+  const fires = landOf(place).things.filter((t) => t.id === "flames" || t.id === "holes");
   return (
     <svg className={`map ${state.limit === "edge" ? "held" : ""}`} viewBox="0 0 200 200" role="img" aria-label={`${((state.distance ?? 0) / 100).toFixed(1)} meters from the start`}>
       <circle cx="100" cy="100" r="98" className="ground" />

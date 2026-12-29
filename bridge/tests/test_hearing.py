@@ -78,9 +78,9 @@ async def test_whoever_is_close_to_it_is_told_to_leave_at_once():
 @pytest.mark.parametrize("asks", ASKS)
 async def test_their_questions_are_answered_and_then_ours_comes_again(asks):
     async with Phone(FakeBrain(heard=Heard(asks=asks)), resident=True) as p:
-        await p.say("who is this please")
+        await p.say("the thing is that my cousin told me about this only yesterday")  # no fixed words fit, so the model says what they want
         await p.quiet()
-        assert lines_en.TEXT["a_" + asks] in p.spoken and p.spoken.endswith("Can you see smoke from your home?")
+        assert p.call.text("a_" + asks) in p.spoken and p.spoken.endswith("Can you see smoke from your home?")
 
 
 async def test_a_question_and_a_fact_in_one_sentence():

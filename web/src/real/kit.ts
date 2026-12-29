@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { isMade, paintSite, type Painted } from "./paint";
 import { SUN } from "./sun";
 
 export type Line = [number, number][];
@@ -7,6 +8,8 @@ export type Site = {
   name: string; half: number; x0: number; y0: number; satellite: string;
   buildings: [number, number, number, number, number, number, number][]; // x, y, width, depth, degrees, height, roof
   trees: [number, number, number, number][]; roads: [number, Line][]; tracks: Line[]; rail: Line | null; canals: [number, Line][]; rivers: Line[]; fields: [string, Line][];
+  /** Only where the open map was read just now: water with its islands, and where the takeoff mat is (longitude, latitude). */
+  lakes?: Line[][]; center?: [number, number]; /** The house whose window one looks out of: nothing stands on its roof. */ window?: [number, number];
 };
 export type Tier = { name: string; pixels: number; shadow: number; post: boolean; samples: number; ao: number; crop: number; low: number; far: number; puffs: number; trees: number; cell: number };
 /** How much a device can draw. The engine steps down by itself when frames take too long. */
@@ -57,6 +60,14 @@ const images = new THREE.ImageLoader();
 const own = () => (window as unknown as { LOOK?: Record<string, string> }).LOOK;
 export const file = (path: string) => own()?.[path] ?? "/" + path;
 export const image = (path: string): Promise<HTMLImageElement> => images.loadAsync(file(path));
+/** The ground from above and what grows on it: two files, or freshly painted for a place that was not mapped by hand. */
+const shown = new WeakMap<Site, Promise<Painted>>();
+export function pictures(site: Site): Promise<Painted> {
+  if (isMade(site)) return paintSite(site);
+  let p = shown.get(site);
+  if (!p) shown.set(site, (p = Promise.all([image(`sites/${site.name}/ground.jpg`), image(`sites/${site.name}/mask.png`)]).then(([ground, mask]) => ({ ground, mask }))));
+  return p;
+}
 /** A tile that repeats for ever. */
 export async function tile(name: string, colour = true): Promise<THREE.Texture> {
   const t = new THREE.Texture(await image(`look/${name}.webp`));

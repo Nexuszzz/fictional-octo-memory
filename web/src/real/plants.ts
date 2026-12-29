@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { dice, Mesher, patched, plant, type Site, tile, type Tier } from "./kit";
+import type { Painted } from "./paint";
 
 const THROUGH = /* glsl */ `{ vec3 toEye = normalize(vViewPosition), sun = normalize((viewMatrix * vec4(uSun, 0.0)).xyz); float back = pow(max(0.0, dot(-toEye, sun)), 3.0); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.9, 1.35, 0.55) * back * 0.85 * vK; }`; // the low sun shines through leaves
 
@@ -64,8 +65,8 @@ function kinds(): { wood: THREE.BufferGeometry; crown: THREE.BufferGeometry; lea
   return out;
 }
 
-export async function buildPlants(site: Site, tier: Tier, mask: HTMLImageElement): Promise<{ root: THREE.Group; near: THREE.Object3D[] }> {
-  const root = new THREE.Group(), peat = site.name === "kalampangan", turn = peat ? 0.36 : -0.06;
+export async function buildPlants(site: Site, tier: Tier, mask: Painted["mask"]): Promise<{ root: THREE.Group; near: THREE.Object3D[] }> {
+  const root = new THREE.Group(), peat = site.name !== "jambangan" /* no tall crop */, turn = peat ? 0.36 : -0.06;
   const [cane, tuft, fern, bark, leaves, needles, frond, banana, map, bump] = await Promise.all([plant("cane"), plant("tuft"), plant("fern"), tile("bark"), plant("leaves"), plant("needles"), plant("frond"), plant("banana"), tile("canopy"), tile("canopy-n", false)]);
   const near: THREE.Object3D[] = [];
   if (!peat) {

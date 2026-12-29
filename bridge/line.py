@@ -10,7 +10,12 @@ LANGUAGES = {"en": (parser_en, lines_en), "id": (parser, lines_id)}
 _NUMBERS = re.compile(r"\+?\d[\d\s().-]{4,}\d")
 
 
+QUESTION = 8  # words; so long is the question at the end of a greeting
+
+
 class Line:
+    typed = False
+
     def __init__(self, hub, sid: str, now):
         self.hub, self.cfg, self.sid, self.now = hub, hub.cfg, sid, now
         self.lang = "en"
@@ -21,6 +26,8 @@ class Line:
         self._send = None
         self._talking_until = now()  # an estimate: nobody should be asked "are you there?" while Halo still talks
         self._held = False
+        self._asked_by = now()  # before that, nobody can have answered the question of the greeting
+        self._last_said = ""
         self._dropped_at: float | None = now()
         self._speech: asyncio.Task | None = None
         self._ending: asyncio.Task | None = None
@@ -58,6 +65,7 @@ class Line:
     async def speak(self, text: str, lang: str = "", hold: bool = False) -> None:
         """``hold`` keeps the next sentence from cutting this one off."""
         self.log("halo", text)
+        self._last_said = text
         self._talking_until = max(self.now(), self._talking_until if self._held else 0) + len(text.split()) * self.cfg.word_seconds
         self._held = hold
         message = {"type": "text", "token": text, "last": True, "preemptible": not hold}
@@ -92,10 +100,14 @@ class Line:
             await self._emit(self._language_message())
             await self.say("again")
         else:
-            await self.greet()
+            await self._greet()
 
     async def greet(self) -> None:
         raise NotImplementedError
+
+    async def _greet(self) -> None:
+        await self.greet()
+        self._asked_by = self._talking_until - QUESTION * self.cfg.word_seconds
 
     def detach(self, send) -> None:
         """The WebSocket closed. Twilio may come back with a new one, so only the timer starts here."""

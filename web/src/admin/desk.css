@@ -1,0 +1,54 @@
+/* The screen at the fire post. One sentence, one map, one log. Lines divide it, nothing floats. */
+.ops { min-height: 100dvh; background: var(--paper); font-variant-numeric: tabular-nums; }
+.ops .top { padding: 0 24px; }
+.ops h2 { font-size: 18px; }
+
+.situation { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; gap: 8px 28px; padding: 20px 24px 18px; border-bottom: 1px solid var(--ink); }
+.situation h1 { font-size: clamp(25px, 2.35vw, 36px); font-weight: 750; letter-spacing: -0.02em; text-wrap: pretty; } .situation h1 + p { margin-top: 7px; font-size: 17px; line-height: 1.45; color: var(--ink-2); max-width: 62em; text-wrap: pretty; } .situation b { color: var(--ink); font-weight: 680; }
+.note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 9px; font-size: 14.5px; color: var(--ink-3); } .note strong { color: var(--ink); font-weight: 650; } .note .live { color: var(--fire-2); } .note .pick button { min-height: 27px; font-size: 13.5px; }
+.elapsed { text-align: right; font-size: 14px; line-height: 1.3; color: var(--ink-3); white-space: nowrap; } .elapsed time { display: block; font: 700 clamp(25px, 2.35vw, 36px)/1.12 var(--sign); letter-spacing: -0.01em; color: var(--ink); }
+.tools { display: grid; gap: 7px; } .ops .tools > * { min-height: 38px; padding: 0 14px; font-size: 14.5px; }
+
+.floor { display: grid; grid-template-columns: minmax(0, 1fr) clamp(350px, 29vw, 440px); height: max(560px, calc(100dvh - 252px)); border-bottom: 1px solid var(--ink); }
+.geo { display: flex; flex-direction: column; background: var(--paper); } .geo .carto { min-height: 0; }
+.floor aside { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--edge-2); }
+.pane-head { flex: none; display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 24px; border-bottom: 1px solid var(--edge); font-size: 14.5px; color: var(--ink-2); } .pane-head h2 { margin-right: auto; } .floor aside .pane-head { padding: 0 20px; } .full { display: grid; place-items: center; width: 32px; height: 32px; color: var(--ink-2); } .full svg { width: 18px; } .full:hover { color: var(--sight); }
+.filter { display: flex; gap: 14px; } .filter button { min-height: 32px; padding: 0; font-size: 14.5px; color: var(--ink-3); } .filter button:hover { color: var(--ink); } .filter [aria-pressed="true"] { color: var(--ink); font-weight: 650; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-color: var(--sight); }
+
+.log-pane { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; } .entries { flex: 1; overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; padding: 8px 20px; overflow-wrap: anywhere; } .entries:focus-visible { outline-offset: -3px; }
+.entries ol { list-style: none; padding: 0; } .entries li { --c: var(--edge-2); display: grid; grid-template-columns: 44px minmax(0, 1fr); padding: 5px 0; font-size: 15px; line-height: 1.4; color: var(--ink-2); } .entries li p { border-left: 3px solid var(--c); padding-left: 12px; } .entries time { color: var(--ink-3); } .entries li b { font: 650 14.5px/1.45 var(--sign); color: var(--ink-3); }
+.entries .sight { --c: var(--sight); color: var(--ink); } .entries .fire { --c: var(--fire); color: var(--ink); font-weight: 600; } .entries .fire time { font-weight: 450; } .entries .crew { --c: var(--crew); color: var(--ink); }
+.empty { color: var(--ink-3); padding: 6px 0; } .talking { padding: 10px 0; border-bottom: 1px solid var(--edge); font-size: 15px; } .talking b { color: var(--sight-2); }
+
+.controls { flex: none; display: grid; gap: 11px; padding: 16px 20px 18px; border-top: 1px solid var(--ink); background: var(--land); } .controls > p { font-size: 15px; line-height: 1.42; color: var(--ink-2); overflow-wrap: anywhere; }
+.controls form, .alone form, .ops dialog form { display: grid; gap: 10px; }
+.ops :is(textarea, input[type="password"]) { width: 100%; padding: 10px 12px; border: 1px solid var(--edge-2); border-radius: 6px; background: var(--paper); line-height: 1.4; resize: vertical; } .ops textarea:disabled { background: none; border-style: dashed; }
+.picks { display: flex; flex-wrap: wrap; gap: 4px 16px; } .picks button { min-height: 28px; padding: 0; font-size: 14.5px; text-align: left; color: var(--sight-2); text-decoration: underline; text-decoration-color: var(--edge-2); text-underline-offset: 4px; } .picks button:hover:not(:disabled) { text-decoration-color: currentColor; } .picks button:disabled { color: var(--ink-3); }
+.controls fieldset { border: 0; padding: 0; } .controls legend { padding: 0 0 7px; font-size: 15px; color: var(--ink-2); } fieldset .picks { gap: 0; } .controls fieldset .picks button { flex: 1; min-height: 38px; min-width: 44px; text-align: center; text-decoration: none; border: 1px solid var(--edge-2); margin-left: -1px; background: var(--paper); color: var(--ink); } .controls fieldset .picks button:first-child { margin: 0; border-radius: 6px 0 0 6px; } .controls fieldset .picks button:last-child { border-radius: 0 6px 6px 0; } .controls fieldset [aria-pressed="true"] { background: var(--ink) !important; color: #fff !important; }
+.slide { display: grid; gap: 5px; font-size: 15px; color: var(--ink-2); } .ops input { accent-color: var(--sight); } .check { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; line-height: 1.4; color: var(--ink-2); } .check input { width: 17px; height: 17px; margin-top: 2px; flex: none; }
+.last { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .last > * { white-space: nowrap; } .last .plain { min-height: 38px; padding: 0 13px; font-size: 14.5px; } .last .end { font-size: 14.5px; font-weight: 620; color: var(--fire-2); min-height: 38px; } .last .end:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.people { display: grid; grid-template-columns: 1fr 1fr; } .people section { padding: 20px 24px 36px; } .people section + section { border-left: 1px solid var(--edge-2); }
+.people table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 15px; } .people th { text-align: left; font-weight: 450; font-size: 14px; color: var(--ink-3); padding: 6px 12px 6px 0; } .people td { padding: 0 12px 0 0; height: 40px; border-top: 1px solid var(--edge); color: var(--ink-3); } .people td:nth-child(3) { white-space: nowrap; } .people .phone { white-space: nowrap; font-size: 14px; } .people td b { font-weight: 620; color: var(--ink); } .people small { font-size: 14px; }
+.people i { display: inline-block; font-style: normal; font-weight: 800; color: var(--sight); } .people :is(.sees, .coming) td:not(.phone) { color: var(--ink); } .people .coming td:nth-child(2):not(.phone) { color: var(--crew); font-weight: 620; }
+.people .dot { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: #66766e; color: #fff; font: 700 13px/1 var(--sign); } .people .waiting .dot { background: var(--land-2); color: var(--ink-2); } .people .sees .dot { background: var(--sight); } .people .smells .dot { background: #fff; box-shadow: inset 0 0 0 2.5px var(--sight); color: var(--sight-2); } .people .calling .dot { background: #3b4a43; }
+
+.ops dialog, .alone { width: min(500px, 100% - 40px); } .ops dialog { margin: auto; padding: 26px 28px; border: 0; border-radius: 8px; color: var(--ink); background: var(--paper); box-shadow: 0 18px 60px rgb(11 20 16 / 0.3); } .ops dialog::backdrop, .board::backdrop { background: rgb(11 20 16 / 0.5); }
+.ops dialog h2 { font-size: 24px; padding-right: 34px; } .ops dialog p { margin: 10px 0 14px; color: var(--ink-2); } .ops dialog > div:not(.heard) { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; } .shut { position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; display: grid; place-items: center; color: var(--ink-2); } .shut:hover { color: var(--ink); }
+.ops dialog label { font-weight: 600; } .heard { margin-top: 16px; padding: 12px 0 12px 14px; border-left: 3px solid var(--sight); } .heard ul { list-style: none; padding: 0; font: 650 18px/1.45 var(--sign); } .heard p { margin: 0 !important; } .heard small { color: var(--ink-3); }
+.ops dialog dl { margin-top: 20px; font-size: 14.5px; } .ops dialog dl div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-top: 1px solid var(--edge); } .ops dialog dt { color: var(--ink-3); }
+.alone { margin: 14vh auto 0; display: grid; gap: 14px; justify-items: start; } .alone form { width: 100%; } .alone h1 { font-size: 34px; } .alone p { color: var(--ink-2); } .alone label { font-weight: 600; } .alone form div { display: flex; gap: 8px; } .alone .why { color: var(--fire-2); font-weight: 600; }
+
+/* the guided demo opens the same screen over itself */
+dialog.ops.board { width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: auto; color: var(--ink); } .board .floor { height: max(560px, calc(100dvh - 190px)); }
+
+@media (max-width: 1080px) { .people { grid-template-columns: 1fr; } .people section + section { border-left: 0; border-top: 1px solid var(--edge-2); } }
+@media (max-width: 860px) {
+  .ops .top { padding: 0 16px; } .ops .end:has(.pick) { display: contents; } .ops .end:has(.pick) > :is(.enter, .me, .lock) { margin-left: auto; } .ops .top .pick { order: 2; flex: 1 0 100%; margin-bottom: 4px; } .ops .top .pick button { flex: 1; }
+  .situation { grid-template-columns: auto minmax(0, 1fr); padding: 16px; } .situation > div:first-child { grid-column: 1 / -1; } .situation h1 + p { font-size: 16px; } .elapsed { text-align: left; display: flex; align-items: baseline; gap: 7px; } .elapsed time { display: inline; } .tools { display: flex; justify-content: flex-end; }
+  .floor { display: block; height: auto; } .geo { height: min(520px, 68svh); } .geo:fullscreen { height: 100dvh; } .pane-head, .floor aside .pane-head { padding: 0 16px; } .floor aside { border-left: 0; border-top: 1px solid var(--ink); } .log-pane { flex: none; height: 330px; } .entries, .controls { padding-inline: 16px; }
+  .people section { padding: 18px 16px 28px; } .people .phone { display: none; } .people td { font-size: 14.5px; }
+}
+@media (max-width: 560px) { .elapsed { font-size: 0; } .elapsed time { font-size: 27px; } .geo .pane-head span { display: none; } }
+@media (min-width: 861px) and (max-height: 820px) { .controls { gap: 8px; padding-block: 12px 13px; } .controls h2 + p { display: none; } }
+.situation h1.alert, .people strong.alert { color: var(--fire-2); }

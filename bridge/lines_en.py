@@ -6,30 +6,56 @@ from .plan import Action, Verb, merge
 
 CODE = "en-US"
 NAME = "English"
-HINTS = "smoke,I smell smoke,no smoke,behind the old tree,mosque,water tower,pump house,palm block,bridge,railway crossing,housing estate,river,warehouse,canal,forest,farm house,north,south,east,west,where is the fire,who is coming,tell the crew,false alarm,take off,land,stop,forward,back,left,right,turn left,turn right,meters,what do you see,view code,Halo"
+HINTS = "smoke,I smell smoke,no smoke,behind the old tree,mosque,water tower,pump house,palm block,bridge,railway crossing,housing estate,river,warehouse,canal,forest,farm house,woods,stream,lake,church,temple,school,station,railway,main road,north,south,east,west,where is the fire,who is coming,tell the crew,false alarm,take off,land,stop,forward,back,left,right,turn left,turn right,meters,what do you see,view code,Halo"
 
 TEXT = {
     "first": "A sensor in the peat reports heat. You live in house {you}, and there is smoke behind the old tree. Can you see smoke from your home?",
     "drill": "This is only a drill.",
     "first_cane": "A sensor in the sugarcane reports heat. You live in house {you}, in the housing estate, and there is smoke in the south, behind the railway. Can you see smoke from your home?",
     "first_peat": "A sensor in the peat reports heat. You live in house {you}, at the edge of the village, and there is smoke in the south. Can you see smoke from your home?",
-    "first_live": "This is Halo, your fire line. A sensor reports heat in the field. Can you see smoke from your home? Press one for yes, two for no.",
-    "first_crew": "This is Halo. The field is burning near the {place}. Can you come and help? Press one for yes, two for no.",
-    "first_message": "This is Halo, with a message from your crew leader. {said}",
+    "first_field": "A sensor in the field reports heat. You live in house {you}, and there is smoke in the {way}. Can you see smoke from your home?",
+    "first_live": "Hello, this is Halo, your village fire line. A sensor reports heat in the field. Can you see smoke from your home?",
+    "first_crew": "Hello, this is Halo, your village fire line. The field is burning near the {place}. Can you come and help?",
+    "first_message": "Hello, this is Halo, with a message from your crew leader. {said}",
     "message_again": "Press one if you have understood.",
     "message_thanks": "Thank you.",
     "w_smoke": "Can you see smoke from your home?",
     "w_way_short": "Which way is the smoke?",
     "v_come": "Can you come and help?",
+    # How people talk on the phone
+    "sorry": "Sorry, I did not catch that.",
+    "here": "I'm here.",
+    "take_time": "Take your time.",
+    "moment": "Okay, one moment.",
     "right": "{what}, is that right?",
     "right_again": "Press one if that is right, two if it is not.",
     "a_who": "This is Halo, the computer voice of your village fire crew.",
+    "a_who_training": "I'm Halo, an AI that phones the people around a fire and asks what they see. This is only practice, and you play a neighbor.",
     "a_do": "Stay away from the smoke, and please do not go and look.",
     "a_danger": "If the smoke comes toward you, leave at once and call one one three.",
+    "a_danger_field": "If the smoke comes toward you, leave at once and call the fire service.",
     "a_where": "I do not know yet, that is why I ask the homes around it.",
     "a_other": "I can only talk about the fire.",
     "a_meet": "Meet at the fire post, your crew leader will tell you the rest.",
     "a_wait": "Nobody goes into the field before the crew leader says so.",
+    # Handing over to a person
+    "rescue": "Get out if you can, away from the smoke. Stay on the line, I am connecting you to your crew leader.",
+    "rescue_alone": "Get out if you can, away from the smoke, and call one one three now. I am telling your crew leader.",
+    "rescue_training": "Get out if you can, away from the smoke. In a real alarm I would now connect you to your crew leader.",
+    "connecting": "One moment, I am connecting you to your crew leader.",
+    "connecting_training": "In a real alarm I would now connect you to your crew leader. In this training, you talk to me.",
+    "connecting_none": "I cannot reach a person right now, but everything you tell me goes to the crew.",
+    "whisper": "This is Halo. {who} needs help and is on the line. Press any key to talk to them.",
+    "whisper_plain": "This is Halo. {who} wants to talk to you. Press any key to take the call.",
+    "not_taken": "Nobody could take the call. Get away from the smoke if you can, and call one one three.",
+    "not_taken_plain": "Nobody could take the call right now. Please call again if you see or smell smoke.",
+    "b_help": "House {n} needs help. Somebody there may be in danger.",
+    # A visitor of the website who asked to be called
+    "invited": "Hi, this is Halo. You asked for this call on our website. It is only practice, nothing is really burning. Are you ready?",
+    "invited_ask": "Are you ready?",
+    "invited_when": "Just say yes when you are ready.",
+    "invited_who": "I'm Halo, an AI that phones the people around a fire and asks what they see. Somebody typed your number into our website to try it.",
+    "invited_no": "All right, and sorry to disturb you. I will not call this number again.",
     "b_tell_how": "Say it like this: tell the crew to bring masks.",
     "w_smoke_again": "Press one if you see smoke, two if you do not.",
     "w_smell": "Can you smell smoke?",
@@ -39,6 +65,7 @@ TEXT = {
     "w_close": "Is it close to your house?",
     "w_close_again": "Press one if it is close to your house, two if it is not.",
     "w_leave": "Go away from the smoke now, and call the fire service on one one three.",
+    "w_leave_field": "Go away from the smoke now, and call the fire service.",
     "w_thanks": "Thank you. Please do not go there yourself. The crew will.",
     "w_smells": "Thank you. Keep your windows shut, and please do not go and look.",
     "w_clear": "Thank you. Please call back if you see or smell smoke.",
@@ -51,7 +78,7 @@ TEXT = {
     "v_cannot": "All right. I will ask somebody else.",
     "confused": "I could not understand you. I will call again.",
     "silence": "Are you there?",
-    "report_ask": "This is Halo. Do you want to report smoke? Press one for yes.",
+    "report_ask": "Hello, this is Halo, your village fire line. Do you want to report smoke?",
     "no_alarm": "There is no alarm right now.",
     "role_change": "Now you lead the crew. Ask me: where is the fire?",
     "b_ready": "Halo, for crew leaders. Ask me: where is the fire?",
@@ -247,7 +274,8 @@ def seen(things) -> str:
 # ---- the fire and the crew -------------------------------------------------------------------------------
 
 PLACES = {"tree": "old tree", "mosque": "mosque", "tower": "water tower", "palms": "palm block", "pump_house": "pump house", "post": "fire post", "bridge": "bridge",
-          "estate": "housing estate", "crossing": "railway crossing", "river": "river", "warehouse": "warehouse", "farm": "farm house", "forest": "gelam forest", "canal": "canal"}
+          "estate": "housing estate", "crossing": "railway crossing", "river": "river", "warehouse": "warehouse", "farm": "farm house", "forest": "gelam forest", "canal": "canal",
+          "woods": "woods", "stream": "stream", "lake": "lake", "sea": "sea", "church": "church", "temple": "temple", "school": "school", "station": "station", "railway": "railway", "main_road": "main road"}
 COMPASS = {"north": "north", "north_east": "north east", "east": "east", "south_east": "south east", "south": "south", "south_west": "south west", "west": "west", "north_west": "north west"}
 
 
@@ -257,6 +285,10 @@ def people(n: int) -> str:
 
 def homes(n: int) -> str:
     return "one home" if n == 1 else f"{number(n)} homes"
+
+
+def house(n: int) -> str:
+    return f"House {number(n)}"
 
 
 def pumps(n: int) -> str:

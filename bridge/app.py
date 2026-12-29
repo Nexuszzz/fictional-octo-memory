@@ -3,12 +3,14 @@
   POST /alarm         a sensor in the peat reports heat or smoke (Bearer token)
   POST /voice         Twilio asks what to do with a call (signed); the answer opens ConversationRelay
   POST /voice/person  the same, for a call that we made to somebody on the village list
-  POST /voice/ended   Twilio reports the end of the session (signed)
+  POST /voice/ended   Twilio reports the end of the session (signed); somebody in danger goes on to a person, see handover.py
+  POST /voice/me      a visitor asked on the website to be called, see callme.py
   WS   /relay         ConversationRelay: speech in, speech out
   WS   /drone         the SKOM DRONE app (Bearer token)
   WS   /watch         the website: one training call, by view code
   WS   /type          the website: training without a phone, typed instead of spoken
   WS   /fly /share /view   the control room, see control.py
+  GET  /api/find /api/land  any other place to train at, see anywhere.py
 """
 from __future__ import annotations
 
@@ -30,17 +32,19 @@ from twilio.request_validator import RequestValidator
 from twilio.twiml.voice_response import Connect, VoiceResponse
 
 from . import lines_en, lines_id
+from .accounts import add_accounts
 from .admin import add_admin
+from .anywhere import add_lands
 from .brain import Brain
 from .config import Config, load
 from .control import add_control_room
 from .drone import MAX_JPEG
+from .handover import add_handovers, speak, xml
 from .hub import Hub
 from .land import SITES
 from .training import village
 
 WEB = Path(__file__).parent.parent / "web" / "dist"
-SAY_VOICE = {"en": ("en-US", "Google.en-US-Chirp3-HD-Aoede"), "id": ("id-ID", "Google.id-ID-Chirp3-HD-Aoede")}
 LINES = {"en": lines_en.TEXT, "id": lines_id.TEXT}
 
 
@@ -61,13 +65,18 @@ class Limiter:
     def add(self, key: str) -> None:
         self.tries[key].append(time.monotonic())
 
+    def forgive(self, key: str) -> None:
+        """The last try was a good one after all."""
+        if self.tries.get(key):
+            self.tries[key].pop()
+
 
 def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
     cfg = cfg or load()
     hub = Hub(cfg, brain)
     wrong_codes, browser_calls = Limiter(12, 60), Limiter(6, 3600)
     wrong_codes_all = Limiter(120, 60)
-    typed_calls = Limiter(30, 3600)
+    typed_calls, calls_back = Limiter(30, 3600), Limiter(4, 3600)
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -80,6 +89,7 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
         await hub.close()
         for task in tasks:
             task.cancel()
+        accounts.close()
 
     app = FastAPI(title="Halo", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.hub = hub
@@ -100,10 +110,9 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
     def speak_and_hang_up(key: str, *languages: str) -> Response:
         answer = VoiceResponse()
         for lang in languages:
-            code, voice = SAY_VOICE[lang]
-            answer.say(LINES[lang][key], language=code, voice=voice)
+            speak(answer, lang, LINES[lang][key])
         answer.hangup()
-        return Response(str(answer), media_type="application/xml")
+        return xml(answer)
 
     @app.post("/voice")
     async def voice(request: Request):
@@ -111,23 +120,23 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
         if not signed(cfg.public_url + "/voice", form, request.headers.get("X-Twilio-Signature")):
             return Response(status_code=403)
         caller = str(form.get("From", ""))
-        if caller.startswith("person:"):  # only we may say that; no phone number looks like this
+        if caller.startswith(("person:", "invited:")):  # only we may say that; no phone number looks like this
             return Response(status_code=403)
-        ticket, refused = hub.admit(str(form.get("CallSid", "")), caller, str(form.get("seat", ""))[:64])
+        ticket, refused = hub.admit(str(form.get("CallSid", "")), caller, str(form.get("seat", ""))[:64], str(form.get("site", ""))[:32])
         if refused:
             return speak_and_hang_up(refused, "en", "id")
         return talk(ticket)
 
-    async def ours(request: Request, path: str):
-        """The person behind a signed request about a call that we made ourselves."""
+    async def ours(request: Request, path: str, calls: dict):
+        """What we know about a call that we made ourselves, if Twilio really asks about it."""
         form, key = dict(await request.form()), request.query_params.get("key", "")
         url = f"{cfg.public_url}{path}?{request.url.query}"
-        known = hub.dialer.open.get(key) if hub.dialer else None
+        known = calls.get(key)
         return (form, key, known) if known and signed(url, form, request.headers.get("X-Twilio-Signature")) else (None, "", None)
 
     @app.post("/voice/person")
     async def voice_person(request: Request):
-        form, _, known = await ours(request, "/voice/person")
+        form, _, known = await ours(request, "/voice/person", hub.dialer.open if hub.dialer else {})
         if not known:
             return Response(status_code=403)
         ticket, _ = hub.admit(str(form.get("CallSid", "")), f"person:{known[1]}:{known[0]}")
@@ -135,13 +144,33 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
 
     @app.post("/voice/person/over")
     async def voice_person_over(request: Request):
-        form, key, known = await ours(request, "/voice/person/over")
+        form, key, known = await ours(request, "/voice/person/over", hub.dialer.open if hub.dialer else {})
         if not known:
             return Response(status_code=403)
         call = hub.calls.get(str(form.get("CallSid", "")))
         if call:
             await call.hung_up()
         hub.dialer.over(key)
+        return Response(status_code=204)
+
+    @app.post("/voice/me")
+    async def voice_me(request: Request):
+        form, key, known = await ours(request, "/voice/me", hub.callme.asked)
+        if not known or known.state != "ringing":
+            return Response(status_code=403)
+        known.state = "answered"
+        ticket, refused = hub.admit(str(form.get("CallSid", "")), f"invited:{key}", known.seat, known.site)
+        return speak_and_hang_up(refused, known.lang) if refused else talk(ticket, known.lang)
+
+    @app.post("/voice/me/over")
+    async def voice_me_over(request: Request):
+        form, key, known = await ours(request, "/voice/me/over", hub.callme.asked)
+        if not known:
+            return Response(status_code=403)
+        call = hub.calls.get(str(form.get("CallSid", "")))
+        if call:
+            await call.hung_up()
+        hub.callme.over(key, str(form.get("CallStatus", "")))
         return Response(status_code=204)
 
     @app.post("/alarm")
@@ -199,9 +228,12 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
         form = dict(await request.form())
         if not signed(cfg.public_url + "/voice/ended", form, request.headers.get("X-Twilio-Signature")):
             return Response(status_code=403)
-        call = hub.calls.get(str(form.get("CallSid", "")))
+        sid = str(form.get("CallSid", ""))
+        call = hub.calls.get(sid)
         if call:
             await call.hung_up()
+        if form.get("SessionStatus") != "failed" and (dial := hub.handovers.dial(sid)):
+            return xml(dial)
         key, lang = "lost" if form.get("SessionStatus") == "failed" else "bye", call.lang if call else "en"
         try:
             handoff = json.loads(str(form.get("HandoffData", "")))
@@ -282,7 +314,27 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
 
     @app.get("/api/info")
     async def info():
-        return {"number": cfg.twilio_number, "browserCalls": cfg.browser_calls}
+        return {"number": cfg.twilio_number, "browserCalls": cfg.browser_calls, "callMe": list(cfg.call_me) if cfg.calls_back else []}
+
+    @app.post("/api/call-me")
+    async def call_me(request: Request):
+        """Halo phones a visitor. Everything that keeps this from being misused is in callme.py."""
+        if not cfg.calls_back or not same_site(request):
+            return JSONResponse({"error": "off"}, 404)
+        try:
+            body = await request.json()
+            number, place, lang = str(body["number"])[:40], str(body.get("site", ""))[:32], "id" if body.get("lang") == "id" else "en"
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return JSONResponse({"error": "number"}, 400)
+        if calls_back.full(visitor(request)):
+            return JSONResponse({"error": "later"}, 429)
+        await hub.place_for(visitor(request), place)
+        if why := hub.room():
+            return JSONResponse({"error": why}, 503)
+        seat, why = await hub.callme.ring(number, place, lang)
+        if why not in ("number", "country"):  # a typing mistake costs nothing
+            calls_back.add(visitor(request))
+        return {"seat": seat} if seat else JSONResponse({"error": why}, 400 if why in ("number", "country") else 429 if why in ("again", "soon", "today") else 502)
 
     @app.post("/api/browser-call")
     async def browser_call(request: Request):
@@ -309,11 +361,17 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
                 await ws.send_json({"type": "wait"})
                 return await ws.close()
             call = hub.watched(code, seat)
-            for _ in range(150 if seat and not code else 0):  # the browser call may still be ringing
-                if call:
+            asked = hub.callme.seated(seat)
+            if asked and not call:
+                await ws.send_json({"type": "ringing"})
+            for _ in range(250 if asked else 150 if seat and not code else 0):  # the phone, or the browser, may still be ringing
+                if call or asked and asked.state not in ("ringing", "answered"):
                     break
                 await asyncio.sleep(0.2)
                 call = hub.watched(seat=seat)
+            if asked and not call:
+                await ws.send_json({"type": "missed", "why": asked.state if asked.state in ("busy", "no-answer") else "failed"})
+                return await ws.close()
             if not call:
                 wrong_codes.add(who)
                 wrong_codes_all.add("all")
@@ -333,6 +391,7 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
         if not same_site(ws):
             return await ws.close(1008)
         await ws.accept()
+        await hub.place_for(visitor(ws), ws.query_params.get("site"))
         call = None if typed_calls.full(visitor(ws)) else hub.open_typed(ws.query_params.get("site"))
         if not call:
             await ws.send_json({"type": "wait"})
@@ -367,6 +426,11 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
             if call.typed and m.get("type") == "say":
                 await call.receive({"type": "prompt", "voicePrompt": str(m.get("text", ""))[:200], "last": True})
                 await asyncio.sleep(0.1)  # nobody types faster; a script must not keep the server busy
+            elif call.typed and m.get("type") == "language":
+                await call._switch()
+                if call.role == "resident":
+                    await call._say_all(call.talk.question(call.lines))
+                await asyncio.sleep(0.1)
             elif call.typed and m.get("type") == "key":
                 await call.receive({"type": "dtmf", "digit": str(m.get("digit", ""))[:1]})
                 await asyncio.sleep(0.05)
@@ -374,10 +438,14 @@ def create_app(cfg: Config | None = None, brain=None) -> FastAPI:
                 call.log("viewer", "Land")
                 await call.land()
 
+    add_handovers(app, hub.handovers, signed)
+
     # ---- the control room, on its own ----------------------------------------------------------------------
 
-    rooms = add_control_room(app, cfg, visitor, same_site, Limiter)
-    add_admin(app, hub, visitor, same_site, Limiter)
+    add_lands(app, hub.lands, visitor, same_site, Limiter)
+    rooms = add_control_room(app, cfg, visitor, same_site, Limiter, hub.place_for)
+    accounts = add_accounts(app, cfg, visitor, same_site, Limiter, hub.lands)
+    add_admin(app, hub, visitor, same_site, Limiter, accounts)
 
     @app.get("/healthz")
     async def healthz():
